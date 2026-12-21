@@ -144,7 +144,8 @@ const actions = {
     const text = String(b.text || '').trim().slice(0, 200);
     if (!text) return;
     const role = ['viewer', 'sub', 'vip', 'mod', 'streamer'].includes(b.role) ? b.role : 'viewer';
-    hub.onChat({ id: `test-${Date.now()}`, user: 'test', displayName: b.name ? String(b.name).slice(0, 25) : 'test', color: null, role, badges: [], text, emotes: [], isFirstMessage: false });
+    const name = b.name ? String(b.name).slice(0, 25) : 'test';
+    hub.onChat({ id: `test-${Date.now()}-${Math.random()}`, user: name.toLowerCase(), displayName: name, color: null, role, badges: [], text, emotes: [], isFirstMessage: false });
   },
   showModule(b) { hub.games.showModule(String(b.module), true); },
   showScoreboard() { if (hub.lastScoreboard) { hub.scoreboardUntil = Date.now() + 12_000; setTimeout(() => hub.changed(), 12_100); hub.changed(); } },

@@ -77,9 +77,12 @@ function render(s) {
   // ----- pronos / votes (jamais pendant un round live)
   renderProno(s, screen, liveRound);
 
+  // ----- colonne de droite empilée : rail → toast → prono, puis le chat se réduit
+  const column = stackRight(screen);
+
   // ----- chat
   show('chat', mods.chat);
-  renderChat(s.chat || [], screen === 'menu' ? 6 : 5);
+  renderChat(s.chat || [], screen === 'menu' ? 6 : column > 0 ? 3 : 5);
 
   // ----- fin de map
   const trig = s.games?.trigger;
@@ -149,6 +152,21 @@ function renderRail(s, faceit) {
   }
 }
 
+// Place toast et prono sous le rail. Renvoie le nombre de modules ajoutés sous le rail.
+function stackRight(screen) {
+  let y = 300;
+  let extra = 0;
+  if (!$('rail').classList.contains('off')) y += $('rail').offsetHeight + 10;
+  for (const id of ['toast', 'prono']) {
+    const el = $(id);
+    if (el.classList.contains('off')) continue;
+    el.style.top = `${y}px`;
+    y += el.offsetHeight + 10;
+    extra++;
+  }
+  return screen === 'live' ? extra : 0;
+}
+
 function bars(entries, total) {
   return entries.map(([label, n]) => {
     const pct = total ? Math.round((n / total) * 100) : 0;
@@ -189,7 +207,6 @@ function renderProno(s, screen, liveRound) {
     }
   }
   show('prono', !!html);
-  $('prono').style.top = screen === 'live' ? (s.toast ? '640px' : '520px') : '300px';
   if (html) put('pronoIn', html, key);
 }
 
@@ -345,4 +362,10 @@ function connect() {
   es.addEventListener('state', (ev) => render(JSON.parse(ev.data)));
   es.onerror = () => { es.close(); setTimeout(connect, 2000); };
 }
-connect();
+// ?src=message : l'état arrive par postMessage (démo rejouée, sans serveur)
+if (params.get('src') === 'message') {
+  addEventListener('message', (e) => { if (e.source === parent && e.data?.type === 'overlay-state') render(e.data.state); });
+  parent.postMessage({ type: 'overlay-ready' }, '*');
+} else {
+  connect();
+}
