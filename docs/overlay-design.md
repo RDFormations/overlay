@@ -473,3 +473,34 @@ Tout est désactivable, à trois niveaux :
 3. **Chaque règle** a son propre interrupteur (par exemple BRB coupé par défaut).
 
 En plus : un clic sur une scène à la main met l'automatique en pause. Un bandeau propose alors « Reprendre l'auto ».
+
+---
+
+## Idées interactives avec le chat (planche « Idées interactives avec le chat »)
+
+Principe : **l'overlay lit le chat Twitch et compte lui-même** les votes, les défis et les questions. Nightbot n'a pas de mémoire entre deux messages et ne parle pas à l'overlay. Il sert seulement à expliquer les commandes. Règle commune : rien ne bouge pendant un round. Tout se joue au freezetime, à la fin du round, en fin de map ou au menu.
+
+| Idée | Commande chat | Data / source | Fenêtre | Garde-fou |
+|---|---|---|---|---|
+| **Prono de map** | `!w` / `!l` | chat · `map.phase`, `round.phase`, scores + `player.team` (GSI) | du warmup à la fin du 1er freezetime ; résultat à `gameover` | 1 vote par pseudo, le dernier compte |
+| **Prono de round** | `!0` `!1` `!2` `!3` | chat · `round.phase`, `player.state.round_kills` (GSI) | freezetime seulement ; réponse 3 s à `round.phase = over` | fermé dès que le round part |
+| **Classement des pronos** | `!top` | état local (points de session) | menu ou fin de map | points internes, pas les points de chaîne Twitch |
+| **Défi du chat** | `!defi <texte>` | chat · validation dans `control.html` · arme active `player.weapons[].state = active` (GSI) | proposé à tout moment, affiché après validation | seulement des défis d'une liste validée |
+| **MVP du chat** | `!mvp <pseudo>` | chat · noms de `lastScoreboard` (Faceit ou Leetify) | 30 s après le scoreboard | pseudo absent du tableau = vote ignoré |
+| **Pluie d'emotes** | (emotes dans le chat) | `round_kills ≥ 4` à `round.phase = over` (GSI) · emotes du chat | 3 s, fin du round | emotes seulement, jamais le texte |
+| **Conseil de map** | `!map <nom>` | chat · ouverture dans `control.html` · map pool saisi à la main | au menu seulement | le veto reste au streamer |
+| **Question au menu** | `!q <question>` | chat · file locale · choix d'un modo dans `control.html` · `activity = menu` | entre deux games | rien sans validation |
+
+Attention : `!map` existe déjà dans le set de base (map en cours). Pour le conseil de map, utiliser `!vote <map>`, ou ne répondre à `!map <nom>` que quand le vote est ouvert.
+
+Commandes Nightbot d'aide (statiques, à coller) :
+
+```
+!addcom -cd=30 !prono Prono de map : tape !w (victoire) ou !l (défaite). Ouvert jusqu'à la fin du 1er freezetime, résultat en fin de map.
+!addcom -cd=30 !pronoround Pendant le freezetime, tape !0 !1 !2 ou !3 : combien de kills ce round ? Réponse à la fin du round.
+!addcom -cd=30 !top Le classement des meilleurs pronos s'affiche entre deux games sur le stream.
+!addcom -cd=60 !defi Propose un défi : !defi <ton idée>. Un modo valide ou pas. Pas de défi chelou.
+!addcom -cd=60 !q Pose ta question : !q <question>. Elle passe entre deux games si un modo la valide.
+```
+
+Les commandes de vote elles-mêmes (`!w`, `!l`, `!0`…, `!mvp`, `!vote`) n'ont **pas besoin** d'exister dans Nightbot. L'overlay les lit directement dans le chat. Les créer dans Nightbot ferait répondre le bot à chaque vote et spammerait le chat.
