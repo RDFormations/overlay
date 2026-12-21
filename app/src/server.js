@@ -1,0 +1,212 @@
+// Serveur local. 127.0.0.1:4177 = overlay, control, state.json, GSI, SSE.
+// 127.0.0.1:4178 = seulement /nightbot/*, à exposer en HTTPS (tunnel) pour Nightbot.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { join, normalize, extname, sep } from 'node:path';
+import { loadConfig, ROOT } from './config.js';
+import { Settings } from './settings.js';
+import { Hub } from './hub.js';
+import { nightbotReply, COMMANDS } from '../shared/nightbot.js';
+import { startDemo } from './demo.js';
+
+const demo = process.argv.includes('--demo');
+const config = loadConfig();
+const settings = new Settings(demo ? join(ROOT, 'data', 'settings.demo.json') : undefined);
+const hub = new Hub({ config, settings, demo });
+if (demo) startDemo(hub);
+
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
+
+function send(res, code, body, type = 'text/plain; charset=utf-8', extra = {}) {
+  res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', ...extra });
+  res.end(body);
+}
+const json = (res, obj, code = 200) => send(res, code, JSON.stringify(obj), 'application/json; charset=utf-8');
+
+async function body(req, limit = 512 * 1024) {
+  let size = 0;
+  const chunks = [];
+  for await (const c of req) {
+    size += c.length;
+    if (size > limit) throw new Error('trop gros');
+    chunks.push(c);
+  }
+  const raw = Buffer.concat(chunks).toString('utf8');
+  return raw ? JSON.parse(raw) : {};
+}
+
+async function serveStatic(res, rel) {
+  const shared = rel.startsWith('/shared/');
+  const base = join(ROOT, shared ? 'shared' : 'public');
+  const file = normalize(join(base, decodeURIComponent(shared ? rel.slice(7) : rel)));
+  if (!file.startsWith(base + sep)) return send(res, 403, 'interdit');
+  try {
+    const data = await readFile(file);
+    send(res, 200, data, TYPES[extname(file)] || 'application/octet-stream', { 'Cache-Control': 'no-cache' });
+  } catch {
+    send(res, 404, 'introuvable');
+  }
+}
+
+function nightbot(res, url) {
+  const m = /^\/nightbot\/([a-z]+)(\.json)?$/.exec(url.pathname);
+  if (!m || !COMMANDS.includes(m[1])) return send(res, 404, 'Commande inconnue.');
+  const q = Object.fromEntries(url.searchParams);
+  const text = nightbotReply(m[1], q, hub.state());
+  if (m[2]) return json(res, { text });
+  return send(res, 200, text);
+}
+
+// Les pages d'un autre site ne doivent pas pouvoir piloter le serveur local.
+function sameOrigin(req) {
+  const o = req.headers.origin;
+  if (!o) return true;
+  try {
+    const u = new URL(o);
+    return (u.hostname === '127.0.0.1' || u.hostname === 'localhost') && Number(u.port) === config.port;
+  } catch {
+    return false;
+  }
+}
+
+const clients = new Set();
+hub.on('change', () => broadcast('state', hub.state()));
+hub.on('regie', () => broadcast('regie', hub.regie.status()));
+function broadcast(event, data) {
+  const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const c of clients) c.write(msg);
+}
+setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 20_000).unref();
+
+const actions = {
+  async settings(b) {
+    // Patch des champs que control.html a le droit de changer
+    const s = settings.data;
+    if (b.queue === 'premier' || b.queue === 'faceit') s.queue = b.queue;
+    if (b.activeAccountId && s.accounts.some((a) => a.id === b.activeAccountId)) s.activeAccountId = b.activeAccountId;
+    if (Array.isArray(b.accounts)) {
+      s.accounts = b.accounts.slice(0, 6).map((a, i) => ({
+        id: String(a.id || `compte${i + 1}`).toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 20) || `compte${i + 1}`,
+        label: String(a.label || 'Compte').slice(0, 20),
+        steam64: /^\d{17}$/.test(a.steam64 || '') ? a.steam64 : '',
+        faceitNickname: String(a.faceitNickname || '').slice(0, 40),
+      }));
+      if (!s.accounts.some((a) => a.id === s.activeAccountId)) s.activeAccountId = s.accounts[0]?.id;
+    }
+    if (b.modules) for (const k of ['chat', 'cam', 'stats']) if (k in b.modules) s.modules[k] = !!b.modules[k];
+    if (b.manual) {
+      if ('dpi' in b.manual) s.manual.dpi = Number(b.manual.dpi) > 0 ? Math.round(Number(b.manual.dpi)) : null;
+      if ('aspectLabel' in b.manual) s.manual.aspectLabel = String(b.manual.aspectLabel).slice(0, 30);
+      if ('monitor' in b.manual) s.manual.monitor = String(b.manual.monitor).slice(0, 20);
+      if ('crosshairShareCode' in b.manual) {
+        const c = String(b.manual.crosshairShareCode).trim();
+        s.manual.crosshairShareCode = /^CS[A-Za-z0-9]{42}$/.test(c) ? c : '';
+      }
+    }
+    if (b.chatGames) for (const k of ['mapProno', 'roundProno', 'emoteRain', 'mixedModules']) if (k in b.chatGames) s.chatGames[k] = !!b.chatGames[k];
+    if (Array.isArray(b.chatGames?.mapPool)) s.chatGames.mapPool = b.chatGames.mapPool.map((x) => String(x).toLowerCase().replace(/^de_/, '').slice(0, 20)).slice(0, 12);
+    settings.save();
+    if (b.activeAccountId || b.accounts) hub.refreshAll();
+    hub.changed();
+  },
+  async refresh() { await hub.refreshAll(); },
+  async sessionOpen() { await hub.openSession(); },
+  sessionClose() { hub.closeSession(); },
+  regie(b) {
+    const r = settings.data.regie;
+    if ('enabled' in b) { r.enabled = !!b.enabled; if (r.enabled) { r.manualHold = false; hub.regie.applied = null; } hub.regie.addLog(r.enabled ? 'Régie activée' : 'Régie coupée'); }
+    if ('obs' in b) r.obs = !!b.obs;
+    if ('streamlabs' in b) r.streamlabs = !!b.streamlabs;
+    if ('primaryOnly' in b) r.primaryOnly = !!b.primaryOnly;
+    if (b.pause) { r.pausedUntil = new Date(Date.now() + Number(b.pause) * 60_000).toISOString(); hub.regie.addLog(`Pause ${b.pause} min`); }
+    if (b.resume) hub.regie.resume();
+    if (b.scene) hub.regie.manualScene(b.scene);
+    if (Array.isArray(b.rules)) {
+      for (const nr of b.rules) {
+        const rule = r.rules.find((x) => x.id === nr.id);
+        if (!rule) continue;
+        if ('enabled' in nr) rule.enabled = !!nr.enabled;
+        if ('obs' in nr) rule.obs = String(nr.obs).slice(0, 60);
+        if ('streamlabs' in nr) rule.streamlabs = String(nr.streamlabs).slice(0, 60);
+        if ('delayMs' in nr) rule.delayMs = Math.max(0, Math.min(3_600_000, Number(nr.delayMs) || 0));
+      }
+    }
+    const list = (x) => x.map((a) => String(a).toLowerCase().replace(/\.exe$/, '').trim()).filter(Boolean).slice(0, 60);
+    if (Array.isArray(b.whitelist)) r.whitelist = list(b.whitelist);
+    if (Array.isArray(b.privateApps)) r.privateApps = list(b.privateApps);
+    if (Array.isArray(b.ignoreApps)) r.ignoreApps = list(b.ignoreApps);
+    if (b.simulate !== undefined) hub.fg.simulate(String(b.simulate).toLowerCase() || null);
+    settings.save();
+    hub.regie.syncTargets();
+    hub.changed('regie');
+  },
+  testMessage(b) {
+    const text = String(b.text || '').trim().slice(0, 200);
+    if (!text) return;
+    const role = ['viewer', 'sub', 'vip', 'mod', 'streamer'].includes(b.role) ? b.role : 'viewer';
+    hub.onChat({ id: `test-${Date.now()}`, user: 'test', displayName: b.name ? String(b.name).slice(0, 25) : 'test', color: null, role, badges: [], text, emotes: [], isFirstMessage: false });
+  },
+  showModule(b) { hub.games.showModule(String(b.module), true); },
+  showScoreboard() { if (hub.lastScoreboard) { hub.scoreboardUntil = Date.now() + 12_000; setTimeout(() => hub.changed(), 12_100); hub.changed(); } },
+  moderate(b) { hub.games.moderate(b.kind === 'q' ? 'q' : 'defi', b.id, b.action === 'show' ? 'show' : 'drop'); },
+  clearShown(b) { hub.games.clearShown(b.kind === 'q' ? 'q' : 'defi'); },
+  mapVote(b) { if (b.open) hub.games.openMapVote(Number(b.seconds) || 60); else hub.games.closeMapVote(); },
+  resetPoints() { hub.games.resetPoints(); },
+  demo(b) { hub.demoControl?.(b); },
+};
+
+const main = createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://127.0.0.1');
+  try {
+    if (req.method === 'POST' && url.pathname === '/gsi') {
+      const b = await body(req);
+      if (config.gsiToken && b?.auth?.token !== config.gsiToken) return send(res, 401, 'token');
+      hub.gsi.handle(b);
+      return send(res, 200, 'ok');
+    }
+    if (req.method === 'GET' && url.pathname === '/state.json') return json(res, hub.state());
+    if (req.method === 'GET' && url.pathname === '/events') {
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+      res.write(`event: state\ndata: ${JSON.stringify(hub.state())}\n\n`);
+      if (url.searchParams.get('regie')) res.write(`event: regie\ndata: ${JSON.stringify(hub.regie.status())}\n\n`);
+      clients.add(res);
+      req.on('close', () => clients.delete(res));
+      return;
+    }
+    if (url.pathname.startsWith('/nightbot/')) return nightbot(res, url);
+    if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
+      if (!sameOrigin(req)) return send(res, 403, 'origine refusée');
+      const name = url.pathname.slice(5);
+      const fn = actions[name];
+      if (!fn) return send(res, 404, 'action inconnue');
+      await fn(await body(req));
+      return json(res, { ok: true });
+    }
+    if (req.method === 'GET') {
+      if (url.pathname === '/') return send(res, 302, '', 'text/plain', { Location: '/control.html' });
+      return serveStatic(res, url.pathname);
+    }
+    send(res, 405, 'méthode');
+  } catch (e) {
+    console.error(`[http] ${req.method} ${url.pathname} : ${e.message}`);
+    send(res, 500, 'erreur');
+  }
+});
+
+const pub = createServer((req, res) => {
+  const url = new URL(req.url, 'http://127.0.0.1');
+  if (req.method === 'GET' && url.pathname.startsWith('/nightbot/')) return nightbot(res, url);
+  send(res, 404, 'Rien ici.');
+});
+
+main.listen(config.port, '127.0.0.1', () => {
+  console.log(`Overlay  : http://127.0.0.1:${config.port}/overlay.html`);
+  console.log(`Panneau  : http://127.0.0.1:${config.port}/control.html`);
+  console.log(`Aperçu   : http://127.0.0.1:${config.port}/preview.html`);
+  if (demo) console.log('Mode DÉMO : valeurs fictives (exemple), aucune API appelée.');
+});
+pub.listen(config.publicPort, '127.0.0.1', () => {
+  console.log(`Nightbot : http://127.0.0.1:${config.publicPort}/nightbot/rank  (à exposer en HTTPS, voir README)`);
+});
+
+process.on('SIGINT', () => { hub.fg.close(); process.exit(0); });

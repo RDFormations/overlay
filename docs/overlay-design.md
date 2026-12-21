@@ -50,6 +50,16 @@ Zones du HUD réel (capture du streamer, 1920×1080), à laisser libres dans les
 
 Style commun (v2) : Geist (texte) et Geist Mono (chiffres, tabulaires). Verre « liquid glass » : reflet en haut (`linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.025) 42%)`) sur `rgba(10,12,16,.48)`, flou 18 px, liseré `rgba(255,255,255,.12)`, filet lumineux interne en haut, ombre douce. Petits libellés en capitales espacées (10,5 px, 62 % d'opacité), valeurs en mono à droite. Cam : bord vitré de 7 px **autour** du trou (rien sur le visage), coins à l'accent du mode, nom dans une pastille posée sur le bord haut. Rail : mode + compte, rating en 36 px, forme + bilan, lignes libellé/valeur, K/D/A dans une ligne à part avec un badge LIVE (fixe, ne clignote pas). Scoreboard : barre d'accent, map et score en 26 px, ligne du streamer surlignée. Entrée : 320 ms, montée de 10 px + fondu. Sortie : 200 ms. Désactivé avec `prefers-reduced-motion`.
 
+### Style de l'application (v4, « Tactique brut ») — remplace v2 et v3
+
+Les versions v2 et v3 (verre flou, Geist, petits libellés gris, bleu pastel) sont abandonnées : elles faisaient trop « généré ». L'application dans `app/` utilise ce style :
+- **Blocs pleins** noir `#0d0d0e` à 90 %, sans flou ni arrondi. Les angles sont coupés à 45° (12 px) en haut à droite et en bas à gauche.
+- **Une couleur forte par mode** : jaune acide `#e4ff1a` en Premier, orange `#ff5b1f` en Faceit. Les étiquettes sont en aplat de couleur, texte noir (`PREMIER` `MAIN`).
+- **Barlow Condensed** 800 pour les chiffres et les titres, **Barlow** pour le chat. Licence OFL, fichiers inclus.
+- **Bande « hazard »** rayée en haut du tableau de fin de map, de la carte menu et du toast.
+- **Animations** : les modules entrent par un volet de gauche à droite (280 ms) et sortent en 200 ms. Le chiffre de kills flashe. Le toast « 3K » claque. Les lignes du tableau arrivent en cascade. Rien de tout ça avec `prefers-reduced-motion`.
+- La cam ne change plus de taille au menu, sauf avec `overlay.html?bigcam=1`, parce que la webcam native de Streamlabs ne bouge pas toute seule.
+
 ### Identité (v3)
 
 - **Chiffres en Geist Pixel** (famille Geist, licence OFL). Ce sont les gros chiffres : rating 38 px dans le rail, 72 px au menu, score du tableau et K/D/A. Le texte courant reste en Geist et les petites valeurs en Geist Mono. Pas de retour à la ligne dans un chiffre (`white-space: nowrap`).

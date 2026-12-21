@@ -1,0 +1,13 @@
+{
+  "name": "cs2-overlay-regie",
+  "version": "1.0.0",
+  "description": "Overlay CS2 + régie OBS/Streamlabs + relais Nightbot, serveur local 127.0.0.1:4177",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/server.js",
+    "demo": "node src/server.js --demo",
+    "test": "node --test test/*.test.js"
+  }
+}

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Overlay CS2</title>
+<link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+<div id="dim"></div>
+
+<div id="cam" class="mod off">
+  <div class="frame"></div>
+  <i class="br tl"></i><i class="br tr"></i><i class="br bl"></i><i class="br brr"></i>
+  <div class="plate cut-r"><span class="tag" id="camName"></span><span class="tag ghost" id="camAcc"></span></div>
+</div>
+
+<div id="mismatch" class="mod off"><span class="tag ghost cut-r">CS2 sur un autre compte</span></div>
+<div id="spec" class="mod off from-right"><span class="tag ghost cut-r" id="specTxt"></span></div>
+<div id="rail" class="mod off from-right"><div class="panel cut inner" id="railIn"></div></div>
+<div id="toast" class="mod off from-right"><div class="cut inner" id="toastIn"></div></div>
+<div id="prono" class="mod off from-right"><div class="panel cut inner" id="pronoIn"></div></div>
+<div id="chat" class="mod off from-right"></div>
+
+<div id="pending" class="mod off"><span class="tag ghost cut-r">Tableau dans quelques minutes</span></div>
+<div id="board" class="mod off"><div class="panel cut"><div class="tape"></div><div class="inner" id="boardIn"></div></div></div>
+<div id="menu" class="mod off"><div class="panel cut"><div class="tape"></div><div class="inner" id="menuIn"></div></div></div>
+<div id="pop" class="mod off"><div class="panel cut inner" id="popIn"></div></div>
+
+<div id="demo" class="mod off"><span class="tag ghost cut-r">Démo · valeurs exemple</span></div>
+<div id="rain"></div>
+
+<script src="overlay.js" type="module"></script>
+</body>
+</html>

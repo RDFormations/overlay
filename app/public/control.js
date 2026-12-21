@@ -1,0 +1,280 @@
+// Panneau streamer : lit /events?regie=1, envoie les actions en POST /api/*.
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const api = (name, body = {}) => fetch(`/api/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => { if (!r.ok) throw new Error(r.status); });
+const list = (v) => v.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
+
+let S = null;
+let R = null;
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.remove('on'), 1800);
+}
+// Ne pas écraser un champ que le streamer est en train de modifier.
+const busy = (el) => el && (document.activeElement === el || el.dataset.dirty === '1');
+function fill(el, v) { if (!busy(el)) el.value = v ?? ''; }
+document.addEventListener('input', (e) => { if (e.target.matches('input, textarea, select')) e.target.dataset.dirty = '1'; });
+const clean = (...els) => els.forEach((e) => delete e.dataset.dirty);
+
+// ---------- État ----------
+function renderState(s) {
+  S = s;
+  const src = s.sources || {};
+  const chip = (ok, label, title) => `<span class="chip ${ok ? 'ok' : ''}" title="${esc(title || '')}">${label}</span>`;
+  $('sources').innerHTML = [
+    chip(src.gsi, 'CS2 (GSI)', src.gsi ? 'CS2 envoie son état' : 'Rien reçu depuis 60 s'),
+    chip(src.chat, 'Chat Twitch'),
+    chip(src.cs2Config, 'Config CS2', src.cs2Config ? '' : 'Dossier cfg introuvable ou vide'),
+    chip(src.leetify, 'Leetify', src.errors?.leetify || ''),
+    chip(src.faceit, 'Faceit', src.errors?.faceit || ''),
+  ].join('');
+
+  $('demoBar').hidden = !s.demo;
+  for (const b of document.querySelectorAll('[data-queue]')) b.setAttribute('aria-pressed', String(b.dataset.queue === s.queue));
+
+  const acc = $('account');
+  const opts = s.accounts.map((a) => `<option value="${esc(a.id)}">${esc(a.label)}${a.steam64 ? '' : ' (Steam64 manquant)'}</option>`).join('');
+  if (acc.dataset.opts !== opts) { acc.innerHTML = opts; acc.dataset.opts = opts; }
+  acc.value = s.activeAccount?.id;
+
+  const mm = s.accountCheck?.matchesActive === false;
+  $('mismatch').hidden = !mm;
+  if (mm) {
+    const other = s.accounts.find((a) => a.steam64 === s.accountCheck.gsiSteamid);
+    $('mismatch').textContent = `CS2 tourne sur ${other ? other.label : 'un autre compte (' + s.accountCheck.gsiSteamid + ')'}, pas sur ${s.activeAccount?.label}. L'overlay le signale discrètement.`;
+  }
+
+  const se = s.faceit?.session || {};
+  $('sessionTxt').textContent = se.open
+    ? `Ouverte · ${se.wins}-${se.losses}${se.eloDelta != null ? ` · ${se.eloDelta >= 0 ? '+' : ''}${se.eloDelta} ELO` : ''}`
+    : 'Fermée';
+  $('sessionBtn').textContent = se.open ? 'Fermer la session' : 'Ouvrir la session';
+
+  for (const el of document.querySelectorAll('[data-module]')) el.checked = !!s.modules?.[el.dataset.module];
+
+  const m = s.manual || {};
+  fill($('dpi'), m.dpi);
+  fill($('aspect'), m.aspectLabel);
+  fill($('monitor'), m.monitor);
+  fill($('shareCode'), m.crosshairShareCode);
+  const c = s.config;
+  $('cfgInfo').innerHTML = c
+    ? `<h3>Lu dans les fichiers CS2</h3><p class="hint">Fichier écrit le ${new Date(c.readAt).toLocaleString('fr-FR')}${Date.now() - Date.parse(c.readAt) > 86400000 ? ' · plus de 24 h : tape <b>host_writeconfig</b> dans la console CS2' : ''}</p>
+       <p>${c.video?.width ? `${c.video.width}x${c.video.height} · ${c.video.hz ?? '?'} Hz` : 'Résolution inconnue'} · sens ${c.sensitivity ?? '?'}${m.edpi ? ` · ${m.edpi} eDPI` : ''}<br>Viseur : ${esc(c.crosshair?.styleName || 'inconnu')}</p>`
+    : `<h3>Fichiers CS2</h3><p class="hint">Pas lus. Vérifie <b>cs2CfgDir</b> dans config.json, puis tape host_writeconfig dans la console CS2.</p>`;
+
+  renderGames(s.games || {});
+  renderAccounts(s);
+}
+
+function renderGames(G) {
+  const cfg = S?.chatGamesConfig || {};
+  for (const el of document.querySelectorAll('[data-game]')) el.checked = !!cfg[el.dataset.game];
+  fill($('mapPool'), (cfg.mapPool || []).join(', '));
+  const q = (arr, kind) => (arr || []).map((x) => `<li><span><b>${esc(x.user)}</b> · ${esc(x.text)}</span><button data-mod="${kind}" data-id="${esc(x.id)}" data-act="show">Afficher</button><button data-mod="${kind}" data-id="${esc(x.id)}" data-act="drop">Refuser</button></li>`).join('') || '<li class="hint">Rien en attente</li>';
+  $('questions').innerHTML = q(G.questions, 'q');
+  $('defis').innerHTML = q(G.defis, 'defi');
+  $('shownQ').innerHTML = G.question ? `<div class="shown"><span>À l'écran au menu : <b>${esc(G.question.user)}</b> · ${esc(G.question.text)}</span><button data-clear="q">Retirer</button></div>` : '';
+  $('shownD').innerHTML = G.defi ? `<div class="shown"><span>Défi en cours : ${esc(G.defi.text)}</span><button data-clear="defi">Terminer</button></div>` : '';
+  $('top').innerHTML = (G.top || []).map((x) => `<li>${esc(x.user)} · <b>${x.pts}</b></li>`).join('') || '<li class="hint">Personne pour l\'instant</li>';
+}
+
+function renderAccounts(s) {
+  const tb = $('accounts');
+  if (tb.contains(document.activeElement) || tb.dataset.dirty === '1') return;
+  const rows = (s.accounts || []).map((a) => accRow(a.label, a.id, a.steam64 || '', a.faceitNickname || '')).join('');
+  if (tb.dataset.html !== rows) { tb.innerHTML = rows; tb.dataset.html = rows; }
+}
+const accRow = (label, id, steam, faceit) => `<tr>
+  <td><input aria-label="Nom affiché" value="${esc(label)}" data-f="label"></td>
+  <td><input aria-label="Id" value="${esc(id)}" data-f="id"></td>
+  <td><input aria-label="Steam64" value="${esc(steam)}" data-f="steam64" inputmode="numeric" pattern="\\d{17}"></td>
+  <td><input aria-label="Pseudo Faceit" value="${esc(faceit)}" data-f="faceitNickname"></td>
+  <td><button data-rm>Retirer</button></td></tr>`;
+
+// ---------- Régie ----------
+const RULE_TXT = { game: 'Jeu', endmap: 'Fin de map', menu: 'Menu CS2', desktop: 'Bureau', private: 'Privé', brb: 'BRB' };
+function renderRegie(r) {
+  R = r;
+  $('regieOn').checked = r.enabled;
+  $('primaryOnly').checked = r.primaryOnly;
+  $('holdBanner').hidden = !(r.enabled && r.manualHold);
+  const paused = r.pausedUntil && Date.parse(r.pausedUntil) > Date.now();
+  $('pauseBtn').textContent = paused ? `En pause jusqu'à ${new Date(r.pausedUntil).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'Pause 15 min';
+
+  const target = (k, label, st) => `<span class="dot ${st.connected ? 'ok' : ''}" aria-hidden="true"></span><span class="name">${label}</span>
+    <label class="tog"><input type="checkbox" data-target="${k}" ${st.enabled ? 'checked' : ''}> Piloter</label>
+    <span class="st">${st.enabled ? (st.connected ? `connecté · scène : ${esc(st.current || '?')}` : esc(st.error || 'connexion…')) : 'coupé'}</span>`;
+  $('t-obs').innerHTML = target('obs', 'OBS Studio', r.obsStatus);
+  $('t-streamlabs').innerHTML = target('streamlabs', 'Streamlabs', r.streamlabsStatus);
+  $('obsScenes').innerHTML = r.obsStatus.scenes.map((x) => `<option value="${esc(x)}">`).join('');
+  $('slScenes').innerHTML = r.streamlabsStatus.scenes.map((x) => `<option value="${esc(x)}">`).join('');
+
+  const fg = r.foreground;
+  $('now').textContent = r.applied ? RULE_TXT[r.applied] : '—';
+  $('nowSub').textContent = `${fg.available ? `Fenêtre au premier plan : ${fg.app || '—'}${fg.primary ? '' : ' (autre écran)'}` : 'Détection des fenêtres : Windows seulement'} · voulu : ${r.desired ? RULE_TXT[r.desired] : 'rien'} · ${r.active ? 'auto active' : 'auto en pause ou coupée'}`;
+
+  const sb = r.rules.map((x) => `<button data-scene="${x.id}" aria-pressed="${r.applied === x.id}">${RULE_TXT[x.id]}</button>`).join('');
+  if ($('sceneBtns').dataset.html !== sb) { $('sceneBtns').innerHTML = sb; $('sceneBtns').dataset.html = sb; }
+
+  const tb = $('rules');
+  if (!tb.contains(document.activeElement)) {
+    const rows = r.rules.map((x) => `<tr class="${x.enabled ? '' : 'off'}" data-rule="${x.id}">
+      <td><input type="checkbox" aria-label="Activer : ${esc(x.label)}" data-k="enabled" ${x.enabled ? 'checked' : ''}></td>
+      <td>${esc(x.label)}</td>
+      <td><input list="obsScenes" aria-label="Scène OBS pour ${esc(x.label)}" data-k="obs" value="${esc(x.obs)}"></td>
+      <td><input list="slScenes" aria-label="Scène Streamlabs pour ${esc(x.label)}" data-k="streamlabs" value="${esc(x.streamlabs)}"></td>
+      <td><input type="number" min="0" step="0.5" aria-label="Délai en secondes" data-k="delayMs" value="${x.delayMs / 1000}"></td></tr>`).join('');
+    if (tb.dataset.html !== rows) { tb.innerHTML = rows; tb.dataset.html = rows; }
+  }
+  fill($('whitelist'), r.whitelist.join(', '));
+  fill($('privateApps'), r.privateApps.join(', '));
+  fill($('ignoreApps'), (r.ignoreApps || []).join(', '));
+  $('log').innerHTML = r.log.map((l) => `<li><time>${esc(l.t)}</time>${esc(l.text)}</li>`).join('') || '<li class="hint">Rien pour l\'instant</li>';
+}
+
+// ---------- Nightbot ----------
+const NB = [
+  ['crosshair', 15], ['res', 15], ['sens', 15], ['dpi', 15], ['viewmodel', 15], ['config', 30],
+  ['rank', 10, 'acc'], ['elo', 10], ['leetify', 15, 'acc'], ['last', 15], ['form', 15, 'acc'], ['session', 10],
+  ['map', 10], ['kda', 10], ['scoreboard', 30], ['queue', 10],
+  ['aim', 20], ['edpi', 20], ['winrate', 30], ['mapstats', 20, 'map'],
+];
+const STATIC = [
+  ['hltv', '!addcom -cd=30 !hltv Pas de rating HLTV ici : Leetify et Faceit ne le donnent pas. Le rating Leetify, lui, est dans !leetify'],
+  ['prono', "!addcom -cd=30 !prono Prono de map : tape !w (victoire) ou !l (défaite). Ouvert jusqu'à la fin du 1er freezetime, résultat en fin de map."],
+  ['pronoround', '!addcom -cd=30 !pronoround Pendant le freezetime, tape !0 !1 !2 ou !3 : combien de kills ce round ? Réponse à la fin du round.'],
+  ['top', "!addcom -cd=30 !top Le classement des meilleurs pronos s'affiche entre deux games sur le stream."],
+  ['defi', '!addcom -cd=60 !defi Propose un défi : !defi <ton idée>. Un modo valide ou pas. Pas de défi chelou.'],
+  ['q', "!addcom -cd=60 !q Pose ta question : !q <question>. Elle passe entre deux games si un modo la valide."],
+];
+function nbText(cmd, cd, arg, host) {
+  const h = host || 'https://PUBLIC_HOST';
+  const q = arg ? `?${arg}=$(querystring)` : '';
+  return `!addcom -cd=${cd} !${cmd} $(urlfetch ${h}/nightbot/${cmd}${q})`;
+}
+async function renderNightbot() {
+  const host = localStorage.getItem('publicHost') || '';
+  $('publicHost').value = host;
+  const items = [];
+  for (const [cmd, cd, arg] of NB) {
+    const reply = await fetch(`/nightbot/${cmd}`).then((r) => r.text()).catch(() => '');
+    items.push(`<div class="cmd"><div class="r"><b>!${cmd}</b><span class="hint">cooldown ${cd} s</span><button data-copy="${esc(nbText(cmd, cd, arg, host))}">Copier</button></div><code>${esc(nbText(cmd, cd, arg, host))}</code><div class="reply hint">Réponse actuelle : ${esc(reply)}</div></div>`);
+  }
+  for (const [cmd, text] of STATIC) items.push(`<div class="cmd"><div class="r"><b>!${cmd}</b><span class="hint">statique</span><button data-copy="${esc(text)}">Copier</button></div><code>${esc(text)}</code></div>`);
+  items.push(`<div class="cmd"><div class="r"><b>!main / !smurf</b><button data-copy="${esc(`!addcom -cd=15 !main $(urlfetch ${host || 'https://PUBLIC_HOST'}/nightbot/rank?acc=main)`)}">Copier !main</button><button data-copy="${esc(`!addcom -cd=15 !smurf $(urlfetch ${host || 'https://PUBLIC_HOST'}/nightbot/rank?acc=smurf)`)}">Copier !smurf</button></div><span class="hint">Les votes (!w, !l, !0…, !mvp, !vote) ne doivent PAS exister dans Nightbot : l'overlay les lit directement.</span></div>`);
+  $('nbList').innerHTML = items.join('');
+}
+
+// ---------- Actions ----------
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  try {
+    if (b.dataset.queue) await api('settings', { queue: b.dataset.queue });
+    else if (b.dataset.show) { await api('showModule', { module: b.dataset.show }); toast('Affiché 8 s (sauf en plein round)'); }
+    else if (b.dataset.scene) await api('regie', { scene: b.dataset.scene });
+    else if (b.dataset.mod) await api('moderate', { kind: b.dataset.mod, id: b.dataset.id, action: b.dataset.act });
+    else if (b.dataset.clear) await api('clearShown', { kind: b.dataset.clear });
+    else if (b.dataset.copy) { await navigator.clipboard.writeText(b.dataset.copy); toast('Copié, colle-le dans le chat Twitch'); }
+    else if (b.dataset.demo) await api('demo', { screen: b.dataset.demo });
+    else if (b.hasAttribute('data-rm')) { b.closest('tr').remove(); $('accounts').dataset.dirty = '1'; }
+    else if (b.id === 'sessionBtn') await api(S?.faceit?.session?.open ? 'sessionClose' : 'sessionOpen');
+    else if (b.id === 'refreshBtn') { await api('refresh'); toast('Stats rechargées'); }
+    else if (b.id === 'showBoard') await api('showScoreboard');
+    else if (b.id === 'pauseBtn') await api('regie', { pause: 15 });
+    else if (b.id === 'resumeBtn') await api('regie', { resume: true });
+    else if (b.id === 'addFg') {
+      const app = R?.foreground?.app;
+      if (!app) return toast('Aucune fenêtre détectée');
+      await api('regie', { whitelist: [...new Set([...(R.whitelist || []), app])] });
+      toast(`${app} ajouté aux apps montrées`);
+    } else if (b.id === 'saveLists') {
+      await api('regie', { whitelist: list($('whitelist').value), privateApps: list($('privateApps').value), ignoreApps: list($('ignoreApps').value) });
+      clean($('whitelist'), $('privateApps'), $('ignoreApps'));
+      toast('Listes enregistrées');
+    } else if (b.id === 'voteOpen') await api('mapVote', { open: true, seconds: 60 });
+    else if (b.id === 'voteClose') await api('mapVote', { open: false });
+    else if (b.id === 'resetPts') { if (confirm('Remettre tous les points des pronos à zéro ?')) await api('resetPoints'); }
+    else if (b.id === 'addAcc') { $('accounts').insertAdjacentHTML('beforeend', accRow('Nouveau', '', '', '')); $('accounts').dataset.dirty = '1'; }
+    else if (b.id === 'saveAcc') {
+      const accounts = [...$('accounts').querySelectorAll('tr')].map((tr) => Object.fromEntries([...tr.querySelectorAll('input')].map((i) => [i.dataset.f, i.value.trim()])));
+      const bad = accounts.find((a) => a.steam64 && !/^\d{17}$/.test(a.steam64));
+      if (bad) return toast(`Steam64 de ${bad.label} : il faut 17 chiffres`);
+      await api('settings', { accounts });
+      delete $('accounts').dataset.dirty;
+      $('accounts').dataset.html = '';
+      toast('Comptes enregistrés');
+    }
+  } catch (err) {
+    toast(`Échec : ${err.message}`);
+  }
+});
+
+document.addEventListener('change', async (e) => {
+  const el = e.target;
+  try {
+    if (el.id === 'account') await api('settings', { activeAccountId: el.value });
+    else if (el.dataset.module) await api('settings', { modules: { [el.dataset.module]: el.checked } });
+    else if (el.dataset.game) await api('settings', { chatGames: { [el.dataset.game]: el.checked } });
+    else if (el.id === 'regieOn') await api('regie', { enabled: el.checked });
+    else if (el.id === 'primaryOnly') await api('regie', { primaryOnly: el.checked });
+    else if (el.dataset.target) await api('regie', { [el.dataset.target]: el.checked });
+    else if (el.closest('#rules')) {
+      const tr = el.closest('tr');
+      const k = el.dataset.k;
+      const v = k === 'enabled' ? el.checked : k === 'delayMs' ? Math.round(Number(el.value) * 1000) : el.value;
+      await api('regie', { rules: [{ id: tr.dataset.rule, [k]: v }] });
+      $('rules').dataset.html = '';
+      el.blur();
+    } else if (el.id === 'mapPool') { await api('settings', { chatGames: { mapPool: list(el.value) } }); clean(el); }
+    else if (el.id === 'publicHost') { localStorage.setItem('publicHost', el.value.trim().replace(/\/+$/, '')); renderNightbot(); }
+  } catch (err) {
+    toast(`Échec : ${err.message}`);
+  }
+});
+
+$('testForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = $('testText').value.trim();
+  if (!text) return;
+  await api('testMessage', { text, role: $('testRole').value, name: $('testRole').value === 'streamer' ? S?.streamerName : 'test' });
+  $('testText').value = '';
+  clean($('testText'));
+});
+$('simForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  await api('regie', { simulate: $('simApp').value.trim() });
+  clean($('simApp'));
+});
+$('manualForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const code = $('shareCode').value.trim();
+  if (code && !/^CS[A-Za-z0-9]{42}$/.test(code)) return toast('Le code doit commencer par CS et faire 44 caractères');
+  await api('settings', { manual: { dpi: $('dpi').value, aspectLabel: $('aspect').value, monitor: $('monitor').value, crosshairShareCode: code } });
+  clean($('dpi'), $('aspect'), $('monitor'), $('shareCode'));
+  toast('Enregistré');
+});
+document.addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'r') {
+    e.preventDefault();
+    api('regie', { enabled: !R?.enabled });
+  }
+});
+
+const DEMO = [['premier', 'Premier live'], ['faceit', 'Faceit live'], ['freezetime', 'Freezetime (pronos)'], ['kill', '+1 kill'], ['round3k', 'Round à 3 kills'], ['spectate', 'Mort · spectate'], ['mismatch', 'Mauvais compte'], ['gameover', 'Fin de map'], ['menu', 'Menu']];
+$('demoBtns').innerHTML = DEMO.map(([k, l]) => `<button data-demo="${k}">${l}</button>`).join('');
+
+function connect() {
+  const es = new EventSource('/events?regie=1');
+  es.addEventListener('state', (ev) => renderState(JSON.parse(ev.data)));
+  es.addEventListener('regie', (ev) => renderRegie(JSON.parse(ev.data)));
+  es.onerror = () => { es.close(); setTimeout(connect, 2000); };
+}
+connect();
+renderNightbot();
+setInterval(renderNightbot, 60_000);

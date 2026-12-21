@@ -1,0 +1,38 @@
+// Lit config.json (clés, ports, chemins). Jamais envoyé à l'overlay ni au chat.
+import { readFileSync, existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+const DEFAULTS = {
+  port: 4177,
+  publicPort: 4178,
+  gsiToken: '',
+  faceitApiKey: '',
+  leetifyApiKey: '',
+  twitchChannel: '',
+  streamerName: '',
+  cs2CfgDir: '',
+  obs: { url: 'ws://127.0.0.1:4455', password: '' },
+  streamlabs: { url: 'ws://127.0.0.1:59650/api/websocket', token: '' },
+};
+
+export function loadConfig(file = join(ROOT, 'config.json')) {
+  let user = {};
+  if (existsSync(file)) {
+    try {
+      user = JSON.parse(readFileSync(file, 'utf8'));
+    } catch (e) {
+      console.error(`[config] config.json illisible : ${e.message}`);
+    }
+  } else {
+    console.warn('[config] config.json absent : copie config.example.json en config.json. On démarre avec les valeurs par défaut.');
+  }
+  return {
+    ...DEFAULTS,
+    ...user,
+    obs: { ...DEFAULTS.obs, ...(user.obs || {}) },
+    streamlabs: { ...DEFAULTS.streamlabs, ...(user.streamlabs || {}) },
+  };
+}

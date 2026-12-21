@@ -1,0 +1,17 @@
+{
+  "_lisezmoi": "Copie ce fichier en config.json et remplis-le. Ne le partage jamais : il contient tes clés.",
+  "port": 4177,
+  "publicPort": 4178,
+  "gsiToken": "change-moi-avec-une-phrase-longue",
+
+  "faceitApiKey": "",
+  "leetifyApiKey": "",
+
+  "twitchChannel": "",
+  "streamerName": "",
+
+  "cs2CfgDir": "C:/Program Files (x86)/Steam/userdata/XXXXXXXX/730/local/cfg",
+
+  "obs": { "url": "ws://127.0.0.1:4455", "password": "" },
+  "streamlabs": { "url": "ws://127.0.0.1:59650/api/websocket", "token": "" }
+}

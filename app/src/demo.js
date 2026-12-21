@@ -1,0 +1,124 @@
+// Mode démo : toutes les valeurs sont FICTIVES (exemple). Aucune API n'est appelée.
+// Les faux paquets GSI passent par le vrai code (gsi.handle) pour tester les transitions.
+
+const ME = '76561190000000001';
+const MATE = '76561190000000002';
+
+const premierExample = {
+  rating: 18420, form: ['W', 'W', 'L', 'W', 'W', 'W', 'L', 'W', 'L', 'W'], wins: 7, losses: 3, leetifyAvg: 4.6,
+  privacy: 'public', winrate: 0.58, totalMatches: 420, ratings: { aim: 72.4, positioning: 61.0, utility: 55.2 },
+  lastMatch: { id: 'exemple', finishedAt: new Date().toISOString(), map: 'de_mirage', score: [13, 9], outcome: 'win', me: { kills: 22, deaths: 14, assists: 4, adr: 97.3, leetifyRating: 4.6 } },
+  recentMaps: [
+    { map: 'de_mirage', outcome: 'W', leetify: 4.6 }, { map: 'de_ancient', outcome: 'L', leetify: -1.2 },
+    { map: 'de_inferno', outcome: 'W', leetify: 6.0 }, { map: 'de_nuke', outcome: 'W', leetify: 2.1 },
+  ],
+  matchesForMaps: [],
+};
+
+const scoreboardExample = {
+  source: 'leetify', matchId: 'exemple', map: 'de_mirage', score: [13, 9], won: true,
+  columns: ['K', 'D', 'A', 'ADR', 'Leetify'],
+  teams: [
+    { score: 13, players: [['RAYAN', 22, 14, 4, 97, 4.6, true], ['Kyo', 18, 15, 6, 84, 2.1], ['Nadir', 15, 16, 3, 72, 0.4], ['Lou', 12, 15, 8, 66, -0.8], ['Sami', 9, 16, 5, 54, -2.3]].map(([name, ...v]) => ({ name, isMe: v[5] === true, values: v.slice(0, 5) })) },
+    { score: 9, players: [['zeta', 19, 17, 2, 88, 1.9], ['Mkx', 17, 16, 5, 80, 0.7], ['Orel', 14, 18, 4, 69, -1.1], ['Pab', 11, 17, 6, 61, -1.9], ['Dune', 8, 19, 3, 48, -3.2]].map(([name, ...v]) => ({ name, isMe: false, values: v })) },
+  ],
+  readyAt: new Date().toISOString(),
+};
+
+function payload({ phase = 'live', roundPhase = 'live', round = 12, ct = 7, t = 5, kills = 14, roundKills = 0, spectate = false, activity = 'playing', menu = false }) {
+  const p = { provider: { name: 'Counter-Strike: Global Offensive', appid: 730, steamid: ME, timestamp: Math.floor(Date.now() / 1000) }, auth: {} };
+  if (menu) {
+    p.player = { steamid: ME, name: 'RAYAN', activity: 'menu' };
+    return p;
+  }
+  p.map = { mode: 'competitive', name: 'de_dust2', phase, round, team_ct: { score: ct }, team_t: { score: t } };
+  p.round = { phase: roundPhase };
+  p.player = spectate
+    ? { steamid: MATE, name: 'Kyo', team: 'CT', activity }
+    : { steamid: ME, name: 'RAYAN', team: 'CT', activity, state: { health: 87, armor: 100, money: 4200, round_kills: roundKills, round_killhs: Math.min(roundKills, 2) }, match_stats: { kills, deaths: 9, assists: 3, mvps: 2, score: 32 }, weapons: { weapon_1: { name: 'weapon_ak47', state: 'active' } } };
+  return p;
+}
+
+const CHAT = [
+  ['viewer', 'theo_', '!rank'],
+  ['mod', 'Nightbot', 'Premier Main · 18 420 · 7-3 sur 10 · Leetify +4.6'],
+  ['vip', 'Mila', 'le spray sur porte'],
+  ['sub', 'Kyo', 'la moyenne monte'],
+  ['viewer', 'pab', '!w'],
+  ['sub', 'Lou', 'GG le clutch'],
+  ['viewer', 'dune', 'quel crosshair ?'],
+  ['streamer', 'RAYAN', 'on garde le rythme'],
+];
+
+export function startDemo(hub) {
+  const s = hub.settings.data;
+  s.accounts = [
+    { id: 'main', label: 'Main', steam64: ME, faceitNickname: 'Rayan' },
+    { id: 'smurf', label: 'Smurf', steam64: '76561190000000009', faceitNickname: '' },
+  ];
+  hub.config.streamerName = 'RAYAN';
+  hub.premierByAccount = {
+    main: premierExample,
+    smurf: { ...premierExample, rating: 15900, form: ['W', 'L', 'W', 'W', 'L', 'W', 'L', 'W', 'W', 'L'], wins: 6, losses: 4, leetifyAvg: 1.2 },
+  };
+  hub.faceit = { elo: 1842, level: 8, region: 'EU', playerId: 'exemple', lastMatch: null, session: { wins: 4, losses: 2 } };
+  s.faceitSession = { open: true, startedAt: new Date(Date.now() - 90 * 60_000).toISOString(), startElo: 1790 };
+  s.manual = { dpi: 800, aspectLabel: '4:3 stretched', monitor: '1920x1080', crosshairShareCode: '' };
+  hub.cs2.data = {
+    readAt: new Date().toISOString(),
+    crosshair: { style: 4, styleName: 'Static Cross', length: 8, thickness: 2, gap: 4, dot: false, tStyle: false, color: [0, 255, 0, 255], outline: 0, recoil: false },
+    sensitivity: 1.1, zoomRatio: 1, viewmodel: { fov: 68, x: 2.5, y: 0, z: -1.5, preset: 0 },
+    video: { width: 1280, height: 960, hz: 240, fullscreen: true },
+  };
+  hub.chatStatus = true;
+  hub.fg.available = true;
+  hub.fg.app = 'cs2';
+
+  let kills = 14;
+  let i = 0;
+  const say = ([role, name, text]) => hub.onChat({ id: `demo-${Date.now()}-${Math.random()}`, user: name.toLowerCase(), displayName: name, color: null, role, badges: [], text, emotes: [], isFirstMessage: false });
+  CHAT.slice(0, 5).forEach(say);
+  hub.gsi.handle(payload({ kills }));
+
+  const chatTimer = setInterval(() => say(CHAT[i++ % CHAT.length]), 4000);
+  chatTimer.unref();
+
+  hub.demoControl = (b) => {
+    const sc = b.screen;
+    if (sc === 'premier' || sc === 'faceit') {
+      s.queue = sc;
+      hub.lastScoreboard = null;
+      hub.scoreboardUntil = 0;
+      hub.gsi.handle(payload({ kills }));
+    } else if (sc === 'freezetime') {
+      hub.gsi.handle(payload({ kills, roundPhase: 'freezetime', round: 0, phase: 'warmup' }));
+      hub.gsi.handle(payload({ kills, roundPhase: 'freezetime', round: 0 }));
+    } else if (sc === 'kill') {
+      kills++;
+      hub.gsi.handle(payload({ kills, roundKills: 1 }));
+    } else if (sc === 'round3k') {
+      hub.gsi.handle(payload({ kills, roundPhase: 'freezetime' }));
+      hub.gsi.handle(payload({ kills, roundPhase: 'live' }));
+      kills += 3;
+      hub.gsi.handle(payload({ kills, roundKills: 3 }));
+      hub.gsi.handle(payload({ kills, roundKills: 3, roundPhase: 'over' }));
+    } else if (sc === 'spectate') {
+      hub.gsi.handle(payload({ kills, spectate: true }));
+    } else if (sc === 'gameover') {
+      hub.gsi.handle(payload({ kills, phase: 'gameover', roundPhase: 'over', round: 22, ct: 13, t: 9 }));
+      hub.pendingScoreboard = null; // en démo, pas d'API : tableau d'exemple tout de suite
+      hub.lastScoreboard = scoreboardExample;
+      hub.scoreboardUntil = Date.now() + 12_000;
+      hub.games.openMvp(scoreboardExample.teams.flatMap((t) => t.players.map((p) => p.name)));
+      setTimeout(() => hub.changed(), 12_100).unref();
+    } else if (sc === 'menu') {
+      hub.gsi.handle(payload({ menu: true }));
+    } else if (sc === 'mismatch') {
+      const p = payload({ kills });
+      p.provider.steamid = '76561190000000009';
+      p.player.steamid = '76561190000000009';
+      hub.gsi.handle(p);
+    }
+    hub.changed();
+  };
+}

@@ -1,0 +1,348 @@
+// Overlay : lit /events (SSE) et met à jour des modules toujours présents dans le DOM.
+// Rien ne bouge pendant un round, sauf le chiffre de kills.
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const fmt = (n) => (n == null ? '—' : Math.round(n).toLocaleString('fr-FR').replace(/\s/g, ' '));
+const signed = (x) => (x == null ? '—' : (x > 0 ? '+' : '') + Number(x).toFixed(1));
+const mapName = (m) => (m ? m.replace(/^de_|^cs_/, '').replace(/^./, (c) => c.toUpperCase()) : '—');
+const params = new URLSearchParams(location.search);
+
+const cache = {};
+function show(id, on) {
+  $(id).classList.toggle('off', !on);
+}
+// Remplace le contenu seulement s'il a changé. swapKey change → petite animation de volet.
+function put(id, html, swapKey) {
+  const el = $(id);
+  if (cache[id] === html) return;
+  cache[id] = html;
+  el.innerHTML = html;
+  if (swapKey !== undefined && cache[id + ':k'] !== swapKey) {
+    cache[id + ':k'] = swapKey;
+    el.classList.remove('swap');
+    void el.offsetWidth;
+    el.classList.add('swap');
+  }
+}
+
+const formHtml = (form) => `<div class="form">${form.map((x) => `<i class="${x}"></i>`).join('')}</div>`;
+
+let prev = null;
+let gameoverAt = 0;
+
+function screenOf(s) {
+  const g = s.game;
+  if (g?.map && g.mapPhase === 'gameover') return 'gameover';
+  if (g?.map && g.activity !== 'menu') return 'live';
+  return 'menu';
+}
+
+function render(s) {
+  const screen = screenOf(s);
+  const g = s.game;
+  const faceit = s.queue === 'faceit';
+  const liveRound = g?.roundPhase === 'live';
+  const mods = s.modules || { chat: true, cam: true, stats: true };
+  document.body.classList.toggle('faceit', faceit);
+  document.body.classList.toggle('menu', screen === 'menu');
+  // ?bigcam=1 : seulement si la scène menu a sa propre webcam placée à 24,712 en 448×252
+  document.body.classList.toggle('bigcam', params.get('bigcam') === '1');
+  if (screen === 'gameover' && prev && screenOf(prev) !== 'gameover') gameoverAt = Date.now();
+
+  // ----- cam
+  show('cam', mods.cam && params.get('cam') !== '0');
+  $('camName').textContent = s.streamerName || '';
+  $('camAcc').textContent = faceit ? 'Faceit' : s.activeAccount?.label || '';
+
+  // ----- bandeaux discrets
+  show('mismatch', screen === 'live' && s.accountCheck?.matchesActive === false && !g?.spectating);
+  show('spec', screen === 'live' && !!g?.spectating);
+  $('specTxt').textContent = g?.spectatedName ? `Mort · regarde ${g.spectatedName}` : 'Mort · spectate';
+  show('demo', !!s.demo);
+
+  // ----- rail
+  const railOn = mods.stats && screen === 'live';
+  show('rail', railOn);
+  $('rail').classList.toggle('spec', !!g?.spectating);
+  if (railOn) renderRail(s, faceit);
+
+  // ----- toast fin de round
+  const t = s.toast;
+  show('toast', !!t && screen === 'live');
+  if (t) {
+    const label = t.kills >= 5 ? 'ACE' : `${t.kills}K`;
+    put('toastIn', `<div class="tape" style="position:absolute;left:0;right:0;top:0;background:repeating-linear-gradient(-45deg,#0d0d0e 0 7px,transparent 7px 14px)"></div><span class="big">${label}</span><span class="t">ce round</span><span class="t" style="margin-left:auto">${t.hs ? t.hs + ' HS' : ''}</span>`);
+  }
+
+  // ----- pronos / votes (jamais pendant un round live)
+  renderProno(s, screen, liveRound);
+
+  // ----- chat
+  show('chat', mods.chat);
+  renderChat(s.chat || [], screen === 'menu' ? 6 : 5);
+
+  // ----- fin de map
+  const trig = s.games?.trigger;
+  const boardOn = !!s.lastScoreboard && !liveRound && (s.scoreboardVisible || trig?.module === 'scoreboard');
+  show('board', boardOn);
+  document.body.classList.toggle('board', boardOn && screen === 'gameover');
+  if (boardOn) renderBoard(s.lastScoreboard);
+  show('pending', screen === 'gameover' && !boardOn && Date.now() - gameoverAt < 4000);
+  if (screen === 'gameover' && !boardOn) setTimeout(() => show('pending', false), 4100);
+
+  // ----- menu
+  const menuOn = mods.stats && screen === 'menu' && !boardOn;
+  show('menu', menuOn);
+  if (menuOn) renderMenu(s, faceit);
+
+  // ----- modules à la demande
+  const popOn = !!trig && trig.module !== 'scoreboard' && !liveRound;
+  show('pop', popOn);
+  if (popOn) renderPop(s, trig.module);
+
+  // ----- pluie d'emotes
+  const rain = s.games?.rain;
+  if (rain && cache.rain !== rain.until && rain.emotes?.length) {
+    cache.rain = rain.until;
+    rainEmotes(rain.emotes);
+  }
+
+  prev = s;
+}
+
+function renderRail(s, faceit) {
+  const g = s.game;
+  let html;
+  let key;
+  if (faceit) {
+    const f = s.faceit || {};
+    const se = f.session || {};
+    key = 'faceit';
+    html = `<div class="head"><span class="tag">Faceit</span><span class="tag ghost">${f.level != null ? 'Lvl ' + f.level : '—'}</span></div>
+      <div><span class="big num">${fmt(f.elo)}</span><span class="unit">ELO</span></div>
+      ${se.open
+        ? `<div class="row"><span class="cap">Session</span><span class="val">${se.wins}-${se.losses}${se.eloDelta != null ? ` <span style="color:var(--acc)">${se.eloDelta >= 0 ? '+' : ''}${se.eloDelta}</span>` : ''}</span></div>`
+        : `<div class="row"><span class="cap">Session</span><span class="val" style="color:var(--dim)">fermée</span></div>`}
+      ${f.elo == null ? '<div class="note">Faceit pas encore chargé</div>' : ''}`;
+  } else {
+    const p = s.premier;
+    key = 'premier:' + (s.activeAccount?.id || '');
+    const head = `<div class="head"><span class="tag">Premier</span><span class="tag ghost">${esc(s.activeAccount?.label || '')}</span></div>`;
+    if (!p) html = `${head}<div><span class="big num">—</span></div><div class="note">Leetify pas encore chargé</div>`;
+    else if (p.privacy === 'private' && !p.form?.length) html = `${head}<div><span class="big num">${fmt(p.rating)}</span><span class="unit">CS</span></div><div class="note">Profil Leetify privé</div>`;
+    else {
+      html = `${head}<div><span class="big num">${fmt(p.rating)}</span><span class="unit">CS</span></div>
+        ${p.form?.length ? `<div class="row">${formHtml(p.form)}<span class="val">${p.wins}-${p.losses}</span></div>` : '<div class="note">Pas encore de forme</div>'}
+        ${p.leetifyAvg != null ? `<div class="row"><span class="cap">Leetify moy.</span><span class="val">${signed(p.leetifyAvg)}</span></div>` : ''}
+        ${p.lastMatch ? `<div class="row"><span class="cap">Dernière</span><span class="val">${esc(mapName(p.lastMatch.map))} ${p.lastMatch.score ? p.lastMatch.score.join('-') : ''}</span></div>` : ''}`;
+    }
+  }
+  if (s.games?.defi) html += `<div class="defi">Défi · ${esc(s.games.defi.text)}</div>`;
+  const me = g?.me;
+  if (me) html += `<div class="kda"><span class="cap">K / D / A</span><span><span class="k" id="kk">${me.kills}</span><span class="val"> / ${me.deaths} / ${me.assists}</span></span></div>`;
+  put('railIn', html, key);
+  if (me && prev?.game?.me && me.kills > prev.game.me.kills) {
+    const k = $('kk');
+    k.classList.remove('bump');
+    void k.offsetWidth;
+    k.classList.add('bump');
+  }
+}
+
+function bars(entries, total) {
+  return entries.map(([label, n]) => {
+    const pct = total ? Math.round((n / total) * 100) : 0;
+    return `<div class="bar"><b style="width:${pct}%"></b><span>${esc(label)}</span><span>${pct} %</span></div>`;
+  }).join('');
+}
+
+function renderProno(s, screen, liveRound) {
+  const G = s.games || {};
+  let html = '';
+  let key = '';
+  if (!liveRound) {
+    if (G.mapProno?.result) {
+      const r = G.mapProno.result;
+      key = 'mapres';
+      html = `<div class="row"><span class="tag">Prono de map</span></div><div class="val">${r.outcome === 'win' ? 'Victoire' : 'Défaite'} · ${r.winners}/${r.total} ont vu juste</div>`;
+    } else if (G.roundProno?.result) {
+      const r = G.roundProno.result;
+      key = 'roundres';
+      html = `<div class="row"><span class="tag">Prono round</span></div><div class="val">${r.kills === 3 ? '3+' : r.kills} kill${r.kills > 1 ? 's' : ''} · ${r.winners}/${r.total} ont vu juste</div>`;
+    } else if (G.mvp?.open) {
+      key = 'mvp';
+      const entries = Object.entries(G.mvp.counts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      const tot = Object.values(G.mvp.counts).reduce((a, b) => a + b, 0);
+      html = `<div class="row"><span class="tag">MVP du chat</span><span class="cap">!mvp pseudo</span></div>${tot ? bars(entries, tot) : '<div class="cap">Vote ouvert 30 s</div>'}`;
+    } else if (G.vote?.open) {
+      key = 'vote';
+      const entries = Object.entries(G.vote.counts).sort((a, b) => b[1] - a[1]).slice(0, 4);
+      html = `<div class="row"><span class="tag">Prochaine map ?</span><span class="cap">!vote map</span></div>${bars(entries, G.vote.total)}`;
+    } else if (G.mapProno?.open) {
+      key = 'map';
+      const c = G.mapProno.counts;
+      html = `<div class="row"><span class="tag">Prono de map</span><span class="cap">!w · !l</span></div>${bars([['Victoire', c.w], ['Défaite', c.l]], G.mapProno.total)}<div class="cap">${G.mapProno.total} vote${G.mapProno.total > 1 ? 's' : ''}</div>`;
+    } else if (G.roundProno?.open && G.roundProno.total) {
+      key = 'round';
+      const c = G.roundProno.counts;
+      html = `<div class="row"><span class="tag">Kills ce round ?</span><span class="cap">!0 !1 !2 !3</span></div>${bars([['0', c[0]], ['1', c[1]], ['2', c[2]], ['3+', c[3]]], G.roundProno.total)}`;
+    }
+  }
+  show('prono', !!html);
+  $('prono').style.top = screen === 'live' ? (s.toast ? '640px' : '520px') : '300px';
+  if (html) put('pronoIn', html, key);
+}
+
+const shown = [];
+function emoteHtml(m) {
+  if (!m.emotes?.length) return esc(m.text);
+  const codes = new Map(m.emotes.map((e) => [e.code, e.id]));
+  return m.text.split(/(\s+)/).map((w) => (codes.has(w) ? `<img alt="${esc(w)}" src="https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(codes.get(w))}/default/dark/2.0">` : esc(w))).join('');
+}
+function renderChat(list, max) {
+  const box = $('chat');
+  const want = list.slice(-max);
+  const ids = want.map((m) => m.id);
+  if (ids.join('|') === shown.join('|')) return;
+  const fresh = new Set(ids.filter((id) => !shown.includes(id)));
+  box.innerHTML = want.map((m) => {
+    const color = m.color && m.role !== 'streamer' ? ` style="color:${esc(m.color)}"` : '';
+    return `<div class="msg cut-r r-${esc(m.role)}${fresh.has(m.id) ? ' new' : ''}" data-id="${esc(m.id)}"><span class="who"${color}>${esc(m.displayName)}</span><span class="txt">${emoteHtml(m)}</span></div>`;
+  }).join('');
+  if (fresh.size && shown.length) {
+    let h = 0;
+    for (const el of box.querySelectorAll('.msg.new')) h += el.offsetHeight + 4;
+    for (const el of box.querySelectorAll('.msg:not(.new)')) { el.style.setProperty('--push', h + 'px'); el.classList.add('old'); }
+  }
+  shown.length = 0;
+  shown.push(...ids);
+}
+
+function renderBoard(sb) {
+  const res = sb.won === true ? '<span class="tag res">Victoire</span>' : sb.won === false ? '<span class="tag res loss">Défaite</span>' : '';
+  const cols = sb.columns;
+  const fmtV = (v, c) => (v == null ? '—' : c === 'Leetify' ? signed(v) : c === 'K/D' ? Number(v).toFixed(2) : v);
+  let rows = '';
+  let delay = 0;
+  sb.teams.forEach((t, i) => {
+    if (i > 0) rows += '<tr class="sep"><td colspan="99"></td></tr>';
+    rows += `<tr class="team"><th colspan="99">${i === 0 ? 'Équipe' : 'Adversaires'}${t.score != null ? ' · ' + t.score : ''}</th></tr>`;
+    for (const p of t.players) {
+      rows += `<tr class="${p.isMe ? 'me' : ''}" style="animation-delay:${(delay += 30)}ms"><td>${esc(p.name)}</td>${p.values.map((v, j) => `<td>${fmtV(v, cols[j])}</td>`).join('')}</tr>`;
+    }
+  });
+  put('boardIn', `<div class="hd"><span class="tag">Fin de map</span><span class="big map">${esc(mapName(sb.map))}</span><span class="big score">${sb.score ? sb.score.join('–') : ''}</span>${res}</div>
+    <table><thead><tr><th></th>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
+    <div class="row"><span class="src">${sb.source === 'faceit' ? 'Faceit · stats du match' : 'Leetify · match traité'}</span></div>
+    <div class="timer"><b></b></div>`, sb.matchId);
+}
+
+function renderMenu(s, faceit) {
+  let left;
+  let right;
+  let key;
+  if (faceit) {
+    const f = s.faceit || {};
+    const se = f.session || {};
+    key = 'faceit';
+    left = `<div class="row" style="justify-content:flex-start;gap:0"><span class="tag">Faceit</span><span class="tag ghost">${f.level != null ? 'Lvl ' + f.level : ''}</span></div>
+      <div><span class="big num">${fmt(f.elo)}</span><span class="unit" style="font-weight:800;font-size:24px;color:var(--acc);margin-left:8px">ELO</span></div>`;
+    right = se.open
+      ? `<span class="cap">Session</span><span class="big" style="font-size:96px">${se.wins}-${se.losses}</span>${se.eloDelta != null ? `<span class="val" style="color:var(--acc)">${se.eloDelta >= 0 ? '+' : ''}${se.eloDelta} ELO depuis l'ouverture</span>` : ''}`
+      : `<span class="cap">Session</span><span class="val" style="color:var(--dim)">fermée</span>`;
+  } else {
+    const p = s.premier;
+    key = 'premier:' + (s.activeAccount?.id || '');
+    left = `<div class="row" style="justify-content:flex-start;gap:0"><span class="tag">Premier</span><span class="tag ghost">${esc(s.activeAccount?.label || '')}</span></div>
+      <div><span class="big num">${fmt(p?.rating)}</span></div>
+      ${p?.form?.length ? formHtml(p.form) : `<div class="cap">${p?.privacy === 'private' ? 'Profil Leetify privé' : 'Pas encore de forme'}</div>`}
+      ${p?.form?.length ? `<div class="row" style="justify-content:flex-start;gap:24px"><span><span class="cap">10 dern.</span> <span class="val">${p.wins}-${p.losses}</span></span>${p.leetifyAvg != null ? `<span><span class="cap">Leetify moy.</span> <span class="val">${signed(p.leetifyAvg)}</span></span>` : ''}</div>` : ''}`;
+    const maps = (p?.recentMaps || []).slice(0, 5);
+    right = `<span class="cap">Dernières Premier</span><div class="last">${maps.length ? maps.map((m) => `<div class="row"><span><span style="color:${m.outcome === 'W' ? 'var(--acc)' : 'var(--dim)'};margin-right:12px">${m.outcome}</span>${esc(mapName(m.map))}</span><span>${signed(m.leetify)}</span></div>`).join('') : '<div class="cap">Rien pour l\'instant</div>'}</div>`;
+  }
+  const G = s.games || {};
+  let extra = '';
+  if (G.question) extra += `<div class="q"><span class="cap">Question de ${esc(G.question.user)}</span>${esc(G.question.text)}</div>`;
+  else if (G.top?.length) extra += `<div class="q"><span class="cap">Meilleurs pronos</span>${G.top.slice(0, 3).map((x, i) => `${i + 1}. ${esc(x.user)} <span style="color:var(--acc)">${x.pts}</span>`).join('&nbsp;&nbsp;&nbsp;')}</div>`;
+  put('menuIn', `<div style="display:flex;flex-direction:column;gap:12px">${left}</div><div style="display:flex;flex-direction:column;gap:6px">${right}</div>${extra}`, key);
+}
+
+function renderPop(s, module) {
+  let html = '';
+  if (module === 'crosshair') {
+    const c = s.config?.crosshair;
+    if (!c) html = `<span class="tag">!crosshair</span><div class="val">Config pas encore lue</div>`;
+    else {
+      html = `<div class="row"><span class="tag">!crosshair</span><span class="cap">${esc(c.styleName || '')}</span></div>
+        <canvas id="xh" width="180" height="120"></canvas>
+        <div class="val">length ${c.length} · gap ${c.gap} · épaisseur ${c.thickness} · ${c.dot ? 'dot' : 'pas de dot'}</div>
+        ${s.manual?.crosshairShareCode ? `<div class="code">${esc(s.manual.crosshairShareCode)}</div>` : '<div class="cap">Aperçu approximatif · valeurs exactes : !crosshair</div>'}`;
+    }
+  } else if (module === 'form') {
+    const p = s.premier;
+    html = `<div class="row"><span class="tag">!form</span><span class="cap">${p?.form?.length || 0} dernières Premier</span></div>${p?.form?.length ? formHtml(p.form) + `<div class="val">${p.wins}-${p.losses}${p.leetifyAvg != null ? ' · Leetify moy. ' + signed(p.leetifyAvg) : ''}</div>` : '<div class="val">Pas assez de games</div>'}`;
+  } else if (module === 'session') {
+    const se = s.faceit?.session || {};
+    html = `<div class="row"><span class="tag">Session Faceit</span></div><div><span class="big" style="font-size:72px">${se.wins ?? 0}-${se.losses ?? 0}</span>${se.eloDelta != null ? `<span class="val" style="color:var(--acc);margin-left:12px">${se.eloDelta >= 0 ? '+' : ''}${se.eloDelta} ELO</span>` : ''}</div>`;
+  } else if (module === 'last') {
+    const m = s.premier?.lastMatch;
+    html = m
+      ? `<div class="row"><span class="tag">!last</span><span class="cap">Dernière Premier</span></div><div><span class="big" style="font-size:56px;text-transform:uppercase">${esc(mapName(m.map))}</span> <span class="big" style="font-size:56px;color:var(--acc)">${m.score ? m.score.join('–') : ''}</span></div>${m.me ? `<div class="val">${m.me.kills}/${m.me.deaths}/${m.me.assists}${m.me.adr != null ? ' · ADR ' + Math.round(m.me.adr) : ''}${m.me.leetifyRating != null ? ' · Leetify ' + signed(m.me.leetifyRating) : ''}</div>` : ''}`
+      : `<span class="tag">!last</span><div class="val">Pas encore de game analysée</div>`;
+  } else if (module === 'top') {
+    const top = s.games?.top || [];
+    html = `<div class="row"><span class="tag">Meilleurs pronos</span></div>${top.length ? top.map((x, i) => `<div class="row"><span class="val">${i + 1}. ${esc(x.user)}</span><span class="val" style="color:var(--acc)">${x.pts}</span></div>`).join('') : '<div class="val">Personne pour l\'instant</div>'}`;
+  }
+  put('popIn', html, module);
+  if (module === 'crosshair' && s.config?.crosshair) drawCrosshair($('xh'), s.config.crosshair);
+}
+
+// Dessin approximatif d'un viseur à partir des convars cl_crosshair_* (échelle ×3).
+function drawCrosshair(cv, c) {
+  if (!cv) return;
+  const x = cv.getContext('2d');
+  const k = 3;
+  const W = cv.width;
+  const H = cv.height;
+  x.clearRect(0, 0, W, H);
+  const [r, g, b, a] = c.color || [0, 255, 0, 255];
+  x.fillStyle = `rgba(${r ?? 0},${g ?? 255},${b ?? 0},${(a ?? 255) / 255})`;
+  const cx = Math.round(W / 2);
+  const cy = Math.round(H / 2);
+  const len = Math.max(0, (c.length ?? 5) * k / 2);
+  const th = Math.max(1, (c.thickness ?? 1) * k / 2);
+  const gap = Math.max(0, ((c.gap ?? 0) + 4) * k / 2);
+  const rect = (rx, ry, rw, rh) => x.fillRect(Math.round(rx), Math.round(ry), Math.round(rw), Math.round(rh));
+  if (c.style !== 6) {
+    rect(cx + gap, cy - th / 2, len, th);
+    rect(cx - gap - len, cy - th / 2, len, th);
+    rect(cx - th / 2, cy + gap, th, len);
+    if (!c.tStyle) rect(cx - th / 2, cy - gap - len, th, len);
+  }
+  if (c.dot || c.style === 6) rect(cx - th / 2, cy - th / 2, th, th);
+}
+
+function rainEmotes(emotes) {
+  const box = $('rain');
+  const n = Math.min(40, Math.max(12, emotes.length));
+  for (let i = 0; i < n; i++) {
+    const e = emotes[i % emotes.length];
+    const img = document.createElement('img');
+    img.src = `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(e.id)}/default/dark/2.0`;
+    img.alt = '';
+    img.style.left = `${420 + Math.random() * 1080}px`;
+    img.style.animationDuration = `${1.6 + Math.random() * 1.2}s`;
+    img.style.animationDelay = `${Math.random() * 0.8}s`;
+    img.style.setProperty('--rot', `${Math.random() * 120 - 60}deg`);
+    box.appendChild(img);
+    setTimeout(() => img.remove(), 3200);
+  }
+}
+
+// ----- connexion
+function connect() {
+  const es = new EventSource('/events');
+  es.addEventListener('state', (ev) => render(JSON.parse(ev.data)));
+  es.onerror = () => { es.close(); setTimeout(connect, 2000); };
+}
+connect();
