@@ -1,0 +1,186 @@
+// Crée et règle les scènes de l'overlay dans Streamlabs Desktop, par l'API Remote Control.
+// Une sauvegarde est faite AVANT toute modification (voir streamlabs-backup.js).
+//
+// Trois modes :
+//  - "nouvelle"  : nouvelle collection de scènes « Overlay CS2 ». Ta collection actuelle n'est pas touchée,
+//                  tu repasses dessus quand tu veux (menu des collections de scènes de Streamlabs).
+//  - "completer" : dans la collection actuelle, sans rien écraser. Les scènes absentes sont créées complètes,
+//                  les scènes existantes reçoivent seulement la source « Overlay CS2 · … » (au-dessus).
+//  - "ecraser"   : dans la collection actuelle, les 5 scènes de l'overlay sont refaites de zéro
+//                  (les autres scènes ne sont pas touchées).
+import { Streamlabs } from './streamlabs.js';
+import { backupStreamlabs } from './streamlabs-backup.js';
+
+export const MODES = ['nouvelle', 'completer', 'ecraser'];
+export const COLLECTION_NAME = 'Overlay CS2';
+
+// Repères en 1920×1080, les mêmes que dans overlay.css
+const CAM_RECT = { jeu: { x: 24, y: 600, w: 312, h: 186 }, prive: { x: 96, y: 400, w: 640, h: 360 } };
+const WEBCAM_TYPES = ['dshow_input', 'av_capture_input', 'v4l2_input'];
+
+export function sceneNames(settings) {
+  const rules = settings?.regie?.rules || [];
+  const pick = (id, def) => (rules.find((r) => r.id === id)?.streamlabs || '').trim() || def;
+  return {
+    jeu: pick('game', 'Jeu'),
+    finmap: pick('endmap', 'Fin de map'),
+    bureau: pick('desktop', 'Bureau'),
+    prive: pick('private', 'Privé'),
+    brb: pick('brb', 'BRB'),
+  };
+}
+
+const res = (kind, obj) => obj?.resourceId || `${kind}["${obj.id}"]`;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer' }) {
+  if (!MODES.includes(mode)) throw new Error(`mode inconnu : ${mode}`);
+  const report = [];
+  const warn = [];
+  const call = (m, r, a) => sl.call(m, r, a);
+  const sources = async () => (await call('getSources', 'SourcesService')) || [];
+
+  // Webcam de la collection actuelle (avec ses réglages, pour la recopier dans une nouvelle collection)
+  let all = await sources();
+  let webcam = all.find((s) => WEBCAM_TYPES.includes(s.type)) || null;
+  if (webcam) webcam = { ...webcam, settings: await call('getSettings', res('Source', webcam)).catch(() => ({})) };
+
+  if (mode === 'nouvelle') {
+    const existing = ((await call('collections', 'SceneCollectionsService').catch(() => [])) || []).map((c) => c.name);
+    let name = COLLECTION_NAME;
+    for (let i = 2; existing.includes(name); i++) name = `${COLLECTION_NAME} (${i})`;
+    const col = await call('create', 'SceneCollectionsService', [{ name }]);
+    if (col?.id) await call('load', 'SceneCollectionsService', [col.id]).catch(() => {});
+    await wait(1500); // le temps que Streamlabs charge la collection
+    report.push(`Collection « ${name} » créée et activée (l’ancienne est intacte dans le menu des collections)`);
+    all = await sources();
+  }
+
+  const scenes = (await call('getScenes', 'ScenesService')) || [];
+  const findScene = (name) => scenes.find((s) => s.name === name);
+  const findSource = (name) => all.find((s) => s.name === name);
+
+  async function placeCam(item, rect) {
+    const w = webcam.width || 1920;
+    const h = webcam.height || 1080;
+    const k = Math.max(rect.w / w, rect.h / h); // remplit le cadre, le surplus est rogné
+    const cropX = Math.max(0, Math.round((w * k - rect.w) / k / 2));
+    const cropY = Math.max(0, Math.round((h * k - rect.h) / k / 2));
+    await call('setTransform', res('SceneItem', item), [{ position: { x: rect.x, y: rect.y }, scale: { x: k, y: k }, crop: { left: cropX, right: cropX, top: cropY, bottom: cropY } }]);
+  }
+
+  // Source réutilisée si elle existe déjà (même nom), sinon créée dans la scène
+  async function ensureSource(scene, name, type, settings, { update = false } = {}) {
+    const sceneRes = res('Scene', scene);
+    const items = (await call('getItems', sceneRes)) || [];
+    const existing = findSource(name);
+    if (existing) {
+      if (update) await call('updateSettings', res('Source', existing), [settings]);
+      const inScene = items.find((i) => i.sourceId === existing.id);
+      if (inScene) return { item: inScene, created: false };
+      return { item: await call('addSource', sceneRes, [existing.id]), created: true };
+    }
+    const item = await call('createAndAddSource', sceneRes, [name, type, settings]);
+    all = await sources();
+    return { item, created: true };
+  }
+
+  const browser = (scene) => ({
+    url: `${baseUrl}/overlay.html?scene=${scene}`,
+    width: 1920,
+    height: 1080,
+    fps: 60,
+    shutdown: false,
+    restart_when_active: scene === 'brb', // BRB : le chrono repart quand la scène s'affiche
+    reroute_audio: false,
+  });
+  const GAME = { capture_mode: 'window', window: 'Counter-Strike 2:SDL_app:cs2.exe', priority: 2, capture_cursor: false };
+  const SCREEN = { monitor: 0, capture_cursor: true };
+
+  const plan = [
+    { key: 'jeu', capture: ['Capture CS2', 'game_capture', GAME], overlay: 'Overlay CS2 · Jeu', overlayScene: 'jeu', cam: 'jeu' },
+    { key: 'finmap', capture: ['Capture CS2', 'game_capture', GAME], overlay: 'Overlay CS2 · Jeu', overlayScene: 'jeu', cam: 'jeu' },
+    { key: 'bureau', capture: ['Écran principal', 'monitor_capture', SCREEN], overlay: 'Overlay CS2 · Bureau', overlayScene: 'bureau', cam: 'jeu' },
+    { key: 'prive', capture: null, overlay: 'Overlay CS2 · Privé', overlayScene: 'prive', cam: 'prive' },
+    { key: 'brb', capture: null, overlay: 'Overlay CS2 · BRB', overlayScene: 'brb', cam: null },
+  ];
+
+  // Ordre de bas en haut : capture, overlay, webcam (le cadre de la cam est autour, pas dessus)
+  async function fill(scene, p) {
+    if (p.capture) await ensureSource(scene, ...p.capture);
+    await ensureSource(scene, p.overlay, 'browser_source', browser(p.overlayScene), { update: true });
+    if (p.cam && webcam) {
+      const { item } = await ensureSource(scene, webcam.name, webcam.type, webcam.settings || {});
+      await placeCam(item, CAM_RECT[p.cam]);
+    }
+    return `${p.capture ? `${p.capture[0]}, ` : ''}overlay${p.cam && webcam ? ', webcam' : ''}`;
+  }
+
+  for (const p of plan) {
+    const name = names[p.key];
+    const old = findScene(name);
+    if (!old) {
+      const scene = await call('createScene', 'ScenesService', [name]);
+      scenes.push(scene);
+      report.push(`« ${name} » créée (${await fill(scene, p)})`);
+    } else if (mode === 'ecraser') {
+      // Nouvelle scène complète d'abord, puis on retire l'ancienne et on renomme : jamais zéro scène
+      const tmp = await call('createScene', 'ScenesService', [`${name} · nouveau`]);
+      const what = await fill(tmp, p);
+      await call('removeScene', 'ScenesService', [old.id]);
+      await call('setName', res('Scene', tmp), [name]);
+      scenes.splice(scenes.indexOf(old), 1, { ...tmp, name });
+      report.push(`« ${name} » remplacée (${what})`);
+    } else {
+      const ov = await ensureSource(old, p.overlay, 'browser_source', browser(p.overlayScene), { update: true });
+      report.push(`« ${name} » existait : overlay ${ov.created ? 'ajouté au-dessus' : 'mis à jour'}, le reste n’est pas touché`);
+    }
+  }
+
+  // Nouvelle collection : la scène vide créée par défaut par Streamlabs ne sert à rien
+  if (mode === 'nouvelle') {
+    const ours = new Set(Object.values(names));
+    for (const s of scenes) {
+      if (ours.has(s.name)) continue;
+      const items = (await call('getItems', res('Scene', s)).catch(() => [])) || [];
+      if (!items.length) await call('removeScene', 'ScenesService', [s.id]).catch(() => {});
+    }
+    const jeu = scenes.find((s) => s.name === names.jeu);
+    if (jeu) await call('makeSceneActive', 'ScenesService', [jeu.id]).catch(() => {});
+  }
+
+  if (!webcam) warn.push('Aucune webcam trouvée dans Streamlabs : ajoute-la à la main (positions dans le README).');
+  return { report, warn };
+}
+
+// Utilise la connexion de la régie si elle est ouverte, sinon en ouvre une le temps du réglage.
+export async function withStreamlabs({ config, client }, fn) {
+  let sl = client;
+  let temp = false;
+  if (!sl?.connected) {
+    sl = new Streamlabs(config.streamlabs);
+    temp = true;
+    sl.start();
+    const t0 = Date.now();
+    while (!sl.connected && Date.now() - t0 < 8000) await wait(200);
+    if (!sl.connected) {
+      sl.stop();
+      throw new Error(sl.lastError || 'Streamlabs injoignable : ouvre Streamlabs Desktop et vérifie le jeton (page Configuration).');
+    }
+  }
+  try {
+    return await fn(sl);
+  } finally {
+    if (temp) sl.stop();
+    else await sl.refresh().catch(() => {});
+  }
+}
+
+// Sauvegarde puis réglage. La sauvegarde est obligatoire : si elle échoue, rien n'est modifié.
+export async function runStreamlabsSetup({ config, settings, client, mode = 'completer' }) {
+  return withStreamlabs({ config, client }, async (sl) => {
+    const backup = await backupStreamlabs({ sl, label: `avant-${mode}` });
+    const out = await setupStreamlabs(sl, { baseUrl: `http://127.0.0.1:${config.port}`, names: sceneNames(settings), mode });
+    return { ...out, backup: backup.name };
+  });
+}

@@ -7,6 +7,17 @@ const signed = (x) => (x == null ? '—' : (x > 0 ? '+' : '') + Number(x).toFixe
 const mapName = (m) => (m ? m.replace(/^de_|^cs_/, '').replace(/^./, (c) => c.toUpperCase()) : '—');
 const params = new URLSearchParams(location.search);
 
+// Une source Navigateur par scène : overlay.html?scene=jeu|finmap|bureau|prive|brb
+// jeu et finmap : overlay de jeu. bureau : léger, sur capture d'écran.
+// prive et brb : écran plein cadre opaque (rien de ce qui est dessous ne se voit, sauf la webcam en privé).
+const SCENES = { jeu: 'jeu', game: 'jeu', finmap: 'jeu', 'fin-de-map': 'jeu', bureau: 'bureau', desktop: 'bureau', prive: 'prive', private: 'prive', brb: 'brb', pause: 'brb' };
+const SCENE = SCENES[(params.get('scene') || 'jeu').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')] || 'jeu';
+const AWAY = SCENE !== 'jeu';
+document.body.classList.add(`sc-${SCENE}`);
+// BRB : chrono depuis l'affichage de la scène (coche « Actualiser quand la scène devient active »)
+let sceneSince = Date.now();
+addEventListener('obsSourceActiveChanged', (e) => { if (e.detail?.active) sceneSince = Date.now(); });
+
 const cache = {};
 function show(id, on) {
   $(id).classList.toggle('off', !on);
@@ -45,34 +56,36 @@ function render(s) {
   const mods = s.modules || { chat: true, cam: true, stats: true };
   document.body.classList.toggle('faceit', faceit);
   // Transparence pendant que le streamer joue : round live, en vie, pas en spectate
-  const playing = mods.liveFade !== false && screen === 'live' && liveRound && !g?.spectating;
+  const playing = !AWAY && mods.liveFade !== false && screen === 'live' && liveRound && !g?.spectating;
   document.body.classList.toggle('playing', playing);
   document.body.style.setProperty('--live-op', String(mods.liveOpacity ?? 0.5));
-  document.body.classList.toggle('menu', screen === 'menu');
+  document.body.classList.toggle('menu', !AWAY && screen === 'menu');
   // ?bigcam=1 : seulement si la scène menu a sa propre webcam placée à 24,712 en 448×252
   document.body.classList.toggle('bigcam', params.get('bigcam') === '1');
   if (screen === 'gameover' && prev && screenOf(prev) !== 'gameover') gameoverAt = Date.now();
 
   // ----- cam
-  show('cam', mods.cam && params.get('cam') !== '0');
+  const camOn = mods.cam && params.get('cam') !== '0' && SCENE !== 'brb';
+  show('cam', camOn);
+  document.body.classList.toggle('nocam', !camOn);
   $('camName').textContent = s.streamerName || '';
   $('camAcc').textContent = faceit ? 'Faceit' : s.activeAccount?.label || '';
 
   // ----- bandeaux discrets
-  show('mismatch', screen === 'live' && s.accountCheck?.matchesActive === false && !g?.spectating);
-  show('spec', screen === 'live' && !!g?.spectating);
+  show('mismatch', !AWAY && screen === 'live' && s.accountCheck?.matchesActive === false && !g?.spectating);
+  show('spec', !AWAY && screen === 'live' && !!g?.spectating);
   $('specTxt').textContent = g?.spectatedName ? `Mort · regarde ${g.spectatedName}` : 'Mort · spectate';
   show('demo', !!s.demo);
 
   // ----- rail
-  const railOn = mods.stats && screen === 'live';
+  const railOn = !AWAY && mods.stats && screen === 'live';
   show('rail', railOn);
   $('rail').classList.toggle('spec', !!g?.spectating);
   if (railOn) renderRail(s, faceit);
 
   // ----- toast fin de round
   const t = s.toast;
-  show('toast', !!t && screen === 'live');
+  show('toast', !AWAY && !!t && screen === 'live');
   if (t) {
     const label = t.kills >= 5 ? 'ACE' : `${t.kills}K`;
     put('toastIn', `<div class="tape" style="position:absolute;left:0;right:0;top:0;background:repeating-linear-gradient(-45deg,#0d0d0e 0 7px,transparent 7px 14px)"></div><span class="big">${label}</span><span class="t">ce round</span><span class="t" style="margin-left:auto">${t.hs ? t.hs + ' HS' : ''}</span>`);
@@ -82,25 +95,33 @@ function render(s) {
   renderProno(s, screen, liveRound);
 
   // ----- colonne de droite empilée : rail → toast → prono, puis le chat se réduit
-  const column = stackRight(screen);
+  const column = AWAY ? 0 : stackRight(screen);
 
   // ----- chat
   show('chat', mods.chat);
-  renderChat(s.chat || [], screen === 'menu' ? 6 : column > 0 ? 3 : 5);
+  const chatMax = { bureau: 4, prive: 9, brb: 11 }[SCENE] ?? (screen === 'menu' ? 6 : column > 0 ? 3 : 5);
+  renderChat(s.chat || [], chatMax);
 
   // ----- fin de map
   const trig = s.games?.trigger;
-  const boardOn = !!s.lastScoreboard && !liveRound && (s.scoreboardVisible || trig?.module === 'scoreboard');
+  const boardOn = (SCENE === 'jeu' || SCENE === 'bureau') && !!s.lastScoreboard && !liveRound && (s.scoreboardVisible || trig?.module === 'scoreboard');
   show('board', boardOn);
   document.body.classList.toggle('board', boardOn && screen === 'gameover');
   if (boardOn) renderBoard(s.lastScoreboard);
-  show('pending', screen === 'gameover' && !boardOn && Date.now() - gameoverAt < 4000);
+  show('pending', !AWAY && screen === 'gameover' && !boardOn && Date.now() - gameoverAt < 4000);
   if (screen === 'gameover' && !boardOn) setTimeout(() => show('pending', false), 4100);
 
   // ----- menu
-  const menuOn = mods.stats && screen === 'menu' && !boardOn;
+  const menuOn = mods.stats && (SCENE === 'prive' || SCENE === 'brb' || (SCENE === 'jeu' && screen === 'menu' && !boardOn));
   show('menu', menuOn);
   if (menuOn) renderMenu(s, faceit);
+
+  // ----- badge compact (scène Bureau)
+  show('badge', SCENE === 'bureau' && mods.stats);
+  if (SCENE === 'bureau' && mods.stats) renderBadge(s, faceit);
+
+  // ----- écran plein cadre (Privé, BRB)
+  if (SCENE === 'prive' || SCENE === 'brb') renderScene(s);
 
   // ----- modules à la demande
   const popOn = !!trig && trig.module !== 'scoreboard' && !liveRound;
@@ -116,6 +137,42 @@ function render(s) {
 
   prev = s;
 }
+
+function renderBadge(s, faceit) {
+  let html;
+  if (faceit) {
+    const f = s.faceit || {};
+    const se = f.session || {};
+    html = `<span class="tag">Faceit</span><span class="v">${fmt(f.elo)}</span><span class="u">ELO</span>${se.open ? `<span class="cap">Session ${se.wins}-${se.losses}</span>` : ''}`;
+  } else {
+    const p = s.premier;
+    html = `<span class="tag">Premier</span><span class="v">${fmt(p?.rating)}</span>${p?.form?.length ? `${formHtml(p.form.slice(0, 5))}<span class="cap">${p.wins}-${p.losses}</span>` : ''}`;
+  }
+  put('badgeIn', html, faceit ? 'f' : 'p');
+}
+
+const clock = (ms) => {
+  const t = Math.max(0, Math.floor(ms / 1000));
+  return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+};
+function renderScene(s) {
+  const sc = s.scenes || {};
+  const prive = SCENE === 'prive';
+  const title = prive ? sc.priveTitle ?? 'Écran masqué' : sc.brbTitle ?? 'Je reviens';
+  const sub = prive ? sc.priveSub ?? '' : sc.brbSub ?? '';
+  const tag = prive ? 'Privé' : 'Pause';
+  put('sceneIn', `<div class="head"><span class="tag">${tag}</span>${s.streamerName ? `<span class="tag ghost">${esc(s.streamerName)}</span>` : ''}</div>
+    <div class="title">${esc(title)}</div>
+    ${sub ? `<div class="sub">${esc(sub)}</div>` : ''}
+    ${prive ? '' : '<div class="away"><span class="cap">Parti depuis</span><span class="clock" id="clock"></span></div>'}
+    <div class="cmds"><span class="cap">Dans le chat</span> !rank · !last · !crosshair · !q ta question</div>`);
+  tick();
+}
+function tick() {
+  const c = document.getElementById('clock');
+  if (c) c.textContent = clock(Date.now() - sceneSince);
+}
+if (SCENE === 'brb') setInterval(tick, 1000);
 
 function renderRail(s, faceit) {
   const g = s.game;

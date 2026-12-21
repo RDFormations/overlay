@@ -6,8 +6,8 @@
   "private": true,
   "engines": { "node": ">=22" },
   "scripts": {
-    "start": "node src/server.js",
-    "demo": "node src/server.js --demo",
+    "start": "node src/main.js",
+    "demo": "node src/main.js --demo",
     "test": "node --test test/*.test.js"
   }
 }

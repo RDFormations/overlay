@@ -2,3 +2,4 @@ node_modules/
 config.json
 data/*.json
 public/preview-bg.jpg
+data/backups/

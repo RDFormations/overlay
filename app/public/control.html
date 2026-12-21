@@ -11,6 +11,7 @@
   <h1>Régie</h1>
   <div id="sources" class="chips" aria-label="État des sources"></div>
   <nav class="links">
+    <a href="/setup.html">Configuration</a>
     <a href="/overlay.html" target="_blank" rel="noopener">Overlay</a>
     <a href="/preview.html" target="_blank" rel="noopener">Aperçu sur CS2</a>
     <a href="/state.json" target="_blank" rel="noopener">state.json</a>
@@ -116,6 +117,22 @@
     <div class="btns"><button id="addFg">Ajouter la fenêtre active aux apps montrées</button><button id="saveLists" class="primary">Enregistrer les listes</button></div>
     <h3>Journal</h3>
     <ol id="log" class="log"></ol>
+  </section>
+
+  <section class="card wide" aria-labelledby="h-scenes">
+    <h2 id="h-scenes">Scènes : une source Navigateur par scène</h2>
+    <p class="hint">Dans chaque scène de Streamlabs ou OBS, ajoute une source Navigateur 1920×1080 avec l'adresse ci-dessous. Le guide complet (ordre des sources, place de la webcam) est dans le README, section « Paramétrer les scènes ».</p>
+    <p><a href="/setup.html#streamlabs">Créer les scènes dans Streamlabs automatiquement (avec sauvegarde) →</a></p>
+    <table class="scenes">
+      <thead><tr><th>Scène</th><th>Adresse de la source Navigateur</th><th></th></tr></thead>
+      <tbody id="sceneList"></tbody>
+    </table>
+    <div class="row2">
+      <label class="field">Écran Privé : titre<input data-scene-text="priveTitle" maxlength="60"></label>
+      <label class="field">Écran Privé : sous-titre<input data-scene-text="priveSub" maxlength="60"></label>
+      <label class="field">Écran BRB : titre<input data-scene-text="brbTitle" maxlength="60"></label>
+      <label class="field">Écran BRB : sous-titre<input data-scene-text="brbSub" maxlength="60"></label>
+    </div>
   </section>
 
   <!-- Colonne 3 : chat -->

@@ -92,3 +92,13 @@ table.rules { width: 100%; border-collapse: collapse; }
 
 .tunnel { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--soft); padding: 8px 12px; margin-bottom: 10px; }
 .tunnel button { margin-left: auto; }
+.scenes { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
+.scenes td, .scenes th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.scenes code { font-size: 13px; overflow-wrap: anywhere; }
+.scenes .btns { white-space: nowrap; }
+.scenes .btns a { margin-left: 8px; color: var(--acc); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+.slsetup { display: flex; gap: 12px; align-items: center; }
+.slsetup button { flex: none; }
+.report { white-space: pre-wrap; font-size: 13px; margin: 6px 0; color: var(--dim); }
+.report:empty { display: none; }

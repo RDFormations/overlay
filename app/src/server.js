@@ -9,6 +9,17 @@ import { Hub } from './hub.js';
 import { nightbotReply, COMMANDS } from '../shared/nightbot.js';
 import { startDemo } from './demo.js';
 import { Tunnel } from './tunnel.js';
+import { runStreamlabsSetup, withStreamlabs, MODES } from './regie/streamlabs-setup.js';
+import { backupStreamlabs, listBackups, restoreStreamlabs } from './regie/streamlabs-backup.js';
+import { publicConfig, saveConfig, detectCs2, writeGsi, installCloudflared } from './setup.js';
+
+const supervised = process.env.OVERLAY_SUPERVISED === '1';
+// Redémarre le serveur (main.js le relance) une fois la réponse envoyée
+function restartSoon() {
+  if (!supervised) return false;
+  setTimeout(() => { tunnel.stop(); process.exit(3); }, 400);
+  return true;
+}
 
 const demo = process.argv.includes('--demo');
 const config = loadConfig();
@@ -83,6 +94,33 @@ setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 20_000).u
 
 const actions = {
   async tunnelCheck() { await tunnel.check(); },
+  // ----- page Configuration
+  async configGet() { return { config: await publicConfig(), demo, supervised, tunnel: tunnel.status() }; },
+  async configSave(b) {
+    if (demo) throw new Error('Mode démo : la configuration ne s’enregistre pas. Lance « Overlay CS2 » (pas Demo.bat).');
+    await saveConfig(b);
+    return { saved: true, restarting: restartSoon() };
+  },
+  async restart() { return { restarting: restartSoon() }; },
+  async detectCs2() { return detectCs2(); },
+  async writeGsi() { return writeGsi(); },
+  async installCloudflared() { return installCloudflared(); },
+  // ----- Streamlabs : sauvegarde, scènes, restauration
+  async slBackups() { return { backups: await listBackups() }; },
+  async slBackup() {
+    const client = hub.regie.targets.streamlabs;
+    const sl = client?.connected ? client : null;
+    if (sl) return backupStreamlabs({ sl, label: 'manuel' });
+    try { return await withStreamlabs({ config, client }, (c) => backupStreamlabs({ sl: c, label: 'manuel' })); } catch { return backupStreamlabs({ label: 'manuel' }); }
+  },
+  async slRestore(b) { return restoreStreamlabs(String(b.name || '')); },
+  async setupStreamlabs(b) {
+    const mode = MODES.includes(b.mode) ? b.mode : 'completer';
+    const out = await runStreamlabsSetup({ config, settings: settings.data, client: hub.regie.targets.streamlabs, mode });
+    console.log(`[streamlabs] ${mode} (sauvegarde ${out.backup}) :\n  ${out.report.join('\n  ')}${out.warn.length ? '\n  ' + out.warn.join('\n  ') : ''}`);
+    return out;
+  },
+
   async settings(b) {
     // Patch des champs que control.html a le droit de changer
     const s = settings.data;
@@ -98,6 +136,7 @@ const actions = {
       if (!s.accounts.some((a) => a.id === s.activeAccountId)) s.activeAccountId = s.accounts[0]?.id;
     }
     if (b.modules) for (const k of ['chat', 'cam', 'stats', 'liveFade']) if (k in b.modules) s.modules[k] = !!b.modules[k];
+    if (b.scenes) for (const k of ['priveTitle', 'priveSub', 'brbTitle', 'brbSub']) if (k in b.scenes) s.scenes[k] = String(b.scenes[k] ?? '').slice(0, 60);
     if (b.modules && 'liveOpacity' in b.modules) s.modules.liveOpacity = Math.max(0.15, Math.min(1, Number(b.modules.liveOpacity) || 0.5));
     if (b.manual) {
       if ('dpi' in b.manual) s.manual.dpi = Number(b.manual.dpi) > 0 ? Math.round(Number(b.manual.dpi)) : null;
@@ -188,11 +227,15 @@ const main = createServer(async (req, res) => {
       const name = url.pathname.slice(5);
       const fn = actions[name];
       if (!fn) return send(res, 404, 'action inconnue');
-      await fn(await body(req));
-      return json(res, { ok: true });
+      try {
+        const out = await fn(await body(req));
+        return json(res, { ok: true, ...(out && typeof out === 'object' ? out : {}) });
+      } catch (e) {
+        return json(res, { ok: false, error: e.message }, 400);
+      }
     }
     if (req.method === 'GET') {
-      if (url.pathname === '/') return send(res, 302, '', 'text/plain', { Location: '/control.html' });
+      if (url.pathname === '/') return send(res, 302, '', 'text/plain', { Location: !demo && !config.twitchChannel ? '/setup.html' : '/control.html' });
       return serveStatic(res, url.pathname);
     }
     send(res, 405, 'méthode');

@@ -106,6 +106,11 @@ src/twitch.js        chat Twitch en lecture seule
 src/chatgames.js     pronos, votes, questions, défis, modules à la demande
 src/regie/*          fenêtre au premier plan, OBS, Streamlabs, règles
 src/tunnel.js        lance cloudflared pour mettre le port Nightbot en ligne
+src/main.js          point d'entrée : relance le serveur après « Enregistrer »
+src/setup.js         page Configuration : config.json sans renvoyer les secrets, détection CS2
+src/regie/streamlabs-setup.js   crée les scènes Streamlabs (nouvelle / compléter / écraser)
+src/regie/streamlabs-backup.js  sauvegarde et restauration des scènes Streamlabs
+public/setup.*       page Configuration
 tools/windows/       script d'installation Windows (lancé par Installer.bat)
 shared/nightbot.js   réponses Nightbot (< 400 caractères)
 public/*             overlay.html, control.html, preview.html, polices Barlow (OFL)
@@ -123,4 +128,6 @@ Cette appli a été testée en démo et avec des tests automatiques. Il reste à
 - le pilotage d'OBS ;
 - la détection de fenêtre sous Windows ;
 - `Installer.bat` sur un vrai Windows (testé : syntaxe PowerShell et écriture de config.json, pas le registre Steam ni winget) ;
-- le tunnel Cloudflare réel (testé avec un faux cloudflared qui imite sa sortie).
+- le tunnel Cloudflare réel (testé avec un faux cloudflared qui imite sa sortie) ;
+- la création des scènes dans un vrai Streamlabs : testée avec un faux Streamlabs qui imite l'API (noms de méthodes et réglages des sources à confirmer sur ta version, en particulier la création de collection et la capture de jeu `cs2.exe`) ;
+- la restauration d'une sauvegarde Streamlabs sur un vrai Windows (`%APPDATA%\slobs-client\SceneCollections`).

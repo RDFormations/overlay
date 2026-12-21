@@ -6,6 +6,11 @@
 <link rel="stylesheet" href="overlay.css">
 </head>
 <body>
+<!-- Écran plein cadre des scènes Privé et BRB (?scene=prive / ?scene=brb) -->
+<div id="scene" aria-hidden="true">
+  <div class="stripes top"></div><div class="stripes bottom"></div>
+  <div id="sceneIn"></div>
+</div>
 <div id="dim"></div>
 
 <div id="cam" class="mod off">
@@ -26,6 +31,7 @@
 <div id="menu" class="mod off"><div class="panel cut"><div class="tape"></div><div class="inner" id="menuIn"></div></div></div>
 <div id="pop" class="mod off"><div class="panel cut inner" id="popIn"></div></div>
 
+<div id="badge" class="mod off"><div class="panel cut-r inner" id="badgeIn"></div></div>
 <div id="demo" class="mod off"><span class="tag ghost cut-r">Démo · valeurs exemple</span></div>
 <div id="rain"></div>
 

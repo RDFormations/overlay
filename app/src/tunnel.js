@@ -40,7 +40,7 @@ export class Tunnel extends EventEmitter {
     this.st = { mode: this.mode, state: 'off', url: this.mode === 'fixe' ? cleanUrl(t.url) : '', reachable: null, error: '' };
     this.child = null;
     this.stopped = false;
-    if (this.mode === 'fixe' && !this.token) this.set({ state: 'error', error: 'Token Cloudflare manquant : relance Installer.bat.' });
+    if (this.mode === 'fixe' && !this.token) this.set({ state: 'error', error: 'Token Cloudflare manquant : page Configuration, étape 6.' });
     else if (this.mode !== 'aucun') this.start();
     process.on('exit', () => this.stop());
   }
@@ -76,7 +76,7 @@ export class Tunnel extends EventEmitter {
         console.log(`[tunnel] connecté${this.st.url ? ` : ${this.st.url}` : ''}`);
         setTimeout(() => this.check(), 4000);
       }
-      if (/Unauthorized|invalid token|failed to parse token/i.test(buf)) this.set({ error: 'Cloudflare refuse le token : recopie-le avec Installer.bat.' });
+      if (/Unauthorized|invalid token|failed to parse token/i.test(buf)) this.set({ error: 'Cloudflare refuse le token : recolle-le dans la page Configuration.' });
     };
     child.stdout.on('data', onData);
     child.stderr.on('data', onData);
@@ -92,7 +92,7 @@ export class Tunnel extends EventEmitter {
 
   fail(e) {
     const missing = e?.code === 'ENOENT';
-    this.set({ state: 'error', error: missing ? 'cloudflared introuvable : relance Installer.bat (il l’installe).' : `cloudflared : ${e.message}` });
+    this.set({ state: 'error', error: missing ? 'cloudflared introuvable : page Configuration → « Installer cloudflared ».' : `cloudflared : ${e.message}` });
     if (!missing && !this.stopped) setTimeout(() => this.start(), 15_000).unref();
   }
 

@@ -158,6 +158,55 @@ body.board #dim { opacity: 1; }
 @keyframes fall { to { transform: translateY(1200px) rotate(var(--rot)); } }
 @keyframes rowIn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
+/* ---------- scènes : overlay.html?scene=… ---------- */
+#scene, #badge { display: none; }
+
+/* Bureau : capture d'écran dessous, overlay léger (pas de rail, pas de K/D/A) */
+body.sc-bureau #badge { display: block; left: 24px; top: 820px; }
+#badge .inner { display: flex; align-items: center; gap: 10px; padding: 0 18px 0 0; height: 40px; border-left: 4px solid var(--acc); }
+#badge .tag { height: 40px; font-size: 18px; }
+#badge .v { font-weight: 800; font-size: 30px; }
+#badge .u { font-weight: 800; font-size: 16px; color: var(--acc); }
+#badge .form i { width: 12px; height: 12px; }
+body.sc-bureau #chat { right: 24px; bottom: 72px; width: 400px; }
+body.sc-bureau #prono { top: 96px !important; }
+body.sc-bureau #pop { left: 380px; top: 600px; }
+
+/* Privé et BRB : écran plein cadre opaque */
+body.sc-prive #scene, body.sc-brb #scene { display: block; position: absolute; inset: 0; background:
+  linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px) 0 0 / 96px 96px,
+  linear-gradient(0deg, rgba(255,255,255,.025) 1px, transparent 1px) 0 0 / 96px 96px,
+  var(--ink); }
+/* Privé : trou pour la webcam (placée DESSOUS l'overlay, en 96,400, 640×360) */
+body.sc-prive #scene { clip-path: path(evenodd, 'M0 0H1920V1080H0Z M96 400H736V760H96Z'); }
+body.sc-prive.nocam #scene { clip-path: none; }
+#scene .stripes { position: absolute; left: 0; right: 0; height: 14px; background: repeating-linear-gradient(-45deg, var(--acc) 0 14px, transparent 14px 28px); }
+#scene .stripes.top { top: 0; }
+#scene .stripes.bottom { bottom: 0; }
+#sceneIn { position: absolute; left: 96px; top: 96px; width: 1240px; }
+#sceneIn .head { display: flex; }
+#sceneIn .head .tag { height: 34px; font-size: 22px; padding: 0 14px; }
+#sceneIn .title { margin-top: 18px; font-weight: 800; font-size: 150px; line-height: .86; text-transform: uppercase; letter-spacing: -.01em; animation: swap .5s var(--ease) both; }
+#sceneIn .sub { margin-top: 14px; font-family: 'Barlow'; font-weight: 600; font-size: 30px; color: var(--dim); }
+#sceneIn .away { margin-top: 28px; display: flex; align-items: baseline; gap: 16px; }
+#sceneIn .clock { font-weight: 800; font-size: 72px; color: var(--acc); }
+#sceneIn .cmds { position: absolute; left: 0; top: 900px; font-family: 'Barlow'; font-weight: 600; font-size: 22px; color: var(--paper); white-space: nowrap; }
+body.sc-prive #sceneIn .cmds { top: 830px; }
+#sceneIn .cmds .cap { margin-right: 10px; }
+
+body.sc-prive #cam { left: 96px; top: 400px; width: 640px; height: 360px; }
+body.sc-prive #menu { left: 800px; top: 400px; width: 560px; }
+body.sc-prive #menu .inner, body.sc-brb #menu .inner { grid-template-columns: 1fr; }
+body.sc-prive #prono { left: 800px; right: auto; top: 96px !important; width: 420px; }
+body.sc-prive #pop { left: 96px; top: 800px; }
+body.sc-prive #chat, body.sc-brb #chat { right: 64px; bottom: 96px; width: 440px; }
+
+body.sc-brb #sceneIn .title { font-size: 190px; }
+body.sc-brb #menu { left: 96px; top: 560px; width: 880px; }
+body.sc-brb #menu .inner { grid-template-columns: 1fr 1fr; }
+body.sc-brb #prono { left: 1016px; right: auto; top: 560px !important; width: 360px; }
+body.sc-brb #pop { left: 1016px; top: 96px; }
+
 /* ---------- transparence pendant que le streamer joue ---------- */
 .fade-t { transition: opacity .45s var(--ease); }
 body.playing .fade-t { opacity: var(--live-op, .5); }
@@ -165,3 +214,4 @@ body.playing .fade-t { opacity: var(--live-op, .5); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+body.sc-prive #demo, body.sc-brb #demo { left: auto; right: 64px; top: 40px; }

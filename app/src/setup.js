@@ -1,0 +1,142 @@
+// Page Configuration (setup.html) : lecture / écriture de config.json depuis le navigateur.
+// Les secrets (clés, jetons, mots de passe) ne repartent JAMAIS vers le navigateur :
+// la page reçoit seulement « rempli / vide ». Un champ secret laissé vide garde l'ancienne valeur.
+import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { join } from 'node:path';
+import { randomBytes } from 'node:crypto';
+import { ROOT } from './config.js';
+import { findCloudflared } from './tunnel.js';
+
+export const CONFIG_FILE = () => process.env.OVERLAY_CONFIG_FILE || join(ROOT, 'config.json');
+
+async function readRaw() {
+  const f = CONFIG_FILE();
+  const base = JSON.parse(await readFile(join(ROOT, 'config.example.json'), 'utf8'));
+  if (!existsSync(f)) return base;
+  try {
+    return { ...base, ...JSON.parse((await readFile(f, 'utf8')).replace(/^\uFEFF/, '')) };
+  } catch {
+    return base;
+  }
+}
+
+const isSet = (v) => typeof v === 'string' && v.trim() !== '' && !/^change-moi/.test(v);
+
+export async function publicConfig() {
+  const c = await readRaw();
+  return {
+    twitchChannel: c.twitchChannel || '',
+    streamerName: c.streamerName || '',
+    cs2CfgDir: /XXXXXXXX/.test(c.cs2CfgDir || '') ? '' : c.cs2CfgDir || '',
+    cs2GsiDir: c.cs2GsiDir || '',
+    faceitApiKey: isSet(c.faceitApiKey),
+    leetifyApiKey: isSet(c.leetifyApiKey),
+    gsiToken: isSet(c.gsiToken),
+    obs: { url: c.obs?.url || 'ws://127.0.0.1:4455', password: isSet(c.obs?.password) },
+    streamlabs: { url: c.streamlabs?.url || 'ws://127.0.0.1:59650/api/websocket', token: isSet(c.streamlabs?.token) },
+    tunnel: { mode: c.tunnel?.mode || 'aucun', url: c.tunnel?.url || '', token: isSet(c.tunnel?.token), exe: c.tunnel?.exe || '' },
+    platform: process.platform,
+    configExists: existsSync(CONFIG_FILE()),
+  };
+}
+
+const str = (v, max = 300) => String(v ?? '').trim().slice(0, max);
+const cleanUrl = (u) => {
+  const s = str(u).replace(/\/+$/, '');
+  if (!s) return '';
+  return /^https?:\/\//i.test(s) ? s : `https://${s}`;
+};
+
+// patch = champs à changer ; patch.clear = liste de secrets à vider (ex. ["faceitApiKey", "obs.password"])
+export async function saveConfig(patch = {}) {
+  const c = await readRaw();
+  c.obs = { ...(c.obs || {}) };
+  c.streamlabs = { ...(c.streamlabs || {}) };
+  c.tunnel = { mode: 'aucun', token: '', url: '', exe: '', ...(c.tunnel || {}) };
+  const plain = { twitchChannel: (v) => str(v, 40).toLowerCase().replace(/^#/, ''), streamerName: (v) => str(v, 40), cs2CfgDir: str, cs2GsiDir: str };
+  for (const [k, f] of Object.entries(plain)) if (k in patch) c[k] = f(patch[k]);
+  // Secrets : seulement si une nouvelle valeur est tapée
+  const secret = (obj, key, v, transform = (x) => str(x, 4000)) => { if (typeof v === 'string' && v.trim()) obj[key] = transform(v); };
+  secret(c, 'faceitApiKey', patch.faceitApiKey);
+  secret(c, 'leetifyApiKey', patch.leetifyApiKey);
+  if (patch.obs) {
+    if ('url' in patch.obs) c.obs.url = str(patch.obs.url) || 'ws://127.0.0.1:4455';
+    secret(c.obs, 'password', patch.obs.password);
+  }
+  if (patch.streamlabs) secret(c.streamlabs, 'token', patch.streamlabs.token);
+  if (patch.tunnel) {
+    if (['aucun', 'rapide', 'fixe'].includes(patch.tunnel.mode)) c.tunnel.mode = patch.tunnel.mode;
+    if ('url' in patch.tunnel) c.tunnel.url = cleanUrl(patch.tunnel.url);
+    if ('exe' in patch.tunnel) c.tunnel.exe = str(patch.tunnel.exe);
+    // On accepte toute la commande copiée depuis Cloudflare : on n'en garde que le token (eyJ…)
+    secret(c.tunnel, 'token', patch.tunnel.token, (v) => (String(v).match(/eyJ[A-Za-z0-9+/=_-]{20,}/) || [str(v, 4000)])[0]);
+  }
+  for (const path of Array.isArray(patch.clear) ? patch.clear : []) {
+    const [a, b] = String(path).split('.');
+    if (b && c[a] && ['obs', 'streamlabs', 'tunnel'].includes(a) && ['password', 'token'].includes(b)) c[a][b] = '';
+    else if (['faceitApiKey', 'leetifyApiKey'].includes(a)) c[a] = '';
+  }
+  if (!isSet(c.gsiToken)) c.gsiToken = randomBytes(16).toString('hex');
+  await writeFile(CONFIG_FILE(), JSON.stringify(c, null, 2));
+  return c;
+}
+
+// ---------- Détection de Steam / CS2 (Windows) ----------
+const run = (cmd, args, timeout = 10_000) => new Promise((resolve) => {
+  execFile(cmd, args, { timeout, windowsHide: true }, (err, stdout) => resolve(err ? '' : String(stdout)));
+});
+
+export async function detectCs2() {
+  if (process.platform !== 'win32') throw new Error('Détection automatique : Windows seulement.');
+  const reg = await run('reg', ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'SteamPath']);
+  let steam = (reg.match(/SteamPath\s+REG_SZ\s+(.+)/) || [])[1]?.trim().replace(/\//g, '\\');
+  if (!steam) steam = join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Steam');
+  const libs = [steam];
+  try {
+    const vdf = await readFile(join(steam, 'steamapps', 'libraryfolders.vdf'), 'utf8');
+    for (const m of vdf.matchAll(/"path"\s+"([^"]+)"/g)) libs.push(m[1].replace(/\\\\/g, '\\'));
+  } catch {}
+  let gsiDir = '';
+  for (const l of libs) {
+    const d = join(l, 'steamapps', 'common', 'Counter-Strike Global Offensive', 'game', 'csgo', 'cfg');
+    if (existsSync(d)) { gsiDir = d; break; }
+  }
+  let cfgDir = '';
+  let newest = 0;
+  try {
+    for (const id of await readdir(join(steam, 'userdata'))) {
+      const d = join(steam, 'userdata', id, '730', 'local', 'cfg');
+      if (!existsSync(d)) continue;
+      const t = (await stat(d)).mtimeMs;
+      if (t > newest) { newest = t; cfgDir = d.replace(/\\/g, '/'); }
+    }
+  } catch {}
+  return { steam, gsiDir, cfgDir };
+}
+
+export async function writeGsi() {
+  const c = await readRaw();
+  if (!c.cs2GsiDir || !existsSync(c.cs2GsiDir)) throw new Error('Dossier cfg de CS2 inconnu : clique d’abord « Détecter automatiquement ».');
+  if (!isSet(c.gsiToken)) throw new Error('Enregistre d’abord la configuration (le mot de passe GSI est créé à ce moment-là).');
+  const tpl = await readFile(join(ROOT, 'cs2', 'gamestate_integration_overlay.cfg'), 'utf8');
+  const out = tpl.replace(/"token"\s+"[^"]*"/, `"token" "${c.gsiToken}"`).replace(/127\.0\.0\.1:4177/, `127.0.0.1:${c.port || 4177}`);
+  await writeFile(join(c.cs2GsiDir, 'gamestate_integration_overlay.cfg'), out);
+  return { file: join(c.cs2GsiDir, 'gamestate_integration_overlay.cfg') };
+}
+
+// ---------- cloudflared ----------
+export async function installCloudflared() {
+  if (process.platform !== 'win32') throw new Error('Installation automatique : Windows seulement. Télécharge cloudflared sur GitHub.');
+  const found = () => { const p = findCloudflared(); return p !== 'cloudflared' ? p : ''; };
+  let exe = found();
+  if (!exe) {
+    const ok = await run('winget', ['install', '-e', '--id', 'Cloudflare.cloudflared', '--accept-source-agreements', '--accept-package-agreements', '--silent'], 300_000);
+    if (!ok && !found()) throw new Error('winget n’a pas pu installer cloudflared. Utilise le bouton « Télécharger cloudflared ».');
+    exe = found();
+  }
+  if (!exe) throw new Error('cloudflared installé mais introuvable : redémarre le PC, puis réessaie.');
+  await saveConfig({ tunnel: { exe } });
+  return { exe };
+}

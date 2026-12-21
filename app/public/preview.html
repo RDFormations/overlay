@@ -13,9 +13,11 @@
 <body>
 <div id="stage">
   <img id="bg" src="preview-bg.jpg" alt="Capture CS2 (fichier preview-bg.jpg)" onerror="this.remove()">
-  <iframe src="overlay.html" title="Overlay" allowtransparency="true"></iframe>
+  <iframe id="ov" src="overlay.html" title="Overlay" allowtransparency="true"></iframe>
 </div>
 <script>
+  // ?scene=… est transmis à l’overlay (aperçu de chaque scène)
+  document.getElementById("ov").src = "overlay.html" + location.search;
   // Mets une capture de ton jeu en 1920×1080 dans public/preview-bg.jpg pour voir l'overlay dessus.
   const fit = () => {
     const k = Math.min(innerWidth / 1920, innerHeight / 1080);

@@ -1,0 +1,235 @@
+// Page Configuration : lit la config (sans les secrets), l'enregistre, lance les actions.
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+async function api(name, body = {}) {
+  const r = await fetch(`/api/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok || out.ok === false) throw new Error(out.error || `erreur ${r.status}`);
+  return out;
+}
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.remove('on'), 2200);
+}
+function out(id, text, err = false) {
+  $(id).textContent = text;
+  $(id).classList.toggle('err', err);
+}
+// Bouton occupé pendant une action
+async function busy(btn, fn) {
+  btn.disabled = true;
+  const label = btn.textContent;
+  btn.textContent = 'En cours…';
+  try { return await fn(); } finally { btn.disabled = false; btn.textContent = label; }
+}
+
+// ---------- chargement ----------
+let C = null;
+const toClear = new Set();
+async function load() {
+  const r = await api('configGet');
+  C = r.config;
+  $('twitchChannel').value = C.twitchChannel;
+  $('streamerName').value = C.streamerName;
+  $('cs2CfgDir').value = C.cs2CfgDir;
+  $('cs2GsiDir').value = C.cs2GsiDir;
+  $('obsUrl').value = C.obs.url;
+  $('tUrl').value = C.tunnel.url;
+  $('tExe').value = C.tunnel.exe;
+  for (const el of document.querySelectorAll('input[type=password]')) el.value = '';
+  toClear.clear();
+  const sets = { faceitApiKey: C.faceitApiKey, leetifyApiKey: C.leetifyApiKey, 'streamlabs.token': C.streamlabs.token, 'obs.password': C.obs.password, 'tunnel.token': C.tunnel.token };
+  for (const el of document.querySelectorAll('[data-set]')) {
+    const on = sets[el.dataset.set];
+    el.textContent = on ? 'rempli' : 'vide';
+    el.classList.toggle('on', on);
+  }
+  for (const r2 of document.querySelectorAll('input[name=tMode]')) r2.checked = r2.value === C.tunnel.mode;
+  showFixe();
+  $('cfExe').textContent = C.tunnel.exe ? `Trouvé : ${C.tunnel.exe}` : 'Pas encore installé (nécessaire pour l’adresse fixe ou temporaire).';
+  const isWin = C.platform === 'win32';
+  $('detect').hidden = !isWin;
+  $('cfInstall').hidden = !isWin;
+  const notes = [];
+  if (r.demo) notes.push('Mode démo : cette page s’affiche, mais rien ne s’enregistre. Lance « Overlay CS2 » (pas Demo.bat) pour configurer.');
+  if (!r.supervised) notes.push('L’appli ne pourra pas redémarrer toute seule : après « Enregistrer », ferme la fenêtre de l’overlay et relance-la.');
+  $('notice').hidden = !notes.length;
+  $('notice').textContent = notes.join(' ');
+  $('save').disabled = !!r.demo;
+  renderTunnel(r.tunnel);
+  loadBackups();
+}
+
+function showFixe() {
+  const mode = document.querySelector('input[name=tMode]:checked')?.value || 'aucun';
+  $('fixeSteps').hidden = mode !== 'fixe';
+}
+document.addEventListener('change', (e) => { if (e.target.name === 'tMode') showFixe(); });
+
+// ---------- enregistrer ----------
+function collect() {
+  const v = (id) => $(id).value;
+  const patch = {
+    twitchChannel: v('twitchChannel'),
+    streamerName: v('streamerName'),
+    cs2CfgDir: v('cs2CfgDir'),
+    cs2GsiDir: v('cs2GsiDir'),
+    faceitApiKey: v('faceitApiKey'),
+    leetifyApiKey: v('leetifyApiKey'),
+    obs: { url: v('obsUrl'), password: v('obsPassword') },
+    streamlabs: { token: v('slToken') },
+    tunnel: { mode: document.querySelector('input[name=tMode]:checked')?.value || 'aucun', url: v('tUrl'), token: v('tToken'), exe: v('tExe') },
+    clear: [...toClear],
+  };
+  return patch;
+}
+
+async function waitForRestart() {
+  $('saveMsg').textContent = 'Redémarrage de l’appli…';
+  await new Promise((r) => setTimeout(r, 1500));
+  for (let i = 0; i < 40; i++) {
+    try {
+      const r = await fetch('/state.json', { cache: 'no-store' });
+      if (r.ok) { location.reload(); return; }
+    } catch {}
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  $('saveMsg').textContent = 'L’appli ne répond plus : relance « Overlay CS2 ».';
+}
+
+$('save').addEventListener('click', () => busy($('save'), async () => {
+  try {
+    const r = await api('configSave', collect());
+    toast('Enregistré');
+    if (r.restarting) await waitForRestart();
+    else { $('saveMsg').textContent = 'Enregistré. Ferme la fenêtre de l’overlay et relance-la pour appliquer.'; await load(); }
+  } catch (e) {
+    $('saveMsg').textContent = `Échec : ${e.message}`;
+  }
+}));
+
+for (const b of document.querySelectorAll('[data-clear]')) {
+  b.addEventListener('click', () => {
+    toClear.add(b.dataset.clear);
+    const tag = document.querySelector(`[data-set="${b.dataset.clear}"]`);
+    if (tag) { tag.textContent = 'sera effacé'; tag.classList.remove('on'); }
+    toast('Effacé à l’enregistrement');
+  });
+}
+
+// ---------- CS2 ----------
+$('detect').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+  try {
+    const r = await api('detectCs2');
+    if (r.gsiDir) $('cs2GsiDir').value = r.gsiDir;
+    if (r.cfgDir) $('cs2CfgDir').value = r.cfgDir;
+    out('cs2Out', [`Steam : ${r.steam}`, r.gsiDir ? `CS2 : ${r.gsiDir}` : 'CS2 introuvable : remplis le dossier à la main.', r.cfgDir ? `Réglages : ${r.cfgDir}` : 'Réglages CS2 introuvables (lance CS2 une fois).', 'Clique « Enregistrer » en bas pour garder ces dossiers.'].join('\n'), !r.gsiDir);
+  } catch (err) { out('cs2Out', err.message, true); }
+}));
+$('writeGsi').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+  try {
+    const r = await api('writeGsi');
+    out('cs2Out', `Fichier écrit : ${r.file}\nRelance CS2 pour qu’il le lise.`);
+  } catch (err) { out('cs2Out', err.message, true); }
+}));
+
+// ---------- Streamlabs ----------
+$('slRun').addEventListener('click', (e) => {
+  const mode = document.querySelector('input[name=slMode]:checked')?.value || 'nouvelle';
+  if (mode === 'ecraser' && !confirm('Écraser les scènes Jeu, Fin de map, Bureau, Privé et BRB de ta collection actuelle ?\n\nUne sauvegarde est faite juste avant, et tu peux la restaurer plus bas.')) return;
+  return busy(e.currentTarget, async () => {
+    out('slOut', 'Sauvegarde, puis création des scènes… (Streamlabs doit être ouvert)');
+    try {
+      const r = await api('setupStreamlabs', { mode });
+      out('slOut', [`Sauvegarde : ${r.backup}`, ...r.report.map((l) => `OK  ${l}`), ...r.warn.map((l) => `!!  ${l}`)].join('\n'));
+      toast('Scènes Streamlabs prêtes');
+    } catch (err) { out('slOut', `Rien n’a été modifié : ${err.message}`, true); }
+    loadBackups();
+  });
+});
+$('slBackup').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+  try {
+    const r = await api('slBackup');
+    out('slOut', `Sauvegarde faite : ${r.name}\n(${r.contents.join(', ')})`);
+  } catch (err) { out('slOut', err.message, true); }
+  loadBackups();
+}));
+
+const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' }); } catch { return iso; } };
+const LABELS = { manuel: 'manuelle', 'avant-nouvelle': 'avant nouvelle collection', 'avant-completer': 'avant compléter', 'avant-ecraser': 'avant écraser', 'avant-restauration': 'avant restauration' };
+async function loadBackups() {
+  try {
+    const { backups } = await api('slBackups');
+    $('backups').innerHTML = backups.length
+      ? backups.slice(0, 15).map((b) => `<li><span class="when">${esc(when(b.date))}</span><span class="hint">${esc(LABELS[b.label] || b.label)} · ${esc(b.contents.join(', '))}</span>${b.restorable ? `<button type="button" data-restore="${esc(b.name)}">Restaurer</button>` : '<span class="hint" style="margin-left:auto">instantané seul, non restaurable</span>'}</li>`).join('')
+      : '<li class="hint">Aucune sauvegarde pour l’instant.</li>';
+  } catch {}
+}
+$('backups').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-restore]');
+  if (!b) return;
+  if (!confirm('Restaurer cette sauvegarde ?\n\nStreamlabs doit être complètement fermé. L’état actuel sera sauvegardé avant.')) return;
+  await busy(b, async () => {
+    try {
+      const r = await api('slRestore', { name: b.dataset.restore });
+      out('slOut', `Restauré : ${r.restored}\nÉtat d’avant gardé dans : ${r.safety || '—'}\nTu peux rouvrir Streamlabs.`);
+    } catch (err) { out('slOut', err.message, true); }
+  });
+  loadBackups();
+});
+
+// ---------- cloudflared ----------
+$('cfInstall').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+  out('cfOut', 'Installation avec winget… (Windows peut demander une autorisation : accepte)');
+  try {
+    const r = await api('installCloudflared');
+    $('tExe').value = r.exe;
+    out('cfOut', `Installé : ${r.exe}`);
+  } catch (err) { out('cfOut', err.message, true); }
+}));
+$('tunnelCheck').addEventListener('click', async () => { toast('Test en cours…'); await api('tunnelCheck').catch(() => {}); });
+
+// ---------- états en direct ----------
+function renderTunnel(t) {
+  if (!t) return;
+  let msg;
+  if (t.mode === 'aucun') msg = 'Pas de tunnel en marche.';
+  else if (t.state === 'on') msg = `Tunnel ${t.mode === 'fixe' ? 'fixe' : 'temporaire'} en ligne${t.url ? ` : ${t.url}` : ''}`;
+  else if (t.state === 'starting') msg = 'Tunnel en cours de connexion…';
+  else msg = `Tunnel en erreur : ${t.error || 'inconnue'}`;
+  if (t.state === 'on' && t.reachable === true) msg += ' · joignable depuis Internet ✓';
+  if (t.state === 'on' && t.reachable === false) msg += ' · pas joignable depuis Internet';
+  $('tunnelTxt').textContent = msg;
+  $('tunnelDot').classList.toggle('ok', t.state === 'on' && t.reachable !== false);
+  $('tunnelCheck').hidden = !(t.state === 'on' && t.url);
+}
+function state(el, ok, text) {
+  $(el).textContent = text;
+  $(el).classList.toggle('ok', ok);
+}
+function renderState(s) {
+  const src = s.sources || {};
+  const chip = (ok, label) => `<span class="chip ${ok ? 'ok' : ''}">${label}</span>`;
+  $('sources').innerHTML = [chip(src.gsi, 'CS2 (GSI)'), chip(src.chat, 'Chat Twitch'), chip(src.cs2Config, 'Config CS2'), chip(src.leetify, 'Leetify'), chip(src.faceit, 'Faceit')].join('');
+  state('gsiState', !!src.gsi, src.gsi ? 'CS2 connecté' : 'CS2 : rien reçu (lance CS2)');
+}
+function renderRegie(r) {
+  const sl = r.streamlabsStatus;
+  const obs = r.obsStatus;
+  if (sl) state('slState', sl.connected, sl.connected ? 'connecté' : sl.enabled ? (sl.error || 'déconnecté') : 'pilotage coupé dans le panneau');
+  if (obs) state('obsState', obs.connected, obs.connected ? 'connecté' : obs.enabled ? (obs.error || 'déconnecté') : 'pilotage coupé dans le panneau');
+}
+function connect() {
+  const es = new EventSource('/events?regie=1');
+  es.addEventListener('state', (ev) => renderState(JSON.parse(ev.data)));
+  es.addEventListener('regie', (ev) => renderRegie(JSON.parse(ev.data)));
+  es.addEventListener('tunnel', (ev) => renderTunnel(JSON.parse(ev.data)));
+  es.onerror = () => { es.close(); setTimeout(connect, 2000); };
+}
+
+load().catch((e) => { $('notice').hidden = false; $('notice').textContent = `Impossible de lire la configuration : ${e.message}`; });
+connect();

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration · Overlay CS2</title>
+<link rel="stylesheet" href="control.css">
+<link rel="stylesheet" href="setup.css">
+</head>
+<body>
+<header class="top">
+  <h1>Configuration</h1>
+  <div id="sources" class="chips" aria-label="État des sources"></div>
+  <nav class="links">
+    <a href="/control.html">Panneau</a>
+    <a href="/setup.html" aria-current="page">Configuration</a>
+    <a href="/preview.html" target="_blank" rel="noopener">Aperçu</a>
+  </nav>
+</header>
+
+<div id="notice" class="notice" hidden></div>
+
+<main class="setup">
+  <p class="intro">Remplis ce qui te concerne, de haut en bas, puis clique <b>Enregistrer</b> en bas de page. Tout est facultatif. Les clés et mots de passe restent dans <code>config.json</code> sur ton PC : cette page ne les réaffiche jamais, elle dit seulement s'ils sont remplis.</p>
+
+  <!-- 1. Twitch -->
+  <section class="card step" id="twitch" aria-labelledby="h-tw">
+    <h2 id="h-tw"><span class="n">1</span> Twitch</h2>
+    <div class="two">
+      <label class="field">Ta chaîne Twitch (le pseudo)<input id="twitchChannel" autocomplete="off" placeholder="ton_pseudo"></label>
+      <label class="field">Nom affiché sur le cadre cam<input id="streamerName" autocomplete="off" placeholder="Ton nom"></label>
+    </div>
+    <p class="hint">Le chat est lu en lecture seule, sans connexion à ton compte : aucun mot de passe Twitch n'est demandé.</p>
+  </section>
+
+  <!-- 2. CS2 -->
+  <section class="card step" id="cs2" aria-labelledby="h-cs2">
+    <h2 id="h-cs2"><span class="n">2</span> CS2 <span id="gsiState" class="state"></span></h2>
+    <div class="btns">
+      <button type="button" id="detect">Détecter automatiquement</button>
+      <button type="button" id="writeGsi">Écrire le fichier GSI dans CS2</button>
+    </div>
+    <p class="hint">« Détecter » trouve Steam, CS2 et tes réglages. « Écrire le fichier GSI » met le fichier de liaison dans CS2, avec le mot de passe de ce PC. Relance CS2 ensuite : il ne lit ce fichier qu'au démarrage.</p>
+    <label class="field">Dossier cfg du jeu (pour le fichier GSI)<input id="cs2GsiDir" autocomplete="off" placeholder="…\steamapps\common\Counter-Strike Global Offensive\game\csgo\cfg"></label>
+    <label class="field">Dossier de tes réglages CS2 (!crosshair, !sens, !res)<input id="cs2CfgDir" autocomplete="off" placeholder="C:/Program Files (x86)/Steam/userdata/…/730/local/cfg"></label>
+    <p class="hint">Dans CS2, tape une fois <code>host_writeconfig</code> dans la console pour que tes réglages soient écrits sur le disque.</p>
+    <p class="out" id="cs2Out" role="status"></p>
+  </section>
+
+  <!-- 3. Stats -->
+  <section class="card step" id="stats" aria-labelledby="h-st">
+    <h2 id="h-st"><span class="n">3</span> Stats Faceit et Leetify</h2>
+    <div class="two">
+      <div>
+        <label class="field">Clé API Faceit <span class="set" data-set="faceitApiKey"></span>
+          <input id="faceitApiKey" type="password" autocomplete="off" placeholder="colle la clé ici"></label>
+        <div class="btns">
+          <a class="btn" href="https://developers.faceit.com/" target="_blank" rel="noopener">Obtenir une clé Faceit ↗</a>
+          <button type="button" class="clear" data-clear="faceitApiKey">Effacer</button>
+        </div>
+        <p class="hint">Sur developers.faceit.com : connecte-toi, crée une app dans l'App Studio, puis <b>API Keys</b> → clé de type <b>Server side</b>.</p>
+      </div>
+      <div>
+        <label class="field">Clé API Leetify <span class="set" data-set="leetifyApiKey"></span>
+          <input id="leetifyApiKey" type="password" autocomplete="off" placeholder="colle la clé ici"></label>
+        <div class="btns">
+          <a class="btn" href="https://leetify.com/" target="_blank" rel="noopener">Ouvrir Leetify ↗</a>
+          <button type="button" class="clear" data-clear="leetifyApiKey">Effacer</button>
+        </div>
+        <p class="hint">Sur Leetify, connecté avec ton compte : la clé de l'API publique se crée dans les paramètres du compte.</p>
+      </div>
+    </div>
+    <p class="hint">Les comptes (Steam64, pseudo Faceit) se règlent dans le <a href="/control.html#h-acc">panneau</a>.</p>
+  </section>
+
+  <!-- 4. Streamlabs -->
+  <section class="card step" id="streamlabs" aria-labelledby="h-sl">
+    <h2 id="h-sl"><span class="n">4</span> Streamlabs Desktop <span id="slState" class="state"></span></h2>
+    <label class="field">Jeton « Contrôle à distance » <span class="set" data-set="streamlabs.token"></span>
+      <input id="slToken" type="password" autocomplete="off" placeholder="colle le jeton ici"></label>
+    <p class="hint">Dans Streamlabs Desktop : <b>Paramètres</b> → <b>Contrôle à distance</b> → clique le QR code ou <b>Afficher les détails</b> → copie le <b>jeton</b>. Enregistre en bas de page, puis reviens ici pour les scènes.</p>
+
+    <h3>Scènes de l'overlay</h3>
+    <p class="hint">Les scènes Jeu, Fin de map, Bureau, Privé et BRB, avec leur capture, l'overlay et ta webcam. Une <b>sauvegarde</b> de tes scènes est faite automatiquement avant chaque action. Streamlabs doit être ouvert.</p>
+    <fieldset class="modes">
+      <legend class="sr">Que faire de tes scènes actuelles ?</legend>
+      <label class="mode"><input type="radio" name="slMode" value="nouvelle" checked>
+        <span><b>Nouvelle collection de scènes</b> (conseillé)<br><span class="hint">Crée une collection « Overlay CS2 » à côté de la tienne. Rien n'est écrasé : tu repasses sur ta collection quand tu veux, depuis le menu des collections de scènes de Streamlabs. La webcam est recopiée avec ses réglages.</span></span></label>
+      <label class="mode"><input type="radio" name="slMode" value="completer">
+        <span><b>Compléter mes scènes, sans écraser</b><br><span class="hint">Dans ta collection actuelle : les scènes qui manquent sont créées, celles qui existent reçoivent seulement l'overlay, ajouté au-dessus. Rien n'est supprimé ni déplacé.</span></span></label>
+      <label class="mode danger"><input type="radio" name="slMode" value="ecraser">
+        <span><b>Écraser les scènes de l'overlay</b><br><span class="hint">Dans ta collection actuelle, les 5 scènes ci-dessus sont refaites de zéro : ce que tu y avais mis est retiré. Tes autres scènes ne sont pas touchées. Sauvegarde faite avant, restaurable plus bas.</span></span></label>
+    </fieldset>
+    <div class="btns">
+      <button type="button" class="primary" id="slRun">Sauvegarder puis créer les scènes</button>
+      <button type="button" id="slBackup">Sauvegarder seulement</button>
+    </div>
+    <pre class="out" id="slOut" role="status"></pre>
+
+    <h3>Sauvegardes</h3>
+    <p class="hint">Pour restaurer, <b>ferme complètement Streamlabs</b>, clique « Restaurer », puis rouvre Streamlabs. L'état d'avant la restauration est lui aussi sauvegardé.</p>
+    <ul class="backups" id="backups"><li class="hint">Aucune sauvegarde pour l'instant.</li></ul>
+  </section>
+
+  <!-- 5. OBS -->
+  <section class="card step" id="obs" aria-labelledby="h-obs">
+    <h2 id="h-obs"><span class="n">5</span> OBS Studio <span class="hint">(si tu l'utilises)</span> <span id="obsState" class="state"></span></h2>
+    <div class="two">
+      <label class="field">Adresse WebSocket<input id="obsUrl" autocomplete="off"></label>
+      <label class="field">Mot de passe WebSocket <span class="set" data-set="obs.password"></span><input id="obsPassword" type="password" autocomplete="off" placeholder="colle le mot de passe ici"></label>
+    </div>
+    <p class="hint">Dans OBS : <b>Outils</b> → <b>Paramètres du serveur WebSocket</b> → coche « Activer », puis <b>Afficher les informations de connexion</b> → copie le mot de passe.</p>
+    <button type="button" class="clear" data-clear="obs.password">Effacer le mot de passe</button>
+  </section>
+
+  <!-- 6. Nightbot -->
+  <section class="card step" id="nightbot" aria-labelledby="h-nb">
+    <h2 id="h-nb"><span class="n">6</span> Nightbot : mettre les commandes en ligne</h2>
+    <p class="hint">Nightbot tourne sur Internet et ne voit pas ton PC. L'appli ouvre un tunnel Cloudflare (gratuit) qui met en ligne <b>seulement</b> les réponses texte de Nightbot (port 4178). Le panneau, l'overlay et tes clés restent invisibles depuis Internet.</p>
+    <div class="tunnel"><span id="tunnelDot" class="dot"></span><span id="tunnelTxt">…</span><button type="button" id="tunnelCheck" hidden>Tester depuis Internet</button></div>
+
+    <fieldset class="modes">
+      <legend class="sr">Mode du tunnel</legend>
+      <label class="mode"><input type="radio" name="tMode" value="fixe">
+        <span><b>Adresse fixe</b> (conseillé)<br><span class="hint">Il faut un nom de domaine géré par Cloudflare. Tu colles les commandes dans Nightbot une seule fois.</span></span></label>
+      <label class="mode"><input type="radio" name="tMode" value="rapide">
+        <span><b>Adresse temporaire</b> (pour tester)<br><span class="hint">Ni compte, ni domaine. Mais l'adresse change à chaque lancement : il faut alors recoller les commandes dans Nightbot.</span></span></label>
+      <label class="mode"><input type="radio" name="tMode" value="aucun">
+        <span><b>Pas de tunnel</b><br><span class="hint">Pas de Nightbot, ou tu exposes le port 4178 toi-même.</span></span></label>
+    </fieldset>
+
+    <div id="fixeSteps" class="steps">
+      <ol>
+        <li>Crée un compte Cloudflare et ajoute ton domaine (Cloudflare gère alors son DNS).
+          <div class="btns"><a class="btn" href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">Créer un compte Cloudflare ↗</a><a class="btn" href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Ouvrir Cloudflare ↗</a></div></li>
+        <li>Ouvre <b>Zero Trust</b> → <b>Réseaux</b> → <b>Tunnels</b> (parfois « Connecteurs »). Clique <b>Créer un tunnel</b> → <b>Cloudflared</b>, et nomme-le par exemple <code>overlay</code>.
+          <div class="btns"><a class="btn" href="https://one.dash.cloudflare.com/" target="_blank" rel="noopener">Ouvrir Cloudflare Zero Trust ↗</a></div></li>
+        <li>Cloudflare affiche une commande d'installation avec un long token commençant par <code>eyJ</code>. <b>Copie-la sans la lancer</b>, puis colle-la ici : seul le token est gardé.
+          <label class="field">Token du tunnel <span class="set" data-set="tunnel.token"></span><input id="tToken" type="password" autocomplete="off" placeholder="colle la commande ou le token eyJ…"></label></li>
+        <li>Dans <b>Nom d'hôte public</b> (Public hostname) : sous-domaine <code>nightbot</code>, ton domaine, service <b>HTTP</b>, URL <code>127.0.0.1:4178</code>. Enregistre côté Cloudflare, puis écris l'adresse ici :
+          <label class="field">Adresse publique<input id="tUrl" autocomplete="off" placeholder="nightbot.ton-domaine.fr"></label></li>
+      </ol>
+    </div>
+
+    <h3>cloudflared (l'outil officiel de Cloudflare)</h3>
+    <p class="hint" id="cfExe"></p>
+    <div class="btns">
+      <button type="button" id="cfInstall">Installer cloudflared</button>
+      <a class="btn" href="https://github.com/cloudflare/cloudflared/releases/latest" target="_blank" rel="noopener">Télécharger cloudflared ↗</a>
+    </div>
+    <label class="field">Chemin de cloudflared.exe (rempli tout seul)<input id="tExe" autocomplete="off" placeholder="C:\Program Files (x86)\cloudflared\cloudflared.exe"></label>
+    <p class="out" id="cfOut" role="status"></p>
+
+    <h3>Ensuite, dans Nightbot</h3>
+    <p class="hint">Nightbot doit être modérateur de ta chaîne. Dans le panneau, section Commandes Nightbot, clique « Copier » sur chaque commande et colle-la dans ton chat Twitch.</p>
+    <div class="btns">
+      <a class="btn" href="/control.html#h-nb">Copier les commandes (panneau)</a>
+      <a class="btn" href="https://nightbot.tv/commands/custom" target="_blank" rel="noopener">Ouvrir Nightbot ↗</a>
+    </div>
+  </section>
+</main>
+
+<div class="savebar">
+  <span id="saveMsg" class="hint" role="status">Les changements s'appliquent après « Enregistrer » : l'appli redémarre toute seule, en 2 secondes.</span>
+  <button type="button" class="primary" id="save">Enregistrer</button>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="setup.js" type="module"></script>
+</body>
+</html>

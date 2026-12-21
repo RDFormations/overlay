@@ -265,6 +265,7 @@ export class Hub extends EventEmitter {
       toast: this.toast && this.toast.until > now ? this.toast : null,
       games: this.games.snapshot(),
       modules: s.modules,
+      scenes: s.scenes,
       chatGamesConfig: { mapProno: s.chatGames.mapProno, roundProno: s.chatGames.roundProno, emoteRain: s.chatGames.emoteRain, mixedModules: s.chatGames.mixedModules, mapPool: s.chatGames.mapPool },
       sources: {
         gsi: !!g,

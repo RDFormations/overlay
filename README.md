@@ -18,72 +18,102 @@ Toutes les valeurs à l'écran sont **fictives (exemple)** : 18 420, 1 842 ELO, 
 
 ## Installer sur Windows (10 minutes)
 
-Il faut : Windows 10 ou 11, CS2 sur Steam, Streamlabs Desktop ou OBS.
+Il faut : Windows 10 ou 11, CS2 sur Steam, et Streamlabs Desktop ou OBS.
 
 **1. Télécharger**
 Sur cette page GitHub : bouton vert **Code** → **Download ZIP**. Fais un clic droit sur le ZIP → **Extraire tout**, vers un dossier qui ne bougera plus, par exemple `Documents\overlay`.
 
 **2. Installer**
-Dans ce dossier, double-clique **`Installer.bat`**. Si Windows affiche « Windows a protégé votre ordinateur », clique **Informations complémentaires** → **Exécuter quand même**.
-Le script fait tout seul :
+Double-clique **`Installer.bat`**. Si Windows affiche « Windows a protégé votre ordinateur », clique **Informations complémentaires** → **Exécuter quand même**.
+L'installateur ne pose qu'une question, le lancement au démarrage de Windows. Il fait tout seul :
 - il installe Node.js s'il manque (Windows peut demander une autorisation : accepte) ;
-- il trouve Steam, CS2 et le dossier de tes réglages CS2 ;
-- il pose le fichier de liaison GSI dans CS2, avec un mot de passe généré au hasard ;
-- il te pose quelques questions. Toutes sont facultatives : Entrée pour passer.
-  - ta chaîne Twitch, le nom affiché sur la cam ;
-  - tes clés Faceit et Leetify ;
-  - le mot de passe OBS ou le jeton Streamlabs ;
-  - le mode Nightbot (voir plus bas) ;
-- il crée le raccourci **Overlay CS2** sur le Bureau, et propose le lancement au démarrage de Windows.
+- il trouve Steam, CS2 et tes réglages CS2, puis pose le fichier de liaison GSI dans CS2 ;
+- il crée le raccourci **Overlay CS2** sur le Bureau ;
+- il lance l'overlay et ouvre la page **Configuration**.
 
-Pour changer une réponse plus tard, relance `Installer.bat` : il garde tout ce que tu ne retapes pas.
+**3. Configurer, dans la page Configuration** (`http://127.0.0.1:4177/setup.html`)
+Remplis de haut en bas, puis clique **Enregistrer** : l'appli redémarre toute seule en 2 secondes.
 
-**3. Lancer**
-Double-clique **Overlay CS2** sur le Bureau. Une fenêtre noire s'ouvre : laisse-la ouverte, tu peux la réduire. La fermer arrête l'overlay. Le panneau de contrôle s'ouvre dans ton navigateur.
-Si CS2 était ouvert pendant l'installation, relance-le une fois.
+| Étape | Ce que tu fais | Boutons de la page |
+|---|---|---|
+| 1. Twitch | ta chaîne, le nom affiché sur la cam | — |
+| 2. CS2 | rien si l'installateur a tout trouvé | **Détecter automatiquement**, **Écrire le fichier GSI dans CS2** |
+| 3. Faceit / Leetify | colle tes clés API | **Obtenir une clé Faceit**, **Ouvrir Leetify** |
+| 4. Streamlabs | colle le jeton, puis crée les scènes (voir plus bas) | **Sauvegarder puis créer les scènes**, **Restaurer** |
+| 5. OBS | seulement si tu utilises OBS | — |
+| 6. Nightbot | adresse fixe ou temporaire (voir plus bas) | **Ouvrir Cloudflare**, **Installer cloudflared**, **Ouvrir Nightbot** |
 
-**4. Ajouter l'overlay au stream**
-Dans Streamlabs ou OBS, ajoute une source **Navigateur** :
-- URL : `http://127.0.0.1:4177/overlay.html` ;
-- taille : 1920 × 1080 ;
-- place-la **au-dessus** de la capture du jeu.
+Les clés et mots de passe restent dans `app\config.json`, sur ton PC. La page ne les réaffiche jamais : elle indique seulement « rempli » ou « vide ».
 
-Place ta webcam sous le cadre : x 24, y 600, taille 312 × 186.
-
-**5. Dans le panneau** (`http://127.0.0.1:4177/control.html`)
-- **Comptes** : pour chaque compte, le Steam64 (l'installateur affiche le tien à la fin) et le pseudo Faceit.
+**4. Dans le panneau** (`http://127.0.0.1:4177/control.html`)
+- **Comptes** : pour chaque compte, le Steam64 (l'installateur affiche le tien) et le pseudo Faceit.
 - **Saisies manuelles** : DPI et format d'écran.
 - Dans CS2, tape une fois `host_writeconfig` dans la console : `!crosshair`, `!sens` et `!res` pourront lire tes réglages.
 
+Ensuite, lance simplement **Overlay CS2** depuis le Bureau. Une fenêtre noire s'ouvre : laisse-la ouverte, tu peux la réduire. La fermer arrête l'overlay.
 Pour voir l'overlay sans jouer, double-clique **`Demo.bat`**. Toutes les valeurs sont alors fictives (exemple).
+
+### Paramétrer les scènes
+
+L'overlay a **un écran par scène**. Chaque scène de Streamlabs ou OBS reçoit une source **Navigateur** 1920 × 1080 avec sa propre adresse :
+
+| Scène | Adresse de la source Navigateur | Ce qu'on voit | Sources, de bas en haut | Webcam |
+|---|---|---|---|---|
+| **Jeu** | `http://127.0.0.1:4177/overlay.html?scene=jeu` | rail de stats, K/D/A, chat, pronos, tableau de fin de map. Le HUD de CS2 reste visible. | Capture CS2 (capture de jeu) → overlay → webcam | x 24, y 600, 312 × 186 |
+| **Fin de map** | `…/overlay.html?scene=finmap` | la même chose que Jeu (mêmes sources, partagées) | Capture CS2 → overlay → webcam | x 24, y 600, 312 × 186 |
+| **Bureau** | `…/overlay.html?scene=bureau` | cadre cam, petit badge du rating, chat en bas à droite. Ni rail ni K/D/A. | Capture de l'écran principal → overlay → webcam | x 24, y 600, 312 × 186 |
+| **Privé** | `…/overlay.html?scene=prive` | écran **opaque** « Écran masqué » avec stats, pronos et chat. Rien de ton écran ne passe. | overlay → webcam (**aucune capture d'écran**) | x 96, y 400, 640 × 360 |
+| **BRB** | `…/overlay.html?scene=brb` | écran **opaque** « Je reviens », avec un chrono « parti depuis », les stats et le chat | overlay seul | aucune |
+
+![Scène Bureau](docs/screenshots/12-scene-bureau.jpg)
+
+| | |
+|---|---|
+| ![Scène Privé](docs/screenshots/13-scene-prive.jpg) **Privé** : le cadre a un trou pour ta webcam. Dans cette démo, il laisse voir la capture du fond. | ![Scène BRB](docs/screenshots/14-scene-brb.jpg) **BRB** : le chrono repart quand la scène s'affiche. |
+
+Les titres des écrans Privé et BRB se changent dans le panneau, section « Scènes ». Sur la source BRB, coche **« Actualiser le navigateur quand la scène devient active »** : c'est ce qui remet le chrono à zéro. Le script ci-dessous la règle tout seul.
+
+#### Automatiquement dans Streamlabs (conseillé)
+
+Dans la page Configuration, étape 4 (ou avec **`Configurer-Streamlabs.bat`**), choisis ce qu'il faut faire de tes scènes actuelles :
+
+| Choix | Ce qui se passe | Tes scènes actuelles |
+|---|---|---|
+| **Nouvelle collection de scènes** (conseillé) | crée une collection « Overlay CS2 » avec les 5 scènes complètes : capture, overlay et webcam (recopiée avec ses réglages) | **intactes** : tu repasses sur ta collection depuis le menu des collections de scènes de Streamlabs |
+| **Compléter, sans écraser** | dans ta collection actuelle, crée les scènes qui manquent ; celles qui existent reçoivent seulement l'overlay, au-dessus | rien n'est supprimé ni déplacé |
+| **Écraser** | dans ta collection actuelle, refait les 5 scènes de l'overlay de zéro (confirmation demandée) | les 5 scènes sont remplacées ; tes autres scènes ne sont pas touchées |
+
+- **Sauvegarde automatique** : avant chaque action, tes scènes sont sauvegardées dans `app\data\backups\`. Si la sauvegarde échoue, rien n'est modifié. Le bouton **Sauvegarder seulement** en fait une à la demande.
+- **Restaurer** : ferme complètement Streamlabs, clique **Restaurer** sur une sauvegarde dans la page Configuration, puis rouvre Streamlabs. L'état d'avant la restauration est lui-même sauvegardé.
+- **Noms des scènes** : ce sont ceux du tableau de la régie, dans le panneau. Si tu les y changes, le script suit.
+- **Ensuite** : dans le panneau, coche **Piloter Streamlabs** et **Régie automatique** pour que les scènes changent toutes seules (CS2 → Jeu, Discord → Privé…).
+
+#### À la main (OBS, ou si tu préfères)
+
+Pour chaque scène du tableau ci-dessus :
+1. Ajoute une source **Navigateur** avec l'adresse de la scène, en 1920 × 1080, au-dessus des captures.
+2. Place ta webcam aux coordonnées indiquées : clic droit → Transformer → Modifier la transformation.
+
+Le panneau (section « Scènes ») a un bouton **Copier** pour chaque adresse, et un **Aperçu** de chaque écran.
 
 ### Nightbot : mettre les commandes en ligne
 
 Nightbot tourne sur Internet. Il ne peut pas lire ton PC directement : il lui faut une adresse publique. L'appli s'en occupe avec un tunnel Cloudflare (gratuit), qu'elle lance et arrête toute seule. **Le tunnel n'expose que le port 4178, qui ne sert que les réponses texte de Nightbot.** Le panneau, l'overlay, tes clés et tes fichiers restent invisibles depuis Internet.
 
-**Option 1 : adresse fixe (recommandée).** Il faut un nom de domaine géré par Cloudflare : un compte Cloudflare gratuit, avec le DNS du domaine chez Cloudflare.
-1. Sur dash.cloudflare.com, va dans **Zero Trust** → **Réseaux** → **Tunnels**. Selon la version du site, c'est parfois **Connecteurs**. Clique **Créer un tunnel** → **Cloudflared** et nomme-le, par exemple `overlay`.
-2. Cloudflare affiche une commande d'installation qui contient un long token commençant par `eyJ`. **Copie-la, mais ne la lance pas.**
-3. Dans **Nom d'hôte public** (Public hostname) :
-   - sous-domaine : `nightbot` ;
-   - domaine : le tien ;
-   - service : **HTTP**, URL `127.0.0.1:4178`.
+Tout se règle dans la page Configuration, étape 6. Chaque étape a son bouton vers Cloudflare.
+- **Adresse fixe (conseillé)** : il faut un nom de domaine géré par Cloudflare.
+  1. Crée un tunnel dans **Cloudflare Zero Trust** → **Réseaux** → **Tunnels**.
+  2. Colle la commande affichée (seul le token `eyJ…` est gardé).
+  3. Côté Cloudflare, ajoute le nom d'hôte public `nightbot.ton-domaine.fr` → HTTP `127.0.0.1:4178`, puis écris cette adresse dans la page.
+- **Adresse temporaire** : sans compte, pour tester. L'adresse change à chaque lancement.
+- **cloudflared** : le bouton **Installer cloudflared** l'installe avec winget.
 
-   Enregistre.
-4. Relance `Installer.bat`, choisis **1** au moment de Nightbot, colle la commande copiée, puis tape l'adresse, par exemple `nightbot.ton-domaine.fr`. L'installateur ajoute `cloudflared` s'il manque.
-
-**Option 2 : adresse temporaire (pour tester).** Choisis **2** dans `Installer.bat`. Il ne faut ni compte ni domaine. En revanche, l'adresse (`…trycloudflare.com`) change à chaque lancement, et il faudra alors recoller les commandes dans Nightbot.
-
-**Ensuite, dans les deux cas :**
-- Lance l'overlay. Dans le panneau, la section **Commandes Nightbot** affiche « Tunnel en ligne » et remplit l'adresse toute seule.
-- Le bouton **Tester depuis Internet** vérifie que Nightbot pourra joindre le relais.
-- Nightbot doit être modérateur de ta chaîne. Clique **Copier** sur chaque commande, puis colle-la dans ton chat Twitch : c'est un `!addcom` tout prêt. À faire une seule fois si l'adresse est fixe.
-- Ne crée pas `!w`, `!l`, `!0`…`!3`, `!mvp` ni `!vote` dans Nightbot : l'overlay les lit directement dans le chat.
+Ensuite, dans le panneau, section **Commandes Nightbot** : l'état du tunnel s'affiche, et **Tester depuis Internet** vérifie que Nightbot pourra joindre l'appli. Clique **Copier** sur chaque commande et colle-la dans ton chat Twitch : Nightbot doit être modérateur de ta chaîne. Ne crée pas `!w`, `!l`, `!0`…`!3`, `!mvp` ni `!vote` dans Nightbot : l'overlay les lit directement dans le chat.
 
 ### Mettre à jour
 
 1. Ferme la fenêtre de l'overlay.
-2. Télécharge le nouveau ZIP et copie son contenu **par-dessus** l'ancien dossier, en choisissant « Remplacer ». Tes réglages (`app\config.json` et `app\data\`) ne sont pas dans le ZIP : ils sont conservés.
+2. Télécharge le nouveau ZIP et copie son contenu **par-dessus** l'ancien dossier, en choisissant « Remplacer ». Tes réglages et tes sauvegardes (`app\config.json`, `app\data\`) ne sont pas dans le ZIP : ils sont conservés.
 3. Relance **Overlay CS2**.
 
 ### Désinstaller
@@ -91,15 +121,17 @@ Nightbot tourne sur Internet. Il ne peut pas lire ton PC directement : il lui fa
 1. Supprime le dossier.
 2. Supprime le raccourci du Bureau. Supprime aussi celui du démarrage, s'il existe : touche Windows + R → `shell:startup`.
 3. Supprime `gamestate_integration_overlay.cfg` dans `…\Counter-Strike Global Offensive\game\csgo\cfg\`.
+4. Pour Streamlabs, supprime la collection « Overlay CS2 » depuis son menu des collections de scènes.
 
 ### Si ça ne marche pas
 
 | Problème | Solution |
 |---|---|
 | « Le port 4177 est déjà pris » | L'overlay tourne déjà dans une autre fenêtre. Ferme-la, ou utilise celle-là. |
-| L'overlay ne bouge pas en jeu | Relance CS2 après l'installation. Le fichier GSI n'est lu qu'au démarrage de CS2. |
-| La source Navigateur reste vide | Vérifie que la fenêtre noire de l'overlay est ouverte et que l'URL est exactement `http://127.0.0.1:4177/overlay.html`. |
-| Nightbot répond une erreur | Dans le panneau, regarde l'état du tunnel et clique « Tester depuis Internet ». En adresse temporaire, l'adresse a peut-être changé. |
+| L'overlay ne bouge pas en jeu | Relance CS2 après l'installation. Le fichier GSI n'est lu qu'au démarrage de CS2. Dans la page Configuration, étape 2, l'état doit afficher « CS2 connecté ». |
+| La source Navigateur reste vide | La fenêtre noire de l'overlay doit être ouverte, et l'adresse exactement celle du tableau des scènes. |
+| « Streamlabs injoignable » | Streamlabs doit être ouvert, et le jeton collé à l'étape 4. Si tu l'as régénéré dans Streamlabs, recolle-le. |
+| Nightbot répond une erreur | Regarde l'état du tunnel à l'étape 6 et clique « Tester depuis Internet ». En adresse temporaire, l'adresse a peut-être changé. |
 | « Windows a protégé votre ordinateur » | **Informations complémentaires** → **Exécuter quand même**. Les scripts sont lisibles dans le dossier. |
 
 ## Captures

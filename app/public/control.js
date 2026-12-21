@@ -1,7 +1,7 @@
 // Panneau streamer : lit /events?regie=1, envoie les actions en POST /api/*.
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const api = (name, body = {}) => fetch(`/api/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => { if (!r.ok) throw new Error(r.status); });
+const api = (name, body = {}) => fetch(`/api/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => { if (!r.ok) throw new Error(r.status); return r.json().catch(() => ({})); });
 const list = (v) => v.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
 
 let S = null;
@@ -58,6 +58,7 @@ function renderState(s) {
   $('sessionBtn').textContent = se.open ? 'Fermer la session' : 'Ouvrir la session';
 
   for (const el of document.querySelectorAll('[data-module]')) el.checked = s.modules?.[el.dataset.module] !== false;
+  for (const el of document.querySelectorAll('[data-scene-text]')) fill(el, s.scenes?.[el.dataset.sceneText]);
   const op = Math.round((s.modules?.liveOpacity ?? 0.5) * 100);
   fill($('liveOp'), op);
   $('liveOpOut').textContent = `${$('liveOp').value} %`;
@@ -164,10 +165,27 @@ function nbText(cmd, cd, arg, host) {
   const q = arg ? `?${arg}=$(querystring)` : '';
   return `!addcom -cd=${cd} !${cmd} $(urlfetch ${h}/nightbot/${cmd}${q})`;
 }
+// ---------- Scènes ----------
+const SCENE_URLS = [
+  ['Jeu', 'jeu', 'au-dessus de la capture du jeu'],
+  ['Fin de map', 'finmap', 'même chose que Jeu'],
+  ['Bureau', 'bureau', 'au-dessus de la capture d’écran'],
+  ['Privé', 'prive', 'écran opaque, webcam dans le cadre'],
+  ['BRB', 'brb', 'écran opaque, pas de webcam'],
+];
+function renderScenes() {
+  const base = `${location.origin}/overlay.html`;
+  $('sceneList').innerHTML = SCENE_URLS.map(([name, id, note]) => {
+    const url = `${base}?scene=${id}`;
+    return `<tr><td><b>${esc(name)}</b><div class="hint">${esc(note)}</div></td><td><code>${esc(url)}</code></td><td class="btns"><button data-copy="${esc(url)}">Copier</button><a href="/preview.html?scene=${id}" target="_blank" rel="noopener">Aperçu</a></td></tr>`;
+  }).join('');
+}
+renderScenes();
+
 let tunnelUrl = '';
 function renderTunnel(t) {
   const txt = {
-    aucun: 'Pas de tunnel lancé par l’appli. Expose le port 4178 toi-même, ou relance Installer.bat pour en créer un.',
+    aucun: 'Pas de tunnel lancé par l’appli. Expose le port 4178 toi-même, ou choisis un tunnel dans la page Configuration.',
   };
   let msg;
   if (t.mode === 'aucun') msg = txt.aucun;
@@ -210,7 +228,7 @@ document.addEventListener('click', async (e) => {
     else if (b.dataset.scene) await api('regie', { scene: b.dataset.scene });
     else if (b.dataset.mod) await api('moderate', { kind: b.dataset.mod, id: b.dataset.id, action: b.dataset.act });
     else if (b.dataset.clear) await api('clearShown', { kind: b.dataset.clear });
-    else if (b.dataset.copy) { await navigator.clipboard.writeText(b.dataset.copy); toast('Copié, colle-le dans le chat Twitch'); }
+    else if (b.dataset.copy) { await navigator.clipboard.writeText(b.dataset.copy); toast(b.closest('#sceneList') ? 'Adresse copiée' : 'Copié, colle-le dans le chat Twitch'); }
     else if (b.dataset.demo) await api('demo', { screen: b.dataset.demo });
     else if (b.hasAttribute('data-rm')) { b.closest('tr').remove(); $('accounts').dataset.dirty = '1'; }
     else if (b.id === 'sessionBtn') await api(S?.faceit?.session?.open ? 'sessionClose' : 'sessionOpen');
@@ -250,6 +268,7 @@ document.addEventListener('change', async (e) => {
   try {
     if (el.id === 'account') await api('settings', { activeAccountId: el.value });
     else if (el.dataset.module) await api('settings', { modules: { [el.dataset.module]: el.checked } });
+    else if (el.dataset.sceneText !== undefined) { await api('settings', { scenes: { [el.dataset.sceneText]: el.value } }); clean(el); toast('Texte mis à jour'); }
     else if (el.id === 'liveOp') { await api('settings', { modules: { liveOpacity: Number(el.value) / 100 } }); clean(el); }
     else if (el.dataset.game) await api('settings', { chatGames: { [el.dataset.game]: el.checked } });
     else if (el.id === 'regieOn') await api('regie', { enabled: el.checked });
