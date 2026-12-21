@@ -93,7 +93,8 @@ const actions = {
       }));
       if (!s.accounts.some((a) => a.id === s.activeAccountId)) s.activeAccountId = s.accounts[0]?.id;
     }
-    if (b.modules) for (const k of ['chat', 'cam', 'stats']) if (k in b.modules) s.modules[k] = !!b.modules[k];
+    if (b.modules) for (const k of ['chat', 'cam', 'stats', 'liveFade']) if (k in b.modules) s.modules[k] = !!b.modules[k];
+    if (b.modules && 'liveOpacity' in b.modules) s.modules.liveOpacity = Math.max(0.15, Math.min(1, Number(b.modules.liveOpacity) || 0.5));
     if (b.manual) {
       if ('dpi' in b.manual) s.manual.dpi = Number(b.manual.dpi) > 0 ? Math.round(Number(b.manual.dpi)) : null;
       if ('aspectLabel' in b.manual) s.manual.aspectLabel = String(b.manual.aspectLabel).slice(0, 30);

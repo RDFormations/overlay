@@ -44,6 +44,10 @@ function render(s) {
   const liveRound = g?.roundPhase === 'live';
   const mods = s.modules || { chat: true, cam: true, stats: true };
   document.body.classList.toggle('faceit', faceit);
+  // Transparence pendant que le streamer joue : round live, en vie, pas en spectate
+  const playing = mods.liveFade !== false && screen === 'live' && liveRound && !g?.spectating;
+  document.body.classList.toggle('playing', playing);
+  document.body.style.setProperty('--live-op', String(mods.liveOpacity ?? 0.5));
   document.body.classList.toggle('menu', screen === 'menu');
   // ?bigcam=1 : seulement si la scène menu a sa propre webcam placée à 24,712 en 448×252
   document.body.classList.toggle('bigcam', params.get('bigcam') === '1');
@@ -224,7 +228,7 @@ function renderChat(list, max) {
   const fresh = new Set(ids.filter((id) => !shown.includes(id)));
   box.innerHTML = want.map((m) => {
     const color = m.color && m.role !== 'streamer' ? ` style="color:${esc(m.color)}"` : '';
-    return `<div class="msg cut-r r-${esc(m.role)}${fresh.has(m.id) ? ' new' : ''}" data-id="${esc(m.id)}"><span class="who"${color}>${esc(m.displayName)}</span><span class="txt">${emoteHtml(m)}</span></div>`;
+    return `<div class="msg fade-t cut-r r-${esc(m.role)}${fresh.has(m.id) ? ' new' : ''}" data-id="${esc(m.id)}"><span class="who"${color}>${esc(m.displayName)}</span><span class="txt">${emoteHtml(m)}</span></div>`;
   }).join('');
   if (fresh.size && shown.length) {
     let h = 0;

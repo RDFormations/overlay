@@ -22,7 +22,7 @@ export function defaultSettings() {
       { id: 'smurf', label: 'Smurf', steam64: '', faceitNickname: '' },
     ],
     faceitSession: { open: false, startedAt: null, startElo: null },
-    modules: { chat: true, cam: true, stats: true },
+    modules: { chat: true, cam: true, stats: true, liveFade: true, liveOpacity: 0.5 },
     manual: { dpi: null, aspectLabel: '', monitor: '1920x1080', crosshairShareCode: '' },
     regie: {
       enabled: false,

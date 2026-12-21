@@ -17,7 +17,10 @@ function toast(msg) {
 // Ne pas écraser un champ que le streamer est en train de modifier.
 const busy = (el) => el && (document.activeElement === el || el.dataset.dirty === '1');
 function fill(el, v) { if (!busy(el)) el.value = v ?? ''; }
-document.addEventListener('input', (e) => { if (e.target.matches('input, textarea, select')) e.target.dataset.dirty = '1'; });
+document.addEventListener('input', (e) => {
+  if (e.target.matches('input, textarea, select')) e.target.dataset.dirty = '1';
+  if (e.target.id === 'liveOp') $('liveOpOut').textContent = `${e.target.value} %`;
+});
 const clean = (...els) => els.forEach((e) => delete e.dataset.dirty);
 
 // ---------- État ----------
@@ -54,7 +57,11 @@ function renderState(s) {
     : 'Fermée';
   $('sessionBtn').textContent = se.open ? 'Fermer la session' : 'Ouvrir la session';
 
-  for (const el of document.querySelectorAll('[data-module]')) el.checked = !!s.modules?.[el.dataset.module];
+  for (const el of document.querySelectorAll('[data-module]')) el.checked = s.modules?.[el.dataset.module] !== false;
+  const op = Math.round((s.modules?.liveOpacity ?? 0.5) * 100);
+  fill($('liveOp'), op);
+  $('liveOpOut').textContent = `${$('liveOp').value} %`;
+  $('liveOp').disabled = s.modules?.liveFade === false;
 
   const m = s.manual || {};
   fill($('dpi'), m.dpi);
@@ -220,6 +227,7 @@ document.addEventListener('change', async (e) => {
   try {
     if (el.id === 'account') await api('settings', { activeAccountId: el.value });
     else if (el.dataset.module) await api('settings', { modules: { [el.dataset.module]: el.checked } });
+    else if (el.id === 'liveOp') { await api('settings', { modules: { liveOpacity: Number(el.value) / 100 } }); clean(el); }
     else if (el.dataset.game) await api('settings', { chatGames: { [el.dataset.game]: el.checked } });
     else if (el.id === 'regieOn') await api('regie', { enabled: el.checked });
     else if (el.id === 'primaryOnly') await api('regie', { primaryOnly: el.checked });

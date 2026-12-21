@@ -158,6 +158,10 @@ body.board #dim { opacity: 1; }
 @keyframes fall { to { transform: translateY(1200px) rotate(var(--rot)); } }
 @keyframes rowIn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 
+/* ---------- transparence pendant que le streamer joue ---------- */
+.fade-t { transition: opacity .45s var(--ease); }
+body.playing .fade-t { opacity: var(--live-op, .5); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

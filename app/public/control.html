@@ -44,6 +44,11 @@
       <label class="tog"><input type="checkbox" data-module="stats"> Stats (rail, menu)</label>
       <label class="tog"><input type="checkbox" data-module="cam"> Cadre cam</label>
       <label class="tog"><input type="checkbox" data-module="chat"> Chat</label>
+      <label class="tog"><input type="checkbox" data-module="liveFade"> Transparence pendant que je joue</label>
+      <label class="field">Opacité en plein round : <output id="liveOpOut"></output>
+        <input type="range" id="liveOp" min="15" max="100" step="5">
+      </label>
+      <p class="hint">Rail, chat et cadre cam s'estompent quand un round est en cours et que tu es en vie. Ils reviennent pleins au freezetime, en fin de round, à ta mort, en fin de map et au menu.</p>
     </div>
     <div class="sub">
       <h3>Afficher maintenant</h3>

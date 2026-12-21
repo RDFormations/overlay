@@ -43,6 +43,10 @@ Ouvre http://127.0.0.1:4177/control.html. Le bandeau « Démo » enchaîne les �
 - **Webcam** : place-la sous le trou du cadre, x 24, y 600, 312×186.
 - Pour une cam plus grande au menu, crée une scène menu avec une 2ᵉ source navigateur `overlay.html?bigcam=1` et la webcam en x 24, y 712, 448×252. Sinon, le cadre ne bouge pas.
 
+## Transparence pendant que tu joues
+
+Quand un round est en cours et que tu es en vie, le rail de stats, le chat et le cadre cam passent en semi-transparent pour laisser voir le jeu. Ils redeviennent pleins au freezetime, en fin de round, à ta mort (spectate), en fin de map et au menu. Dans le panneau : case « Transparence pendant que je joue » et curseur d'opacité (15 à 100 %, 50 % par défaut). Le HUD de CS2 n'est jamais touché.
+
 ## Régie (OBS et/ou Streamlabs)
 
 Crée les scènes que tu veux. Par défaut, les noms sont `Jeu`, `Fin de map` (copie de `Jeu` : même capture du jeu), `Bureau` (fenêtre en grand), `Privé` et `BRB`. Tu changes ces noms dans le tableau des règles : une colonne par logiciel, et une case vide veut dire « ne touche pas à ce logiciel ».

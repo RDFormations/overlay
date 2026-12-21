@@ -464,6 +464,10 @@ Points à respecter :
 
 ---
 
+## Transparence en plein round
+
+`modules.liveFade` (défaut `true`) et `modules.liveOpacity` (défaut `0.5`, bornée 0.15–1) dans les réglages et dans `state.json`. L'overlay passe en mode `playing` quand l'écran est « live », que `roundPhase === "live"` et que `spectating` est faux. Le rail, les messages du chat et le cadre cam prennent alors l'opacité réglée, avec un fondu de 450 ms. Dans tous les autres cas, tout reste à 100 %.
+
 ## 7. Impossible avec ces sources
 
 - Rating **HLTV** : aucune source autorisée ne le donne.
