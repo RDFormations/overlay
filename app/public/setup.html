@@ -158,6 +158,47 @@
       <a class="btn" href="https://nightbot.tv/commands/custom" target="_blank" rel="noopener">Ouvrir Nightbot ↗</a>
     </div>
   </section>
+
+  <!-- 7. Système et mises à jour -->
+  <section class="card step" id="systeme" aria-labelledby="h-sys">
+    <h2 id="h-sys"><span class="n">7</span> Système et mises à jour</h2>
+
+    <h3>Windows</h3>
+    <label class="tog"><input type="checkbox" id="autostart"> Lancer l'overlay tout seul au démarrage de Windows</label>
+    <div class="btns"><button type="button" id="desktopLnk">Recréer le raccourci « Overlay CS2 » sur le Bureau</button></div>
+    <p class="out" id="sysOut" role="status"></p>
+
+    <h3>Mises à jour</h3>
+    <div class="ver">
+      <div><span class="hint">Version installée</span><b id="verLocal">…</b></div>
+      <div><span class="hint">Dernière version</span><b id="verRemote">—</b></div>
+    </div>
+    <div class="btns">
+      <button type="button" id="updCheck">Vérifier</button>
+      <button type="button" class="primary" id="updRun">Mettre à jour maintenant</button>
+    </div>
+    <p class="hint"><b>Ta configuration n'est jamais écrasée.</b> La mise à jour ne touche ni à <code>config.json</code> (clés, jetons, tunnel), ni à <code>data\</code> (comptes, régie, jeux du chat, points, sauvegardes de scènes). Elle ne supprime aucun fichier. Elle copie d'abord ta configuration et chaque fichier remplacé dans <code>data\backups\maj-…</code>. Les nouveaux réglages arrivent avec leur valeur par défaut, sans changer les tiens. L'appli redémarre ensuite toute seule.</p>
+    <pre class="out" id="updOut" role="status"></pre>
+
+    <details class="adv">
+      <summary>Réglages avancés</summary>
+      <div class="two">
+        <label class="field">Port de l'overlay et du panneau<input id="port" type="number" min="1024" max="65535"></label>
+        <label class="field">Port du relais Nightbot<input id="publicPort" type="number" min="1024" max="65535"></label>
+      </div>
+      <p class="hint">Si tu changes le port de l'overlay, change aussi l'adresse des sources Navigateur et relance le script des scènes. Le fichier GSI de CS2 est réécrit tout seul.</p>
+      <label class="field">Adresse Remote Control de Streamlabs<input id="slUrl" autocomplete="off"></label>
+      <div class="two">
+        <label class="field">Dépôt GitHub des mises à jour<input id="updRepo" autocomplete="off"></label>
+        <label class="field">Branche<input id="updBranch" autocomplete="off"></label>
+      </div>
+      <label class="field">Jeton GitHub, seulement si le dépôt est privé <span class="set" data-set="update.token"></span><input id="updToken" type="password" autocomplete="off" placeholder="jeton en lecture seule (Contents: Read)"></label>
+      <div class="btns">
+        <a class="btn" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Créer un jeton GitHub ↗</a>
+        <button type="button" class="clear" data-clear="update.token">Effacer le jeton</button>
+      </div>
+    </details>
+  </section>
 </main>
 
 <div class="savebar">

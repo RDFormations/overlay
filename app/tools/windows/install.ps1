@@ -112,7 +112,7 @@ if ($cfgDir -and (-not $cfg.cs2CfgDir -or $cfg.cs2CfgDir -like '*XXXXXXXX*')) { 
 
 # Dossier cfg du jeu : la page Configuration s'en sert pour réécrire le fichier GSI
 if (-not ($cfg.PSObject.Properties.Name -contains 'cs2GsiDir')) { $cfg | Add-Member -NotePropertyName cs2GsiDir -NotePropertyValue '' }
-if ($gsiDir) { $cfg.cs2GsiDir = $gsiDir }
+if ($gsiDir -and (-not $cfg.cs2GsiDir -or -not (Test-Path $cfg.cs2GsiDir))) { $cfg.cs2GsiDir = $gsiDir }  # un dossier déjà choisi est gardé
 
 Ecrire $cfgFile ($cfg | ConvertTo-Json -Depth 5)
 Ok 'config.json enregistré (il reste sur ton PC, jamais envoyé ailleurs)'
@@ -141,20 +141,7 @@ $lnk.IconLocation = "$env:SystemRoot\System32\shell32.dll,137"
 $lnk.Save()
 Ok 'Raccourci « Overlay CS2 » sur le Bureau'
 
-$startup = Join-Path ([Environment]::GetFolderPath('Startup')) 'Overlay CS2.lnk'
-$auto = Read-Host '  Lancer l overlay tout seul au démarrage de Windows ? (o/N)'
-if ($auto -match '^[oOyY]') {
-  $s = $sh.CreateShortcut($startup)
-  $s.TargetPath = $lancer
-  $s.Arguments = '--silencieux'
-  $s.WorkingDirectory = $Root
-  $s.WindowStyle = 7  # réduit
-  $s.Save()
-  Ok 'Démarrage automatique activé'
-} elseif (Test-Path $startup) {
-  Remove-Item $startup
-  Ok 'Démarrage automatique retiré'
-}
+Info 'Démarrage automatique avec Windows : page Configuration, étape 7.'
 
 Write-Host ''
 Write-Host '  C EST INSTALLÉ.' -ForegroundColor Green

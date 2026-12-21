@@ -37,6 +37,9 @@ export async function publicConfig() {
     obs: { url: c.obs?.url || 'ws://127.0.0.1:4455', password: isSet(c.obs?.password) },
     streamlabs: { url: c.streamlabs?.url || 'ws://127.0.0.1:59650/api/websocket', token: isSet(c.streamlabs?.token) },
     tunnel: { mode: c.tunnel?.mode || 'aucun', url: c.tunnel?.url || '', token: isSet(c.tunnel?.token), exe: c.tunnel?.exe || '' },
+    port: c.port || 4177,
+    publicPort: c.publicPort || 4178,
+    update: { repo: c.update?.repo || 'RDFormations/overlay', branch: c.update?.branch || 'main', token: isSet(c.update?.token) },
     platform: process.platform,
     configExists: existsSync(CONFIG_FILE()),
   };
@@ -55,6 +58,11 @@ export async function saveConfig(patch = {}) {
   c.obs = { ...(c.obs || {}) };
   c.streamlabs = { ...(c.streamlabs || {}) };
   c.tunnel = { mode: 'aucun', token: '', url: '', exe: '', ...(c.tunnel || {}) };
+  c.update = { repo: 'RDFormations/overlay', branch: 'main', token: '', ...(c.update || {}) };
+  const port = (v, def) => { const n = Number(v); return Number.isInteger(n) && n >= 1024 && n <= 65535 ? n : def; };
+  if ('port' in patch) c.port = port(patch.port, c.port || 4177);
+  if ('publicPort' in patch) c.publicPort = port(patch.publicPort, c.publicPort || 4178);
+  if (c.port === c.publicPort) throw new Error('Les deux ports doivent être différents.');
   const plain = { twitchChannel: (v) => str(v, 40).toLowerCase().replace(/^#/, ''), streamerName: (v) => str(v, 40), cs2CfgDir: str, cs2GsiDir: str };
   for (const [k, f] of Object.entries(plain)) if (k in patch) c[k] = f(patch[k]);
   // Secrets : seulement si une nouvelle valeur est tapée
@@ -65,7 +73,10 @@ export async function saveConfig(patch = {}) {
     if ('url' in patch.obs) c.obs.url = str(patch.obs.url) || 'ws://127.0.0.1:4455';
     secret(c.obs, 'password', patch.obs.password);
   }
-  if (patch.streamlabs) secret(c.streamlabs, 'token', patch.streamlabs.token);
+  if (patch.streamlabs) {
+    if ('url' in patch.streamlabs) c.streamlabs.url = str(patch.streamlabs.url) || 'ws://127.0.0.1:59650/api/websocket';
+    secret(c.streamlabs, 'token', patch.streamlabs.token);
+  }
   if (patch.tunnel) {
     if (['aucun', 'rapide', 'fixe'].includes(patch.tunnel.mode)) c.tunnel.mode = patch.tunnel.mode;
     if ('url' in patch.tunnel) c.tunnel.url = cleanUrl(patch.tunnel.url);
@@ -73,9 +84,14 @@ export async function saveConfig(patch = {}) {
     // On accepte toute la commande copiée depuis Cloudflare : on n'en garde que le token (eyJ…)
     secret(c.tunnel, 'token', patch.tunnel.token, (v) => (String(v).match(/eyJ[A-Za-z0-9+/=_-]{20,}/) || [str(v, 4000)])[0]);
   }
+  if (patch.update) {
+    if ('repo' in patch.update && /^[\w.-]+\/[\w.-]+$/.test(str(patch.update.repo))) c.update.repo = str(patch.update.repo);
+    if ('branch' in patch.update && /^[\w./-]+$/.test(str(patch.update.branch))) c.update.branch = str(patch.update.branch);
+    secret(c.update, 'token', patch.update.token);
+  }
   for (const path of Array.isArray(patch.clear) ? patch.clear : []) {
     const [a, b] = String(path).split('.');
-    if (b && c[a] && ['obs', 'streamlabs', 'tunnel'].includes(a) && ['password', 'token'].includes(b)) c[a][b] = '';
+    if (b && c[a] && ['obs', 'streamlabs', 'tunnel', 'update'].includes(a) && ['password', 'token'].includes(b)) c[a][b] = '';
     else if (['faceitApiKey', 'leetifyApiKey'].includes(a)) c[a] = '';
   }
   if (!isSet(c.gsiToken)) c.gsiToken = randomBytes(16).toString('hex');

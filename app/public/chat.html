@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat en direct · Overlay CS2</title>
+<link rel="stylesheet" href="control.css">
+<link rel="stylesheet" href="chatpanel.css">
+<style>html, body { height: 100%; } body { display: flex; } #chat { flex: 1; }</style>
+</head>
+<body>
+<!-- Page seule : deuxième écran, ou dock navigateur personnalisé dans OBS (Docks → Docks de navigateur personnalisés) -->
+<main id="chat" aria-label="Chat en direct"></main>
+<script type="module">
+  import { mountChat } from './chatpanel.js';
+  mountChat(document.getElementById('chat'));
+</script>
+</body>
+</html>

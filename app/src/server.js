@@ -12,6 +12,8 @@ import { Tunnel } from './tunnel.js';
 import { runStreamlabsSetup, withStreamlabs, MODES } from './regie/streamlabs-setup.js';
 import { backupStreamlabs, listBackups, restoreStreamlabs } from './regie/streamlabs-backup.js';
 import { publicConfig, saveConfig, detectCs2, writeGsi, installCloudflared } from './setup.js';
+import { checkUpdate, runUpdate, installedVersion } from './update.js';
+import { systemStatus, setAutostart, desktopShortcut } from './system.js';
 
 const supervised = process.env.OVERLAY_SUPERVISED === '1';
 // Redémarre le serveur (main.js le relance) une fois la réponse envoyée
@@ -86,6 +88,11 @@ const clients = new Set();
 hub.on('change', () => broadcast('state', hub.state()));
 hub.on('regie', () => broadcast('regie', hub.regie.status()));
 tunnel.on('change', (t) => broadcast('tunnel', t));
+// Onglet chat : seulement vers les pages qui le demandent (?chat=1), pas vers l'overlay
+hub.on('chatlog', (ev) => {
+  const msg = `event: chat\ndata: ${JSON.stringify(ev)}\n\n`;
+  for (const c of clients) if (c.wantsChat) c.write(msg);
+});
 function broadcast(event, data) {
   const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const c of clients) c.write(msg);
@@ -98,10 +105,23 @@ const actions = {
   async configGet() { return { config: await publicConfig(), demo, supervised, tunnel: tunnel.status() }; },
   async configSave(b) {
     if (demo) throw new Error('Mode démo : la configuration ne s’enregistre pas. Lance « Overlay CS2 » (pas Demo.bat).');
-    await saveConfig(b);
+    const c = await saveConfig(b);
+    // Port changé : le fichier GSI de CS2 doit viser le nouveau port
+    if (c.port !== config.port && c.cs2GsiDir) await writeGsi().catch(() => {});
     return { saved: true, restarting: restartSoon() };
   },
   async restart() { return { restarting: restartSoon() }; },
+  // ----- système et mises à jour
+  async systemGet() { return { system: systemStatus(), version: await installedVersion() }; },
+  async autostart(b) { return { system: await setAutostart(!!b.on) }; },
+  async desktopShortcut() { return desktopShortcut(); },
+  async updateCheck() { return checkUpdate(config.update); },
+  async updateRun() {
+    if (demo) throw new Error('Pas de mise à jour en mode démo.');
+    const out = await runUpdate(config.update);
+    console.log(`[maj] ${out.written.length} fichier(s) mis à jour, ${out.same} identique(s). Copie de sécurité : ${out.backup}`);
+    return { written: out.written.length, same: out.same, backup: out.backup, latest: out.latest, restarting: restartSoon() };
+  },
   async detectCs2() { return detectCs2(); },
   async writeGsi() { return writeGsi(); },
   async installCloudflared() { return installCloudflared(); },
@@ -216,6 +236,10 @@ const main = createServer(async (req, res) => {
       if (url.searchParams.get('regie')) {
         res.write(`event: regie\ndata: ${JSON.stringify(hub.regie.status())}\n\n`);
         res.write(`event: tunnel\ndata: ${JSON.stringify(tunnel.status())}\n\n`);
+      }
+      if (url.searchParams.get('chat')) {
+        res.wantsChat = true;
+        res.write(`event: chat\ndata: ${JSON.stringify({ type: 'history', list: hub.chatLog })}\n\n`);
       }
       clients.add(res);
       req.on('close', () => clients.delete(res));

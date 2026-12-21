@@ -27,6 +27,7 @@ export class Hub extends EventEmitter {
     this.fg = new Foreground();
     this.regie = new Regie({ settings, foreground: this.fg, gsi: this.gsi, obs: new Obs(config.obs), streamlabs: new Streamlabs(config.streamlabs) });
     this.chat = [];
+    this.chatLog = []; // historique plus long pour l'onglet chat du panneau (pas envoyé à l'overlay)
     this.premierByAccount = {};
     this.faceit = null;
     this.lastScoreboard = null;
@@ -70,15 +71,24 @@ export class Hub extends EventEmitter {
   onChat(m) {
     this.chat.push(m);
     if (this.chat.length > 30) this.chat.splice(0, this.chat.length - 30);
+    const entry = { ...m, ts: Date.now() };
+    this.chatLog.push(entry);
+    if (this.chatLog.length > 200) this.chatLog.splice(0, this.chatLog.length - 200);
+    this.emit('chatlog', { type: 'msg', m: entry });
     this.games.onMessage(m);
     this.changed();
   }
   onClear(line) {
     const id = /target-msg-id=([^; ]+)/.exec(line)?.[1];
-    if (id) this.chat = this.chat.filter((m) => m.id !== id);
-    else {
+    if (id) {
+      this.chat = this.chat.filter((m) => m.id !== id);
+      for (const m of this.chatLog) if (m.id === id) m.deleted = true;
+      this.emit('chatlog', { type: 'delete', id });
+    } else {
       const user = / CLEARCHAT #\S+ :(\S+)/.exec(line)?.[1];
       this.chat = user ? this.chat.filter((m) => m.user.toLowerCase() !== user.toLowerCase()) : [];
+      for (const m of this.chatLog) if (!user || m.user.toLowerCase() === user.toLowerCase()) m.deleted = true;
+      this.emit('chatlog', { type: 'clear', user: user || null });
     }
     this.changed();
   }
@@ -266,6 +276,7 @@ export class Hub extends EventEmitter {
       games: this.games.snapshot(),
       modules: s.modules,
       scenes: s.scenes,
+      twitchChannel: this.config.twitchChannel || '',
       chatGamesConfig: { mapProno: s.chatGames.mapProno, roundProno: s.chatGames.roundProno, emoteRain: s.chatGames.emoteRain, mixedModules: s.chatGames.mixedModules, mapPool: s.chatGames.mapPool },
       sources: {
         gsi: !!g,

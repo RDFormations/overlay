@@ -25,7 +25,7 @@ Sur cette page GitHub : bouton vert **Code** → **Download ZIP**. Fais un clic 
 
 **2. Installer**
 Double-clique **`Installer.bat`**. Si Windows affiche « Windows a protégé votre ordinateur », clique **Informations complémentaires** → **Exécuter quand même**.
-L'installateur ne pose qu'une question, le lancement au démarrage de Windows. Il fait tout seul :
+L'installateur ne pose aucune question. Il fait tout seul :
 - il installe Node.js s'il manque (Windows peut demander une autorisation : accepte) ;
 - il trouve Steam, CS2 et tes réglages CS2, puis pose le fichier de liaison GSI dans CS2 ;
 - il crée le raccourci **Overlay CS2** sur le Bureau ;
@@ -42,13 +42,21 @@ Remplis de haut en bas, puis clique **Enregistrer** : l'appli redémarre toute s
 | 4. Streamlabs | colle le jeton, puis crée les scènes (voir plus bas) | **Sauvegarder puis créer les scènes**, **Restaurer** |
 | 5. OBS | seulement si tu utilises OBS | — |
 | 6. Nightbot | adresse fixe ou temporaire (voir plus bas) | **Ouvrir Cloudflare**, **Installer cloudflared**, **Ouvrir Nightbot** |
+| 7. Système | démarrage avec Windows, mises à jour, ports | **Mettre à jour maintenant**, **Recréer le raccourci** |
 
-Les clés et mots de passe restent dans `app\config.json`, sur ton PC. La page ne les réaffiche jamais : elle indique seulement « rempli » ou « vide ».
+Tout se règle depuis cette page : tu n'as jamais besoin d'ouvrir un fichier. Les clés et mots de passe restent dans `app\config.json`, sur ton PC. La page ne les réaffiche jamais : elle indique seulement « rempli » ou « vide ».
 
 **4. Dans le panneau** (`http://127.0.0.1:4177/control.html`)
 - **Comptes** : pour chaque compte, le Steam64 (l'installateur affiche le tien) et le pseudo Faceit.
 - **Saisies manuelles** : DPI et format d'écran.
 - Dans CS2, tape une fois `host_writeconfig` dans la console : `!crosshair`, `!sens` et `!res` pourront lire tes réglages.
+
+**Chat en direct** : le panneau a un onglet **CHAT** sur le côté droit. On y voit :
+- l'heure, le rôle (modo, VIP, sub) et les emotes de chaque message, et « 1er message » pour un nouveau viewer ;
+- les questions et défis, et les messages qui te mentionnent, mis en évidence ;
+- les messages supprimés par un modo, barrés.
+
+Tu peux filtrer les messages et envoyer un message test. Le bouton **Répondre** ouvre le chat Twitch, car l'appli le lit sans se connecter à ton compte. La même vue existe en page seule, `http://127.0.0.1:4177/chat.html` : pour un deuxième écran, ou comme dock dans OBS (Docks → Docks de navigateur personnalisés).
 
 Ensuite, lance simplement **Overlay CS2** depuis le Bureau. Une fenêtre noire s'ouvre : laisse-la ouverte, tu peux la réduire. La fermer arrête l'overlay.
 Pour voir l'overlay sans jouer, double-clique **`Demo.bat`**. Toutes les valeurs sont alors fictives (exemple).
@@ -112,9 +120,16 @@ Ensuite, dans le panneau, section **Commandes Nightbot** : l'état du tunnel s'a
 
 ### Mettre à jour
 
-1. Ferme la fenêtre de l'overlay.
-2. Télécharge le nouveau ZIP et copie son contenu **par-dessus** l'ancien dossier, en choisissant « Remplacer ». Tes réglages et tes sauvegardes (`app\config.json`, `app\data\`) ne sont pas dans le ZIP : ils sont conservés.
-3. Relance **Overlay CS2**.
+Dans la page Configuration, étape 7 : **Vérifier**, puis **Mettre à jour maintenant**. L'appli télécharge la nouvelle version depuis GitHub, l'installe et redémarre toute seule.
+
+**Ta configuration n'est jamais écrasée.**
+- **Fichiers protégés** : la mise à jour ne touche ni à `app\config.json` (clés, jetons, tunnel), ni à `app\data\` (comptes, règles de la régie, jeux du chat, points, sauvegardes de scènes).
+- **Rien n'est supprimé** : un fichier que tu as ajouté reste en place.
+- **Copie avant** : ta configuration et chaque fichier remplacé sont copiés d'abord dans `app\data\backups\maj-…`.
+- **Nouveaux réglages** : ils arrivent avec leur valeur par défaut, sans changer les tiens.
+- **Installer.bat** : le relancer ne remplace rien non plus. Il complète `config.json` et garde le mot de passe GSI et les dossiers déjà choisis.
+
+À la main, ça marche aussi. Télécharge le ZIP et copie son contenu par-dessus le dossier, en choisissant « Remplacer ». `config.json` et `data\` ne sont pas dans le ZIP, ils sont donc conservés.
 
 ### Désinstaller
 

@@ -111,6 +111,9 @@ src/setup.js         page Configuration : config.json sans renvoyer les secrets,
 src/regie/streamlabs-setup.js   crée les scènes Streamlabs (nouvelle / compléter / écraser)
 src/regie/streamlabs-backup.js  sauvegarde et restauration des scènes Streamlabs
 public/setup.*       page Configuration
+public/chatpanel.*   chat en direct (onglet du panneau, chat.html)
+src/update.js        mise à jour depuis GitHub sans toucher config.json ni data/
+src/system.js        démarrage avec Windows, raccourci Bureau
 tools/windows/       script d'installation Windows (lancé par Installer.bat)
 shared/nightbot.js   réponses Nightbot (< 400 caractères)
 public/*             overlay.html, control.html, preview.html, polices Barlow (OFL)

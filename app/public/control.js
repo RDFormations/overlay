@@ -1,3 +1,4 @@
+import { mountChat } from './chatpanel.js';
 // Panneau streamer : lit /events?regie=1, envoie les actions en POST /api/*.
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -329,3 +330,20 @@ function connect() {
 connect();
 renderNightbot();
 setInterval(renderNightbot, 60_000);
+
+// ---------- Onglet chat en direct (à droite) ----------
+const chatUi = mountChat($('chatSide'), { onClose: () => setChat(false) });
+function setChat(open) {
+  document.body.classList.toggle('chat-open', open);
+  $('chatTab').setAttribute('aria-expanded', String(open));
+  localStorage.setItem('chatOpen', open ? '1' : '0');
+  if (open) { chatUnseen = 0; $('chatTabN').textContent = ''; chatUi.scrollToBottom(); }
+}
+let chatUnseen = 0;
+$('chatTab').addEventListener('click', () => setChat(true));
+setChat(localStorage.getItem('chatOpen') !== '0');
+// Compteur sur l'onglet fermé
+new EventSource('/events?chat=1').addEventListener('chat', (ev) => {
+  const d = JSON.parse(ev.data);
+  if (d.type === 'msg' && !document.body.classList.contains('chat-open')) { chatUnseen++; $('chatTabN').textContent = chatUnseen > 99 ? '99+' : String(chatUnseen); }
+});

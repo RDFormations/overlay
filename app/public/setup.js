@@ -40,9 +40,14 @@ async function load() {
   $('obsUrl').value = C.obs.url;
   $('tUrl').value = C.tunnel.url;
   $('tExe').value = C.tunnel.exe;
+  $('port').value = C.port;
+  $('publicPort').value = C.publicPort;
+  $('slUrl').value = C.streamlabs.url;
+  $('updRepo').value = C.update.repo;
+  $('updBranch').value = C.update.branch;
   for (const el of document.querySelectorAll('input[type=password]')) el.value = '';
   toClear.clear();
-  const sets = { faceitApiKey: C.faceitApiKey, leetifyApiKey: C.leetifyApiKey, 'streamlabs.token': C.streamlabs.token, 'obs.password': C.obs.password, 'tunnel.token': C.tunnel.token };
+  const sets = { faceitApiKey: C.faceitApiKey, leetifyApiKey: C.leetifyApiKey, 'streamlabs.token': C.streamlabs.token, 'obs.password': C.obs.password, 'tunnel.token': C.tunnel.token, 'update.token': C.update.token };
   for (const el of document.querySelectorAll('[data-set]')) {
     const on = sets[el.dataset.set];
     el.textContent = on ? 'rempli' : 'vide';
@@ -81,20 +86,23 @@ function collect() {
     faceitApiKey: v('faceitApiKey'),
     leetifyApiKey: v('leetifyApiKey'),
     obs: { url: v('obsUrl'), password: v('obsPassword') },
-    streamlabs: { token: v('slToken') },
+    streamlabs: { token: v('slToken'), url: v('slUrl') },
+    port: v('port'),
+    publicPort: v('publicPort'),
+    update: { repo: v('updRepo'), branch: v('updBranch'), token: v('updToken') },
     tunnel: { mode: document.querySelector('input[name=tMode]:checked')?.value || 'aucun', url: v('tUrl'), token: v('tToken'), exe: v('tExe') },
     clear: [...toClear],
   };
   return patch;
 }
 
-async function waitForRestart() {
+async function waitForRestart(origin = location.origin) {
   $('saveMsg').textContent = 'Redémarrage de l’appli…';
   await new Promise((r) => setTimeout(r, 1500));
   for (let i = 0; i < 40; i++) {
     try {
-      const r = await fetch('/state.json', { cache: 'no-store' });
-      if (r.ok) { location.reload(); return; }
+      const r = await fetch(`${origin}/state.json`, { cache: 'no-store' });
+      if (r.ok) { location.href = `${origin}/setup.html`; return; }
     } catch {}
     await new Promise((r) => setTimeout(r, 500));
   }
@@ -103,9 +111,11 @@ async function waitForRestart() {
 
 $('save').addEventListener('click', () => busy($('save'), async () => {
   try {
-    const r = await api('configSave', collect());
+    const patch = collect();
+    const r = await api('configSave', patch);
     toast('Enregistré');
-    if (r.restarting) await waitForRestart();
+    const newPort = Number(patch.port) || C.port;
+    if (r.restarting) await waitForRestart(newPort !== C.port ? `http://127.0.0.1:${newPort}` : location.origin);
     else { $('saveMsg').textContent = 'Enregistré. Ferme la fenêtre de l’overlay et relance-la pour appliquer.'; await load(); }
   } catch (e) {
     $('saveMsg').textContent = `Échec : ${e.message}`;
@@ -231,5 +241,43 @@ function connect() {
   es.onerror = () => { es.close(); setTimeout(connect, 2000); };
 }
 
+// ---------- système et mises à jour ----------
+const short = (v) => (v?.sha ? `${v.sha.slice(0, 7)}${v.date ? ' · ' + new Date(v.date).toLocaleDateString('fr-FR') : ''}` : 'inconnue');
+async function loadSystem() {
+  try {
+    const r = await api('systemGet');
+    $('autostart').checked = r.system.autostart;
+    $('autostart').disabled = !r.system.windows;
+    $('desktopLnk').hidden = !r.system.windows;
+    $('verLocal').textContent = short(r.version);
+  } catch {}
+}
+$('autostart').addEventListener('change', async (e) => {
+  try { await api('autostart', { on: e.target.checked }); out('sysOut', e.target.checked ? 'Démarrage automatique activé.' : 'Démarrage automatique retiré.'); }
+  catch (err) { e.target.checked = !e.target.checked; out('sysOut', err.message, true); }
+});
+$('desktopLnk').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+  try { await api('desktopShortcut'); out('sysOut', 'Raccourci « Overlay CS2 » créé sur le Bureau.'); } catch (err) { out('sysOut', err.message, true); }
+}));
+$('updCheck').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+  try {
+    const r = await api('updateCheck');
+    $('verRemote').textContent = short(r.latest);
+    out('updOut', r.upToDate ? 'Tu as la dernière version.' : `Nouvelle version disponible : ${r.latest.message || r.latest.sha.slice(0, 7)}`);
+  } catch (err) { out('updOut', err.message, true); }
+}));
+$('updRun').addEventListener('click', (e) => {
+  if (!confirm('Mettre à jour maintenant ?\n\nTa configuration et tes réglages ne sont pas touchés, une copie est faite avant. L’appli redémarre ensuite (quelques secondes).')) return;
+  return busy(e.currentTarget, async () => {
+    out('updOut', 'Téléchargement et installation…');
+    try {
+      const r = await api('updateRun');
+      out('updOut', `Mise à jour faite : ${r.written} fichier(s) remplacé(s), ${r.same} déjà à jour.\nCopie de sécurité : ${r.backup}`);
+      if (r.restarting) await waitForRestart();
+    } catch (err) { out('updOut', `Rien n’a été modifié : ${err.message}`, true); }
+  });
+});
+
+loadSystem();
 load().catch((e) => { $('notice').hidden = false; $('notice').textContent = `Impossible de lire la configuration : ${e.message}`; });
 connect();

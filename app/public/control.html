@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Régie · panneau streamer</title>
 <link rel="stylesheet" href="control.css">
+<link rel="stylesheet" href="chatpanel.css">
 </head>
 <body>
 <header class="top">
@@ -12,6 +13,7 @@
   <div id="sources" class="chips" aria-label="État des sources"></div>
   <nav class="links">
     <a href="/setup.html">Configuration</a>
+    <a href="/chat.html" target="_blank" rel="noopener">Chat seul</a>
     <a href="/overlay.html" target="_blank" rel="noopener">Overlay</a>
     <a href="/preview.html" target="_blank" rel="noopener">Aperçu sur CS2</a>
     <a href="/state.json" target="_blank" rel="noopener">state.json</a>
@@ -195,6 +197,8 @@
     <div id="nbList" class="nb"></div>
   </section>
 </main>
+<button type="button" class="chat-tab" id="chatTab" aria-controls="chatSide" aria-expanded="false">CHAT <span class="n" id="chatTabN"></span></button>
+<aside class="chat-side" id="chatSide" aria-label="Chat en direct"></aside>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="control.js" type="module"></script>
 </body>
