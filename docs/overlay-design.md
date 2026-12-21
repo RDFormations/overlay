@@ -10,72 +10,84 @@ Le rating HLTV de l'ancienne maquette a été **retiré** : aucune source autori
 ### Règle de base : le HUD du vrai jeu reste à l'écran
 
 L'overlay **ne remplace pas** le HUD CS2 et ne le recopie pas, même là où GSI donnerait de quoi le refaire (vie, armure, argent, munitions, score, timer, bombe). Le stream montre le jeu capturé tel quel. L'overlay ajoute seulement ce que le jeu n'affiche pas : CS rating, ELO, session, forme, Leetify, config, chat, cam.
-- Dans les maquettes, le radar, le score, le killfeed, la vie et les munitions en gris sont **le vrai jeu**, dessiné en simplifié pour l'aperçu. Ce ne sont pas des modules de l'overlay.
+- Dans les maquettes, le fond est la capture CS2 du streamer : tout ce qui est dessus (radar, équipes, score, vie, munitions…) est le vrai jeu, pas l'overlay.
 - Aucun module ne s'affiche par-dessus ces zones (cadres rouges pointillés sur le canvas).
-- Les seules données GSI affichées sont celles que le HUD ne montre pas en permanence : K/D/A du streamer (visible seulement avec Tab en jeu), multi-kill de fin de round, et le compte détecté.
+- Les maquettes ont maintenant pour fond **la capture réelle du streamer**. Les seules données GSI affichées sont celles que le HUD ne montre pas en permanence : K/D/A du streamer (visible seulement avec Tab en jeu), multi-kill de fin de round, et le compte détecté.
 - GSI sert surtout à **décider quand** l'overlay change d'état (live, menu, fin de map, spectate), pas à afficher des infos du jeu en double.
 
 ---
 
-## 1. Direction recommandée — A « Ligne basse »
+## 1. Direction recommandée — A « Les côtés »
 
-1. Une seule ligne en verre (38 px de haut), centrée en bas, entre vie/armure et argent/munitions. C'est la seule bande de l'écran que CS2 laisse vide pendant un round.
-2. Cam 312×186 en bas à gauche (y 782), nom + compte au-dessus du cadre, jamais sur le visage.
-3. Chat en bas à droite, 5 messages en bulles, au-dessus des munitions et sous le killfeed.
-4. Haut de l'écran : rien. Radar, score et killfeed restent entièrement libres.
-5. Premier = accent bleu glacier `#9CC8FF`, Faceit = orange `#FF8A3D`. Seuls le libellé, les points et les coins de la cam changent de couleur.
-6. Pendant un round : la ligne ne bouge pas, rien ne s'anime. Les changements attendent `round.phase = over` ou `freezetime`.
-7. Joueur mort (spectate) : la ligne passe à 45 % d'opacité, parce que CS2 met son panneau spectate en bas au centre.
-8. Menu : la ligne devient une carte de pause (960 px, y 690), avec la cam plus grande (416×248).
-9. Fin de map : scoreboard 12 s au centre bas, depuis Faceit ou Leetify. Seulement quand l'API a renvoyé le match.
-10. Pourquoi A plutôt que B : B (proche de la maquette actuelle) reste sur un mur clair à droite, il lui faut un fond plus opaque. A est sur le sol, plus sombre, et cache moins.
+Calée sur la capture du HUD réel du streamer (Dust2, HUD CS2 actuel : argent, vie, emblème et munitions sur une seule barre en bas).
+
+1. La barre du bas (y ≥ 992, toute la largeur) appartient au jeu. L'overlay n'y pose rien.
+2. Cam 312×186 à gauche à mi-hauteur (x 24, y 600), sous le nom du lieu et au-dessus du chat radio CS2.
+3. Stats en rail vitré de 248 px à droite (y 300), juste sous le FPS et le killfeed.
+4. Chat Twitch à droite, 5 messages en bulles, arrêté à y 818, au-dessus de la liste d'armes.
+5. Haut de l'écran libre : radar, bandeau des équipes, score, timer, killfeed.
+6. Premier = accent bleu glacier `#9CC8FF`, Faceit = orange `#FF8A3D`. Seuls le libellé, les points et les coins de la cam changent.
+7. Pendant un round, rien ne s'anime. Les changements attendent `round.phase = over` ou `freezetime`.
+8. Menu : carte de pause en bas au centre (pas de HUD en menu), cam 416×248.
+9. Fin de map : scoreboard 12 s au centre (x 560, y 300), quand l'API a renvoyé le match.
+10. L'ancienne « Ligne basse » est abandonnée : sur le vrai HUD, elle tombait pile sur la vie et les munitions.
 
 ---
 
 ## 2. Les 3 directions — 5 états chacune
 
-Repères HUD CS2 (1920×1080) gardés libres dans les trois directions : radar 10–322 × 10–322, score 760–1160 × 4–80, killfeed x ≥ 1490 / y 66–276, vie x ≤ 430 / y ≥ 1000, argent+munitions x ≥ 1530 / y ≥ 952, viseur cercle de 160 px au centre.
+Zones du HUD réel (capture du streamer, 1920×1080), à laisser libres dans les trois directions :
 
-Style commun : Geist (texte) et Geist Mono (chiffres, tabulaires), texte blanc, ombre `0 1px 2px rgba(0,0,0,.85), 0 0 12px rgba(0,0,0,.35)`, verre `rgba(14,16,20,.32)` + flou 14 px + liseré `rgba(255,255,255,.09)`. Entrée : 320 ms, montée de 10 px + fondu. Sortie : 200 ms, fondu. Désactivé avec `prefers-reduced-motion`.
+| Zone | Rectangle approx. |
+|---|---|
+| Radar + nom du lieu | x 14–304, y 14–330 |
+| Équipes (avatars), score, timer, joueurs vivants | x 624–1296, y 0–98 |
+| FPS + killfeed | x 1444–1916, y 0–270 |
+| Chat / radio CS2 (grandit vers le haut) | x 0–564, y 830–990 |
+| Liste des armes | x 1776–1916, y 836–986 |
+| Barre du bas : argent, vie, emblème, munitions, grenades | toute la largeur, y 992–1076 |
+| Viseur | cercle de 160 px au centre |
 
-### Direction A — Ligne basse (recommandée)
+Style commun : Geist (texte) et Geist Mono (chiffres, tabulaires), texte blanc, ombre `0 1px 2px rgba(0,0,0,.85), 0 0 12px rgba(0,0,0,.35)`, verre `rgba(14,16,20,.42)` + flou 14 px + liseré `rgba(255,255,255,.09)`, bulles de chat `rgba(10,12,16,.55)`. Entrée : 320 ms, montée de 10 px + fondu. Sortie : 200 ms, fondu. Désactivé avec `prefers-reduced-motion`.
+
+### Direction A — Les côtés (recommandée)
 
 | État | Ce qui est à l'écran |
 |---|---|
-| **Premier en live** | Ligne centrée, bas 20 px, ~750×38 : `PREMIER · MAIN` (11 px, bleu) · `18 420 CS` (19 px mono) · 10 points de forme (7 px, W plein / L creux) · `10 dern. 7-3` · `Leetify +4.6` · séparateur · `K/D/A 14 / 9 / 3` (GSI). Cam 312×186 à x 24 y 782, nom au-dessus. Chat x 1500, w 396, bas à y 930. |
-| **Faceit, session ouverte** | Même ligne : `FACEIT · LVL 8` (orange) · `1 842 ELO` · `Session 4-2` · `Depuis ouverture +52 ELO` · `K/D/A`. Coins de la cam en orange. |
-| **Faceit, session fermée** | `FACEIT · LVL 8` · `1 842 ELO` · `Session fermée` à 55 % d'opacité · `K/D/A`. Pas de W-L affiché. |
-| **Menu / entre deux games** | Pas de HUD. Cam 416×248 à x 24 y 744. Carte 960 px à x 480 y 690 : à gauche `PREMIER` + onglets `Main` / `Smurf`, `18 420` en 58 px, 10 pastilles W/L avec la lettre dedans, `10 dern. 7-3 · Leetify moy. +4.6`, pastille ambre « GSI voit le compte Smurf · overlay sur Main » si le compte ne correspond pas. À droite : 5 dernières Premier (résultat, map, score, Leetify). Chat en 17 px. |
-| **Fin de map** | Ligne masquée. Scoreboard 900 px à x 510 y 540 : `PREMIER · FIN DE MAP` · `Mirage 13 – 9` · `Victoire`, source à droite (« Leetify · match traité »). 2 tableaux de 5 lignes : K, D, A, ADR, Leetify. Ligne du streamer en bleu. Barre de progression 2 px pour les 12 s. |
+| **Premier en live** | Cam 312×186 à x 24 y 600, `RAYAN · Main` au-dessus. Rail à droite (x 1648, y 300, 248 px) : `PREMIER · MAIN`, `18 420 CS` (32 px), 10 points (W plein / L creux), `10 dern. 7-3`, `Leetify +4.6`, `Dernière Mirage 13-9`, `K/D/A live 14 / 9 / 3`. Chat w 396, bas à y 818. |
+| **Faceit, session ouverte** | Rail : `FACEIT · LVL 8`, `1 842 ELO`, `Session 4-2`, `Depuis ouverture +52 ELO`, `K/D/A live`. Coins de la cam en orange. |
+| **Faceit, session fermée** | Rail court : `1 842 ELO`, `Session fermée` à 55 %, `K/D/A live`. |
+| **Menu** | Cam 416×248 en bas à gauche. Carte 960 px en bas au centre : rating 58 px, onglets Main / Smurf, 10 pastilles W/L, 5 dernières Premier, alerte de compte si besoin. Chat 460 px en bas à droite. |
+| **Fin de map** | Rail masqué. Scoreboard 800 px à x 560 y 300 : `Mirage 13 – 9 · Victoire`, source, K/D/A/ADR/Leetify. Cam et chat restent. |
 
-Ce qu'elle cache : une bande de 38 px en bas au centre (le panneau spectate de CS2 quand on est mort, d'où l'atténuation), la zone bas-gauche au-dessus de la vie (cam) et la zone bas-droite au-dessus des munitions (chat).
-Ce qu'elle laisse libre : tout le haut, tout le milieu, le viseur, les côtés.
+Ce qu'elle cache : un bloc de 248×240 à droite sous le killfeed, un 312×186 à gauche au milieu.
+Ce qu'elle laisse libre : tout le HUD du jeu, le centre, le viseur.
 
-### Direction B — Rail droit
+### Direction B — Cam à droite
 
 | État | Ce qui est à l'écran |
 |---|---|
-| **Premier en live** | Rail en verre 248 px, x 1648, y 296 (20 px sous le killfeed), aligné à droite : `PREMIER · MAIN`, `18 420` (32 px), 10 points, filet, `10 dern. 7-3`, `Leetify +4.6`, `Dernière Mirage 13-9`, `K/D/A live 14 / 9 / 3`. Chat w 336 en dessous, bas à y 930. Cam en bas à gauche. |
-| **Faceit, session ouverte** | Rail : `FACEIT · LVL 8`, `1 842 ELO`, `Session 4-2`, `Depuis ouverture +52 ELO`, `K/D/A live`. |
-| **Faceit, session fermée** | Rail réduit : `1 842 ELO`, `Session fermée` (atténué), `K/D/A live`. Plus court de 2 lignes. |
-| **Menu** | Le rail devient une carte 460 px en haut à droite (x 1420, y 130) avec la même structure que A, empilée. Chat 460 px en bas à droite. Cam 416×248 en bas à gauche. |
-| **Fin de map (Faceit)** | Scoreboard 700 px à droite (y 296) à la place du rail : K, D, A, K/D, HS %, MVP, lus tels quels depuis `player_stats` Faceit. Chat réduit à 3 messages. |
+| **Premier en live** | Cam à droite (x 1584, y 300), rail stats juste dessous (y 516). Chat à gauche (x 24, y 372, w 380), sous le radar, arrêté avant le chat radio CS2. |
+| **Faceit, session ouverte** | Même placement, rail Faceit. |
+| **Faceit, session fermée** | Rail court, `Session fermée`. |
+| **Menu** | Cam 416×248 en haut à droite, carte 460 px dessous, chat en bas à gauche. |
+| **Fin de map (Faceit)** | Scoreboard 800 px au centre : K, D, A, K/D, HS %, MVP lus tels quels dans `player_stats`. |
 
-Ce qu'elle cache : un bloc de 248×230 à droite à mi-hauteur, souvent un mur ou un angle. Elle déborde vite dans le killfeed si celui-ci a 6 lignes ou plus.
-Ce qu'elle laisse libre : le bas au centre (panneau spectate), la gauche, le centre.
+Ce qu'elle cache : toute la colonne droite de y 300 à y 760, et la gauche de y 372 à ~560.
+Ce qu'elle laisse libre : le HUD du jeu. Mais le chat passe souvent sur des murs clairs (bulles plus sombres nécessaires).
 
 ### Direction C — Colonne gauche
 
 | État | Ce qui est à l'écran |
 |---|---|
-| **Premier en live** | Cam 312×186 à x 24 y 350 (sous le radar). Bande verre collée dessous (y 548, 312×~66) : `PREMIER · MAIN` + `18 420`, puis points + `10 dern. 7-3` + `14/9/3`. Chat w 340 à y 640. |
-| **Faceit, session ouverte** | Bande : `FACEIT · LVL 8` `1 842 ELO`, puis `Session 4-2` `+52` `14/9/3`. |
+| **Premier en live** | Cam à x 24 y 352 (sous le nom du lieu). Bande vitrée collée dessous (y 548) : `PREMIER · MAIN 18 420`, points + `7-3` + `14/9/3`. Chat 4 messages, w 340, y 634 → ~818. |
+| **Faceit, session ouverte** | Bande : `1 842 ELO`, `Session 4-2`, `+52`, `14/9/3`. |
 | **Faceit, session fermée** | Bande : `1 842 ELO`, `Session fermée`, `14/9/3`. |
-| **Menu** | Cam 416×248 en haut à gauche (x 40 y 130), chat dessous, carte 780 px à droite de la cam. |
-| **Fin de map** | Scoreboard 800 px à x 384 y 350, à droite de la cam. |
+| **Menu** | Cam 416×248 en haut à gauche, chat dessous, carte 780 px à droite. |
+| **Fin de map** | Scoreboard 800 px à x 384 y 352. |
 
-Ce qu'elle cache : toute la colonne gauche de y 326 à y 930, **y compris le chat texte et les messages radio de CS2**, qui s'affichent en bas à gauche. À déplacer dans les réglages HUD de CS2, ou à garder hors des parties en équipe.
-Ce qu'elle laisse libre : tout le côté droit et le bas au centre. Bon choix si le streamer joue avec une cam forte et veut la remonter près des yeux du viewer.
+Ce qu'elle cache : la colonne gauche de y 326 à y 818, souvent un angle de vue utile sur les maps à gauche.
+Ce qu'elle laisse libre : tout le côté droit. Limite : seulement 4 messages de chat pour ne pas toucher le chat radio.
 
 ---
 
@@ -85,10 +97,10 @@ Toutes ont une mini-maquette sur le canvas (planche « Idées »).
 
 | Idée | Data | Source | Faisabilité |
 |---|---|---|---|
-| **Toast fin de round** « 3K · 2 HS », 2,5 s, au-dessus de la ligne | `player.state.round_kills`, `round_killhs`, `round.phase` | GSI | Live, mais affiché seulement à `round.phase = over`, jamais pendant le round |
+| **Toast fin de round** « 3K · 2 HS », 2,5 s, sous le rail | `player.state.round_kills`, `round_killhs`, `round.phase` | GSI | Live, mais affiché seulement à `round.phase = over`, jamais pendant le round |
 | **Alerte de compte** : pastille ambre « GSI voit Smurf · overlay sur Main » | `provider.steamid` vs `accounts[active].steam64` | GSI + état local | Live |
 | **Courbe CS rating** des 10 dernières (en menu) | `recent_matches[].rank`, filtre `data_source = matchmaking` | Leetify v3 | Après game |
-| **Mode spectate** : ligne à 45 %, pastille « Mort · regarde Kyo » | `player.steamid ≠ provider.steamid`, `player.name` | GSI | Live |
+| **Mode spectate** : rail à 45 %, pastille « Mort · regarde Kyo » | `player.steamid ≠ provider.steamid`, `player.name` | GSI | Live |
 | **État vide propre** : « Leetify n'a pas encore traité la game » au lieu d'un scoreboard vide | absence du match dans `/v3/profile/matches` | Leetify v3 | Après game |
 
 ## 4. Idées Nightbot (en plus du set de base)
@@ -106,7 +118,7 @@ Déclencheur conseillé : l'overlay lit déjà le chat Twitch (source 6). Il rep
 
 | Commande | Module | Durée | Data | Faisabilité |
 |---|---|---|---|---|
-| `!crosshair` | Viseur dessiné depuis les convars + valeurs, au-dessus de la cam | 8 s | `cl_crosshair_*` (fichier local) | Live (fichier lu en local), à jour après `host_writeconfig` |
+| `!crosshair` | Viseur dessiné depuis les convars + valeurs, collé à la cam | 8 s | `cl_crosshair_*` (fichier local) | Live (fichier lu en local), à jour après `host_writeconfig` |
 | `!form` | 10 pastilles W/L en grand + `7-3 · Leetify moy.` | 8 s | `recent_matches[].outcome` | Après game |
 | `!scoreboard` | Scoreboard complet | 12 s | Faceit `/matches/{id}/stats` ou Leetify `/v3/profile/matches` | Après game uniquement. En live : réponse chat, rien à l'écran |
 | `!session` | Carte « Session Faceit 4 – 2 · +52 ELO · ouverte depuis 18:00 » | 8 s | `faceitSession` local + `faceit_elo` | Seulement si la session est ouverte |
@@ -387,7 +399,7 @@ Annotations : **live** = GSI, mis à jour pendant la game. **après game** = API
 ```
 
 États vides côté overlay :
-- `game = null` → la ligne montre seulement le mode et le rating, pas de K/D/A.
+- `game = null` → le rail montre seulement le mode et le rating, pas de K/D/A.
 - `premier.privacy = private` ou `form` vide → « Profil Leetify privé » en gris, pas de points.
 - `faceit.session.open = false` → « Session fermée », jamais « 0-0 ».
 - `lastScoreboard = null` à `gameover` → pas de tableau, petite ligne « tableau dans quelques minutes » 4 s.
@@ -429,3 +441,24 @@ Points à respecter :
 - **Nightbot qui appelle `127.0.0.1`** : impossible, il faut le relais HTTPS public.
 - **Nightbot qui affiche un module** directement : c'est l'overlay qui lit le chat et réagit.
 - **Ordre W/L de la session Faceit** si on ne garde que les compteurs : il faut lire `/history` depuis `startedAt`.
+
+---
+
+## Régie automatique (piste, pas encore maquettée)
+
+Le serveur local regarde **quelle fenêtre est au premier plan** sur l'écran principal et **quels processus tournent** (par exemple `cs2.exe`). Il choisit la scène et pilote OBS (obs-websocket) ou Streamlabs (Remote Control). La GSI de CS2 affine l'état en jeu : live, menu, fin de map.
+
+| Ce qui se passe | Scène |
+|---|---|
+| `cs2.exe` au premier plan + GSI `playing` | Jeu + overlay |
+| GSI `gameover` (+3 à 5 s) | Fin de map (même capture du jeu + scoreboard) |
+| CS2 au menu (GSI `menu`) | Jeu + carte de pause |
+| Une app **autorisée** passe devant (navigateur, Leetify, Spotify…) | Bureau : la fenêtre en grand, cam en petit |
+| Une app **privée** passe devant (Discord, mails, gestionnaire de mots de passe, banque) | Écran « pause », rien de l'écran n'est montré |
+| Aucune activité depuis N minutes | BRB |
+
+Règles :
+- **Liste blanche** : seules les apps listées sont montrées en grand. Toute app inconnue = écran privé.
+- **Le streamer garde la main** : un changement de scène manuel met l'automatique en pause, jusqu'à ce qu'il le réactive.
+- Anti-rebond : une fenêtre doit rester 1 à 2 s au premier plan avant de changer de scène (alt-tab rapide = rien).
+- Avec OBS, une partie existe déjà sans code : « Commutateur automatique de scènes » intégré, ou le plugin Advanced Scene Switcher. Streamlabs n'a pas d'équivalent intégré, d'où l'app locale.
