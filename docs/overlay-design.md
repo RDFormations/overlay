@@ -50,6 +50,33 @@ Zones du HUD réel (capture du streamer, 1920×1080), à laisser libres dans les
 
 Style commun (v2) : Geist (texte) et Geist Mono (chiffres, tabulaires). Verre « liquid glass » : reflet en haut (`linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.025) 42%)`) sur `rgba(10,12,16,.48)`, flou 18 px, liseré `rgba(255,255,255,.12)`, filet lumineux interne en haut, ombre douce. Petits libellés en capitales espacées (10,5 px, 62 % d'opacité), valeurs en mono à droite. Cam : bord vitré de 7 px **autour** du trou (rien sur le visage), coins à l'accent du mode, nom dans une pastille posée sur le bord haut. Rail : mode + compte, rating en 36 px, forme + bilan, lignes libellé/valeur, K/D/A dans une ligne à part avec un badge LIVE (fixe, ne clignote pas). Scoreboard : barre d'accent, map et score en 26 px, ligne du streamer surlignée. Entrée : 320 ms, montée de 10 px + fondu. Sortie : 200 ms. Désactivé avec `prefers-reduced-motion`.
 
+### Identité (v3)
+
+- **Chiffres en Geist Pixel** (famille Geist, licence OFL). Ce sont les gros chiffres : rating 38 px dans le rail, 72 px au menu, score du tableau et K/D/A. Le texte courant reste en Geist et les petites valeurs en Geist Mono. Pas de retour à la ligne dans un chiffre (`white-space: nowrap`).
+- **Onglet d'accent** : un trait de 22 × 3 px en haut à gauche de chaque module. Il est bleu `#9CC8FF` en Premier et orange `#FF8A3D` en Faceit. Sur la cam, l'onglet fait 34 × 4 px, avec un coin à l'accent en bas à droite.
+- **Coins asymétriques** : 3 px en haut à gauche (sous l'onglet), 16 px ailleurs. Les bulles du chat suivent la même règle (3 / 12 px).
+- **Libellés indicatifs** : `// PREMIER`, `// FACEIT`, `// PREMIER · FIN DE MAP`.
+- **Texte** : blanc chaud `#F3EFE7` au lieu du blanc pur.
+
+### Transitions entre écrans (planche « Overlay animé », cliquable)
+
+Tous les modules restent montés. On anime l'opacité et la transformation, jamais la mise en page en plein round. La courbe est `cubic-bezier(.2,.8,.2,1)` partout.
+
+| Passage | Ce qui bouge | Durée |
+|---|---|---|
+| Live → fin de map | Le rail sort à droite (fondu + 28 px). Le jeu s'assombrit à 50 %. Le tableau monte de 18 px avec une échelle de .98 à 1, après 120 ms. La barre des 12 s se remplit. | 300 / 400 / 360 ms |
+| Fin de map → menu | Le fond passe de la capture au fond sombre. La cam s'agrandit de 312×186 à 416×248. La carte menu monte de 24 px. Le chat se déplace. | 500 / 420 / 420 ms |
+| Menu → live | Inverse : la carte et le tableau disparaissent, le rail revient, la cam reprend sa taille. | 300–420 ms |
+| Premier ↔ Faceit | L'accent change de couleur (400 ms). Le contenu du rail est remplacé : flou 4 px → net, montée de 8 px, puis un filet d'accent se trace de gauche à droite. | 340 + 500 ms |
+| Kill | Le chiffre de kills descend de 6 px et rebondit. Seul ce chiffre bouge pendant un round. | 280 ms |
+| Fin de round (`round.phase = over`) | Toast « 3K » sous le rail : pop avec échelle de .94 à 1, retiré après 2,5 s. | 360 ms |
+| Nouveau message chat | Les anciens messages montent de 34 px. Le nouveau entre depuis la droite (18 px, flou 3 px → net). Il reste 5 messages, avec une opacité de 55 %, 70 %, 85 % puis 100 %. | 280 ms |
+
+Avec `prefers-reduced-motion`, aucune animation : les écrans changent directement.
+
+La planche a une barre de test sous la scène. Elle comporte des boutons d'écran, « Fin de round : 3K », « +1 kill », une « Lecture auto » qui enchaîne les écrans toutes les 3,2 s, et un champ « Message test ». Tu tapes un message, choisis viewer, sub, vip ou mod, puis Entrée ou « Envoyer », et le message entre dans le chat de l'overlay. Cette barre sert à la maquette, elle n'apparaît pas sur le stream.
+
+
 ### Direction A — Les côtés (recommandée)
 
 | État | Ce qui est à l'écran |
