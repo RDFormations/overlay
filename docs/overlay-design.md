@@ -48,7 +48,7 @@ Zones du HUD réel (capture du streamer, 1920×1080), à laisser libres dans les
 | Barre du bas : argent, vie, emblème, munitions, grenades | toute la largeur, y 992–1076 |
 | Viseur | cercle de 160 px au centre |
 
-Style commun : Geist (texte) et Geist Mono (chiffres, tabulaires), texte blanc, ombre `0 1px 2px rgba(0,0,0,.85), 0 0 12px rgba(0,0,0,.35)`, verre `rgba(14,16,20,.42)` + flou 14 px + liseré `rgba(255,255,255,.09)`, bulles de chat `rgba(10,12,16,.55)`. Entrée : 320 ms, montée de 10 px + fondu. Sortie : 200 ms, fondu. Désactivé avec `prefers-reduced-motion`.
+Style commun (v2) : Geist (texte) et Geist Mono (chiffres, tabulaires). Verre « liquid glass » : reflet en haut (`linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.025) 42%)`) sur `rgba(10,12,16,.48)`, flou 18 px, liseré `rgba(255,255,255,.12)`, filet lumineux interne en haut, ombre douce. Petits libellés en capitales espacées (10,5 px, 62 % d'opacité), valeurs en mono à droite. Cam : bord vitré de 7 px **autour** du trou (rien sur le visage), coins à l'accent du mode, nom dans une pastille posée sur le bord haut. Rail : mode + compte, rating en 36 px, forme + bilan, lignes libellé/valeur, K/D/A dans une ligne à part avec un badge LIVE (fixe, ne clignote pas). Scoreboard : barre d'accent, map et score en 26 px, ligne du streamer surlignée. Entrée : 320 ms, montée de 10 px + fondu. Sortie : 200 ms. Désactivé avec `prefers-reduced-motion`.
 
 ### Direction A — Les côtés (recommandée)
 
