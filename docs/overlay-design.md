@@ -444,7 +444,7 @@ Points à respecter :
 
 ---
 
-## Régie automatique (piste, pas encore maquettée)
+## Régie automatique (maquette : planche « Régie » du canvas)
 
 Le serveur local regarde **quelle fenêtre est au premier plan** sur l'écran principal et **quels processus tournent** (par exemple `cs2.exe`). Il choisit la scène et pilote OBS (obs-websocket) ou Streamlabs (Remote Control). La GSI de CS2 affine l'état en jeu : live, menu, fin de map.
 
@@ -462,3 +462,14 @@ Règles :
 - **Le streamer garde la main** : un changement de scène manuel met l'automatique en pause, jusqu'à ce qu'il le réactive.
 - Anti-rebond : une fenêtre doit rester 1 à 2 s au premier plan avant de changer de scène (alt-tab rapide = rien).
 - Avec OBS, une partie existe déjà sans code : « Commutateur automatique de scènes » intégré, ou le plugin Advanced Scene Switcher. Streamlabs n'a pas d'équivalent intégré, d'où l'app locale.
+
+OBS **et** Streamlabs, chacun avec son interrupteur :
+- « Piloter OBS » et « Piloter Streamlabs » se règlent séparément. Les deux peuvent être actifs en même temps (par exemple Streamlabs pour le live, OBS pour l'enregistrement). Chaque règle a une colonne de scène par logiciel, car les noms de scènes diffèrent.
+- Logiciel coupé = la régie ne lui envoie plus rien. L'overlay (Browser Source) continue de marcher.
+
+Tout est désactivable, à trois niveaux :
+1. **Interrupteur général « Régie automatique »** en haut de `control.html`, plus un raccourci clavier (Ctrl+Alt+R, exemple). Coupée, les scènes ne changent qu'à la main.
+2. **Pause 15 min**, qui repart toute seule.
+3. **Chaque règle** a son propre interrupteur (par exemple BRB coupé par défaut).
+
+En plus : un clic sur une scène à la main met l'automatique en pause. Un bandeau propose alors « Reprendre l'auto ».
