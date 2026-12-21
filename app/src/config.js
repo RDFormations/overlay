@@ -16,13 +16,14 @@ const DEFAULTS = {
   cs2CfgDir: '',
   obs: { url: 'ws://127.0.0.1:4455', password: '' },
   streamlabs: { url: 'ws://127.0.0.1:59650/api/websocket', token: '' },
+  tunnel: { mode: 'aucun', token: '', url: '', exe: '' },
 };
 
 export function loadConfig(file = join(ROOT, 'config.json')) {
   let user = {};
   if (existsSync(file)) {
     try {
-      user = JSON.parse(readFileSync(file, 'utf8'));
+      user = JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')); // BOM ajouté par le Bloc-notes
     } catch (e) {
       console.error(`[config] config.json illisible : ${e.message}`);
     }
@@ -34,5 +35,6 @@ export function loadConfig(file = join(ROOT, 'config.json')) {
     ...user,
     obs: { ...DEFAULTS.obs, ...(user.obs || {}) },
     streamlabs: { ...DEFAULTS.streamlabs, ...(user.streamlabs || {}) },
+    tunnel: { ...DEFAULTS.tunnel, ...(user.tunnel || {}) },
   };
 }

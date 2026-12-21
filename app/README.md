@@ -20,6 +20,8 @@ Ouvre http://127.0.0.1:4177/control.html. Le bandeau « Démo » enchaîne les �
 
 ## Installation
 
+**Sous Windows, utilise `Installer.bat` à la racine du projet : voir le [README principal](../README.md#installer-sur-windows-10-minutes).** Il fait les étapes ci-dessous tout seul. Ce qui suit, c'est l'installation à la main.
+
 1. **Node.js 22 ou plus** (nodejs.org). Rien d'autre à installer.
 2. Copie `config.example.json` en `config.json` et remplis-le :
    - `gsiToken` : une phrase au hasard, la même que dans le fichier GSI ;
@@ -70,7 +72,7 @@ La détection de la fenêtre au premier plan marche **sous Windows seulement**. 
 
 Nightbot tourne dans le cloud et ne voit pas ton PC. Le port **4178** ne sert que `/nightbot/*`, rien d'autre : c'est lui qu'on expose en HTTPS.
 
-Avec Cloudflare Tunnel (gratuit) :
+L'appli lance elle-même le tunnel Cloudflare si `config.json` contient `"tunnel": { "mode": "fixe", "token": "…", "url": "https://nightbot.ton-domaine.fr" }` ou `"mode": "rapide"`. `Installer.bat` remplit tout ça : voir le [README principal](../README.md#nightbot--mettre-les-commandes-en-ligne). À la main, avec Cloudflare Tunnel :
 
 - test rapide, avec une adresse qui change à chaque lancement : `cloudflared tunnel --url http://127.0.0.1:4178` ;
 - adresse fixe : un tunnel nommé sur ton domaine, voir la doc Cloudflare « Create a locally-managed tunnel ».
@@ -103,6 +105,8 @@ src/cs2config.js     lecture des fichiers cfg de CS2
 src/twitch.js        chat Twitch en lecture seule
 src/chatgames.js     pronos, votes, questions, défis, modules à la demande
 src/regie/*          fenêtre au premier plan, OBS, Streamlabs, règles
+src/tunnel.js        lance cloudflared pour mettre le port Nightbot en ligne
+tools/windows/       script d'installation Windows (lancé par Installer.bat)
 shared/nightbot.js   réponses Nightbot (< 400 caractères)
 public/*             overlay.html, control.html, preview.html, polices Barlow (OFL)
 data/settings.json   tes réglages (créé tout seul, pas versionné)
@@ -117,4 +121,6 @@ Cette appli a été testée en démo et avec des tests automatiques. Il reste à
 - les appels réels à Faceit et Leetify ;
 - le pilotage de Streamlabs Desktop ;
 - le pilotage d'OBS ;
-- la détection de fenêtre sous Windows.
+- la détection de fenêtre sous Windows ;
+- `Installer.bat` sur un vrai Windows (testé : syntaxe PowerShell et écriture de config.json, pas le registre Steam ni winget) ;
+- le tunnel Cloudflare réel (testé avec un faux cloudflared qui imite sa sortie).

@@ -89,3 +89,6 @@ table.rules { width: 100%; border-collapse: collapse; }
 #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--acc); color: #0b0b0c; padding: 10px 18px; font-weight: 600; opacity: 0; transition: opacity .2s; pointer-events: none; }
 #toast.on { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.tunnel { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--soft); padding: 8px 12px; margin-bottom: 10px; }
+.tunnel button { margin-left: auto; }

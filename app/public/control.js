@@ -164,8 +164,30 @@ function nbText(cmd, cd, arg, host) {
   const q = arg ? `?${arg}=$(querystring)` : '';
   return `!addcom -cd=${cd} !${cmd} $(urlfetch ${h}/nightbot/${cmd}${q})`;
 }
+let tunnelUrl = '';
+function renderTunnel(t) {
+  const txt = {
+    aucun: 'Pas de tunnel lancé par l’appli. Expose le port 4178 toi-même, ou relance Installer.bat pour en créer un.',
+  };
+  let msg;
+  if (t.mode === 'aucun') msg = txt.aucun;
+  else if (t.state === 'on') msg = `Tunnel ${t.mode === 'fixe' ? 'fixe' : 'temporaire'} en ligne${t.url ? ` : ${t.url}` : ''}`;
+  else if (t.state === 'starting') msg = 'Tunnel en cours de connexion…';
+  else msg = `Tunnel en erreur : ${t.error || 'inconnue'}`;
+  if (t.state === 'on' && t.reachable === true) msg += ' · joignable depuis Internet';
+  if (t.state === 'on' && t.reachable === false) msg += t.mode === 'fixe' ? ' · PAS joignable depuis Internet : dans Cloudflare, l’adresse doit pointer vers HTTP 127.0.0.1:4178' : ' · PAS encore joignable depuis Internet (réessaie dans 30 s)';
+  if (t.mode === 'rapide' && t.state === 'on') msg += ' · ATTENTION : cette adresse change à chaque lancement, il faudra recoller les commandes dans Nightbot. Pour une adresse fixe, voir le README.';
+  $('tunnelTxt').textContent = msg;
+  $('tunnelDot').classList.toggle('ok', t.state === 'on' && t.reachable !== false);
+  $('tunnelCheck').hidden = !(t.state === 'on' && t.url);
+  const prev = tunnelUrl;
+  tunnelUrl = t.url || '';
+  $('publicHost').readOnly = !!tunnelUrl;
+  if (tunnelUrl !== prev) renderNightbot();
+}
+
 async function renderNightbot() {
-  const host = localStorage.getItem('publicHost') || '';
+  const host = tunnelUrl || localStorage.getItem('publicHost') || '';
   $('publicHost').value = host;
   const items = [];
   for (const [cmd, cd, arg] of NB) {
@@ -182,7 +204,8 @@ document.addEventListener('click', async (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   try {
-    if (b.dataset.queue) await api('settings', { queue: b.dataset.queue });
+    if (b.id === 'tunnelCheck') { toast('Test en cours…'); await api('tunnelCheck', {}); }
+    else if (b.dataset.queue) await api('settings', { queue: b.dataset.queue });
     else if (b.dataset.show) { await api('showModule', { module: b.dataset.show }); toast('Affiché 8 s (sauf en plein round)'); }
     else if (b.dataset.scene) await api('regie', { scene: b.dataset.scene });
     else if (b.dataset.mod) await api('moderate', { kind: b.dataset.mod, id: b.dataset.id, action: b.dataset.act });
@@ -281,6 +304,7 @@ function connect() {
   const es = new EventSource('/events?regie=1');
   es.addEventListener('state', (ev) => renderState(JSON.parse(ev.data)));
   es.addEventListener('regie', (ev) => renderRegie(JSON.parse(ev.data)));
+  es.addEventListener('tunnel', (ev) => renderTunnel(JSON.parse(ev.data)));
   es.onerror = () => { es.close(); setTimeout(connect, 2000); };
 }
 connect();

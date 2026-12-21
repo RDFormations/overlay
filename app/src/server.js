@@ -8,12 +8,14 @@ import { Settings } from './settings.js';
 import { Hub } from './hub.js';
 import { nightbotReply, COMMANDS } from '../shared/nightbot.js';
 import { startDemo } from './demo.js';
+import { Tunnel } from './tunnel.js';
 
 const demo = process.argv.includes('--demo');
 const config = loadConfig();
 const settings = new Settings(demo ? join(ROOT, 'data', 'settings.demo.json') : undefined);
 const hub = new Hub({ config, settings, demo });
 if (demo) startDemo(hub);
+const tunnel = new Tunnel({ config, publicPort: config.publicPort, demo });
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
 
@@ -72,6 +74,7 @@ function sameOrigin(req) {
 const clients = new Set();
 hub.on('change', () => broadcast('state', hub.state()));
 hub.on('regie', () => broadcast('regie', hub.regie.status()));
+tunnel.on('change', (t) => broadcast('tunnel', t));
 function broadcast(event, data) {
   const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const c of clients) c.write(msg);
@@ -79,6 +82,7 @@ function broadcast(event, data) {
 setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 20_000).unref();
 
 const actions = {
+  async tunnelCheck() { await tunnel.check(); },
   async settings(b) {
     // Patch des champs que control.html a le droit de changer
     const s = settings.data;
@@ -170,7 +174,10 @@ const main = createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
       res.write(`event: state\ndata: ${JSON.stringify(hub.state())}\n\n`);
-      if (url.searchParams.get('regie')) res.write(`event: regie\ndata: ${JSON.stringify(hub.regie.status())}\n\n`);
+      if (url.searchParams.get('regie')) {
+        res.write(`event: regie\ndata: ${JSON.stringify(hub.regie.status())}\n\n`);
+        res.write(`event: tunnel\ndata: ${JSON.stringify(tunnel.status())}\n\n`);
+      }
       clients.add(res);
       req.on('close', () => clients.delete(res));
       return;
@@ -211,4 +218,12 @@ pub.listen(config.publicPort, '127.0.0.1', () => {
   console.log(`Nightbot : http://127.0.0.1:${config.publicPort}/nightbot/rank  (à exposer en HTTPS, voir README)`);
 });
 
-process.on('SIGINT', () => { hub.fg.close(); process.exit(0); });
+for (const [srv, port] of [[main, config.port], [pub, config.publicPort]]) {
+  srv.on('error', (e) => {
+    if (e.code === 'EADDRINUSE') console.error(`\nLe port ${port} est déjà pris : l'overlay tourne sans doute déjà dans une autre fenêtre. Ferme-la, puis relance.`);
+    else console.error(e);
+    process.exit(1);
+  });
+}
+
+process.on('SIGINT', () => { hub.fg.close(); tunnel.stop(); process.exit(0); });
