@@ -75,8 +75,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const c = await ctx.newPage();
   await c.setViewportSize({ width: 1600, height: 1000 });
   await c.goto('http://127.0.0.1:4177/control.html'); await sleep(1500);
-  await c.screenshot({ path: OUT + 'shots/11-control.png', fullPage: false });
+  await c.screenshot({ path: OUT + 'shots/11-control.png', fullPage: false }); // avec l'onglet chat ouvert
+  await c.goto('http://127.0.0.1:4177/setup.html'); await sleep(1500);
+  await c.screenshot({ path: OUT + 'shots/15-configuration.png', fullPage: false });
+  await c.setViewportSize({ width: 440, height: 900 });
+  await c.goto('http://127.0.0.1:4177/chat.html'); await sleep(1500);
+  await c.screenshot({ path: OUT + 'shots/16-chat.png', fullPage: false });
   await c.close();
+
+  // Écrans des autres scènes (hors vidéo)
+  const sc = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+  for (const [scene, name] of [['bureau', '12-scene-bureau'], ['prive', '13-scene-prive'], ['brb', '14-scene-brb']]) {
+    await sc.goto('http://127.0.0.1:4177/preview.html?scene=' + scene); await sleep(2200);
+    await sc.screenshot({ path: OUT + 'shots/' + name + '.png' });
+  }
+  await sc.close();
 
   ctrl.abort();
   await p.close(); await ctx.close(); await b.close();

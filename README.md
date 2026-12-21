@@ -12,9 +12,44 @@ Le HUD de CS2 reste à l'écran : l'overlay ajoute seulement le rating, l'ELO, l
 
 ![Démo de l'overlay](docs/demo.gif)
 
-Vidéo complète : [`docs/demo.mp4`](docs/demo.mp4) (48 s). Démo jouable dans le navigateur : https://claude.ai/artifact/Tg8gaUCpM3wbn939Ar6RWn
+Vidéo complète : [`docs/demo.mp4`](docs/demo.mp4) (46 s). Démo jouable dans le navigateur : https://claude.ai/artifact/Tg8gaUCpM3wbn939Ar6RWn
 
 Toutes les valeurs à l'écran sont **fictives (exemple)** : 18 420, 1 842 ELO, pseudos, scores. Le fond est une capture de CS2 avec son HUD d'origine.
+
+## Captures
+
+Toutes les valeurs sont **fictives (exemple)**. Le fond est une capture de CS2 avec son HUD d'origine, que l'overlay ne recrée jamais.
+
+### En jeu
+
+| | |
+|---|---|
+| ![Premier en live](docs/screenshots/01-premier-live.jpg) **Premier en live** : rail sous le killfeed, cam à gauche, chat au-dessus des armes. Pendant que tu joues, tout passe en semi-transparent. | ![Pronos du chat](docs/screenshots/02-freezetime-pronos.jpg) **Freezetime** : le chat vote `!w` / `!l` pour la map et `!0`…`!3` pour le round. |
+| ![!crosshair](docs/screenshots/03-crosshair.jpg) **`!crosshair`** : viseur dessiné depuis ta config CS2, affiché 8 s. | ![Round à 3 kills](docs/screenshots/04-round-3k.jpg) **Fin de round** : toast 3K et résultat du prono de round. |
+| ![Spectate](docs/screenshots/05-spectate.jpg) **Mort** : rail estompé, « regarde Kyo ». Le K/D/A reste le tien. | ![Faceit](docs/screenshots/06-faceit-live.jpg) **Faceit** : ELO, session ouverte, ELO gagné depuis l'ouverture. |
+| ![Mauvais compte](docs/screenshots/07-mauvais-compte.jpg) **Mauvais compte** : CS2 tourne sur un autre compte que celui affiché. | ![Fin de map](docs/screenshots/08-fin-de-map.jpg) **Fin de map** : tableau 12 s, ta ligne en jaune. |
+| ![MVP du chat](docs/screenshots/09-mvp-du-chat.jpg) **Après le tableau** : résultat du prono de map, puis vote `!mvp`. | ![Menu](docs/screenshots/10-menu.jpg) **Menu** : rating en grand, forme, dernières maps, question du chat validée. |
+
+### Autres scènes
+
+| | |
+|---|---|
+| ![Scène Bureau](docs/screenshots/12-scene-bureau.jpg) **Bureau** : overlay léger sur la capture d'écran (cam, badge du rating, chat). | ![Scène Privé](docs/screenshots/13-scene-prive.jpg) **Privé** : écran opaque, rien de ton écran ne passe. Le cadre a un trou pour ta webcam ; dans cette démo, il laisse voir la capture du fond. |
+| ![Scène BRB](docs/screenshots/14-scene-brb.jpg) **BRB** : « Je reviens », chrono « parti depuis », stats et chat. | |
+
+### L'application
+
+![Panneau avec le chat en direct](docs/screenshots/11-control.jpg)
+
+**Panneau** (`control.html`) : mode, compte, session Faceit, modules, régie OBS et Streamlabs, jeux du chat, commandes Nightbot. L'onglet **Chat en direct** est à droite.
+
+| | |
+|---|---|
+| ![Page Configuration](docs/screenshots/15-configuration.jpg) **Configuration** (`setup.html`) : tout se règle ici, étape par étape, sans ouvrir un fichier. | ![Scènes Streamlabs](docs/screenshots/17-scenes-streamlabs.jpg) **Scènes Streamlabs** : sauvegarde, puis nouvelle collection, compléter ou écraser. |
+
+<img src="docs/screenshots/16-chat.jpg" alt="Chat en direct, page seule" width="300">
+
+**Chat en direct en page seule** (`chat.html`) : pour un deuxième écran, ou comme dock dans OBS.
 
 ## Installer sur Windows (10 minutes)
 
@@ -73,11 +108,7 @@ L'overlay a **un écran par scène**. Chaque scène de Streamlabs ou OBS reçoit
 | **Privé** | `…/overlay.html?scene=prive` | écran **opaque** « Écran masqué » avec stats, pronos et chat. Rien de ton écran ne passe. | overlay → webcam (**aucune capture d'écran**) | x 96, y 400, 640 × 360 |
 | **BRB** | `…/overlay.html?scene=brb` | écran **opaque** « Je reviens », avec un chrono « parti depuis », les stats et le chat | overlay seul | aucune |
 
-![Scène Bureau](docs/screenshots/12-scene-bureau.jpg)
-
-| | |
-|---|---|
-| ![Scène Privé](docs/screenshots/13-scene-prive.jpg) **Privé** : le cadre a un trou pour ta webcam. Dans cette démo, il laisse voir la capture du fond. | ![Scène BRB](docs/screenshots/14-scene-brb.jpg) **BRB** : le chrono repart quand la scène s'affiche. |
+Captures de ces écrans : voir [Captures](#captures), en haut de page.
 
 Les titres des écrans Privé et BRB se changent dans le panneau, section « Scènes ». Sur la source BRB, coche **« Actualiser le navigateur quand la scène devient active »** : c'est ce qui remet le chrono à zéro. Le script ci-dessous la règle tout seul.
 
@@ -148,20 +179,6 @@ Dans la page Configuration, étape 7 : **Vérifier**, puis **Mettre à jour main
 | « Streamlabs injoignable » | Streamlabs doit être ouvert, et le jeton collé à l'étape 4. Si tu l'as régénéré dans Streamlabs, recolle-le. |
 | Nightbot répond une erreur | Regarde l'état du tunnel à l'étape 6 et clique « Tester depuis Internet ». En adresse temporaire, l'adresse a peut-être changé. |
 | « Windows a protégé votre ordinateur » | **Informations complémentaires** → **Exécuter quand même**. Les scripts sont lisibles dans le dossier. |
-
-## Captures
-
-| | |
-|---|---|
-| ![Premier en live](docs/screenshots/01-premier-live.jpg) **Premier en live** : rail sous le killfeed, cam à gauche, chat au-dessus des armes. | ![Pronos du chat](docs/screenshots/02-freezetime-pronos.jpg) **Freezetime** : le chat vote `!w` / `!l` pour la map. |
-| ![!crosshair](docs/screenshots/03-crosshair.jpg) **`!crosshair`** : viseur dessiné depuis la config CS2, affiché 8 s. | ![Round à 3 kills](docs/screenshots/04-round-3k.jpg) **Fin de round** : toast 3K et résultat du prono de round. |
-| ![Spectate](docs/screenshots/05-spectate.jpg) **Mort** : rail estompé, « regarde Kyo ». Le K/D/A reste celui du streamer. | ![Faceit](docs/screenshots/06-faceit-live.jpg) **Faceit** : ELO, session ouverte et ELO gagné depuis l'ouverture. |
-| ![Mauvais compte](docs/screenshots/07-mauvais-compte.jpg) **Mauvais compte** : CS2 tourne sur un autre compte que celui affiché. | ![Fin de map](docs/screenshots/08-fin-de-map.jpg) **Fin de map** : tableau 12 s, la ligne du streamer en jaune. |
-| ![MVP du chat](docs/screenshots/09-mvp-du-chat.jpg) **Après le tableau** : résultat du prono de map, puis vote `!mvp`. | ![Menu](docs/screenshots/10-menu.jpg) **Menu** : rating en grand, forme, dernières maps, question du chat validée. |
-
-![Panneau control.html](docs/screenshots/11-control.jpg)
-
-**`control.html`** : mode, compte, session Faceit, régie OBS et Streamlabs, règles de scènes, jeux du chat, commandes Nightbot à copier.
 
 ## Essayer
 
