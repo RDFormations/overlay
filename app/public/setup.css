@@ -40,3 +40,6 @@ button.clear { min-height: 36px; font-size: 14px; color: var(--dim); }
 .ver b { font: 800 20px BarlowC, sans-serif; }
 .adv { margin-top: 16px; border-top: 2px solid var(--line); padding-top: 10px; }
 .adv summary { cursor: pointer; font: 700 16px BarlowC, sans-serif; text-transform: uppercase; letter-spacing: .04em; color: var(--dim); }
+
+dialog { width: min(560px, calc(100vw - 32px)); background: var(--card); color: var(--text); border: 2px solid var(--acc); padding: 20px; }
+dialog::backdrop { background: rgba(0, 0, 0, .7); }

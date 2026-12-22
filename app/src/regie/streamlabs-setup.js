@@ -162,7 +162,7 @@ export async function withStreamlabs({ config, client }, fn) {
     temp = true;
     sl.start();
     const t0 = Date.now();
-    while (!sl.connected && Date.now() - t0 < 8000) await wait(200);
+    while (!sl.connected && !sl.lastError && Date.now() - t0 < 8000) await wait(200);
     if (!sl.connected) {
       sl.stop();
       throw new Error(sl.lastError || 'Streamlabs injoignable : ouvre Streamlabs Desktop et vérifie le jeton (page Configuration).');

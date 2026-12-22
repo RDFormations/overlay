@@ -10,7 +10,8 @@ import { nightbotReply, COMMANDS } from '../shared/nightbot.js';
 import { startDemo } from './demo.js';
 import { THEMES } from '../shared/themes.js';
 import { Tunnel } from './tunnel.js';
-import { buildStreamlabsUrl, splitStreamlabsUrl } from './regie/streamlabs-url.js';
+import { splitStreamlabsUrl } from './regie/streamlabs-url.js';
+import { resolveConnection, testConnection } from './regie/streamlabs-connect.js';
 import { runStreamlabsSetup, withStreamlabs, MODES } from './regie/streamlabs-setup.js';
 import { backupStreamlabs, listBackups, restoreStreamlabs } from './regie/streamlabs-backup.js';
 import { publicConfig, saveConfig, detectCs2, writeGsi, installCloudflared } from './setup.js';
@@ -86,6 +87,17 @@ function sameOrigin(req) {
   }
 }
 
+// Avant une action sur Streamlabs : teste ce que le streamer vient de saisir, puis l'enregistre
+// et l'applique tout de suite (pas de redémarrage). Si le test échoue, rien n'est enregistré.
+async function useConnection(b) {
+  const conn = resolveConnection(b, config.streamlabs);
+  await testConnection(conn);
+  if (conn.url === config.streamlabs.url && conn.token === config.streamlabs.token) return;
+  if (!demo) await saveConfig({ streamlabs: { host: conn.url, port: conn.port, token: conn.token } });
+  config.streamlabs = { ...config.streamlabs, url: conn.url, token: conn.token };
+  hub.regie.targets.streamlabs.reconfigure(conn);
+}
+
 const clients = new Set();
 hub.on('change', () => broadcast('state', hub.state()));
 hub.on('regie', () => broadcast('regie', hub.regie.status()));
@@ -129,30 +141,19 @@ const actions = {
   async installCloudflared() { return installCloudflared(); },
   // ----- Streamlabs : sauvegarde, scènes, restauration
   async slBackups() { return { backups: await listBackups() }; },
-  async slBackup() {
+  async slBackup(b) {
+    let note = '';
+    try { await useConnection(b); } catch (e) { note = `${e.message} Seuls les fichiers de Streamlabs ont été copiés.`; }
     const client = hub.regie.targets.streamlabs;
-    const sl = client?.connected ? client : null;
-    if (sl) return backupStreamlabs({ sl, label: 'manuel' });
-    try { return await withStreamlabs({ config, client }, (c) => backupStreamlabs({ sl: c, label: 'manuel' })); } catch { return backupStreamlabs({ label: 'manuel' }); }
+    if (!note) return withStreamlabs({ config, client }, (sl) => backupStreamlabs({ sl, label: 'manuel' }));
+    try { return { ...(await backupStreamlabs({ label: 'manuel' })), note }; } catch { throw new Error(note.replace(/ Seuls les.*$/, '')); }
   },
   // Teste l'adresse, le port et le jeton écrits dans la page, sans rien enregistrer ni modifier
-  async slTest(b) {
-    const url = buildStreamlabsUrl(b.host, b.port);
-    const token = String(b.token || '').trim() || config.streamlabs.token;
-    const { host, port } = splitStreamlabsUrl(url);
-    if (!token) throw new Error('Colle d’abord le jeton de Streamlabs.');
-    try {
-      const scenes = await withStreamlabs({ config: { streamlabs: { url, token } } }, async (sl) => sl.scenes.map((x) => x.name));
-      return { host, port, scenes };
-    } catch (e) {
-      throw new Error(/jeton/.test(e.message)
-        ? `Streamlabs répond sur ${host}:${port}, mais refuse la connexion : vérifie le jeton.`
-        : `Rien ne répond sur ${host}:${port}. Vérifie que Streamlabs est ouvert, que le contrôle à distance est activé, et que l’adresse et le port sont les mêmes que dans Streamlabs.`);
-    }
-  },
+  async slTest(b) { return testConnection(resolveConnection(b, config.streamlabs)); },
   async slRestore(b) { return restoreStreamlabs(String(b.name || ''), splitStreamlabsUrl(config.streamlabs.url).port); },
   async setupStreamlabs(b) {
     const mode = MODES.includes(b.mode) ? b.mode : 'completer';
+    await useConnection(b);
     const out = await runStreamlabsSetup({ config, settings: settings.data, client: hub.regie.targets.streamlabs, mode });
     console.log(`[streamlabs] ${mode} (sauvegarde ${out.backup}) :\n  ${out.report.join('\n  ')}${out.warn.length ? '\n  ' + out.warn.join('\n  ') : ''}`);
     return out;

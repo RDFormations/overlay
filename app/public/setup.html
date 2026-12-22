@@ -213,6 +213,22 @@
   </section>
 </main>
 
+<!-- Demandé avant chaque action qui touche Streamlabs -->
+<dialog id="slAsk" aria-labelledby="slAskT">
+  <form method="dialog">
+    <h2 id="slAskT">Connexion à Streamlabs</h2>
+    <p class="hint" id="slAskWhy"></p>
+    <div class="two">
+      <label class="field">Adresse (URL ou IP)<input id="askHost" autocomplete="off" spellcheck="false" placeholder="127.0.0.1"></label>
+      <label class="field">Port<input id="askPort" type="number" min="1" max="65535" placeholder="59650"></label>
+    </div>
+    <label class="field">Jeton<input id="askToken" type="password" autocomplete="off"></label>
+    <p class="hint">Dans Streamlabs : <b>Paramètres</b> → <b>Contrôle à distance</b> → <b>Afficher les détails</b>. La connexion est testée d'abord ; si elle marche, elle est enregistrée.</p>
+    <pre class="out err" id="askErr" role="alert"></pre>
+    <div class="btns"><button type="submit" class="primary" id="askGo">Continuer</button><button type="button" id="askCancel">Annuler</button></div>
+  </form>
+</dialog>
+
 <div class="savebar">
   <span id="saveMsg" class="hint" role="status">Les changements s'appliquent après « Enregistrer » : l'appli redémarre toute seule, en 2 secondes.</span>
   <button type="button" class="primary" id="save">Enregistrer</button>

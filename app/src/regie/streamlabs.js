@@ -14,6 +14,17 @@ export class Streamlabs extends EventEmitter {
     this.scenes = []; // { id, name }
     this.current = null;
   }
+  // Nouvelle adresse ou nouveau jeton, sans relancer l'appli
+  reconfigure({ url, token }) {
+    const on = this.wanted;
+    this.stop();
+    this.ws = null;
+    this.connected = false;
+    this.url = url;
+    this.token = token || '';
+    this.lastError = null;
+    if (on) this.start();
+  }
   start() {
     if (this.wanted) return;
     this.wanted = true;
@@ -45,6 +56,7 @@ export class Streamlabs extends EventEmitter {
     });
     ws.addEventListener('message', (ev) => this.onMessage(JSON.parse(String(ev.data))));
     ws.addEventListener('close', () => {
+      if (this.ws !== ws) return; // ancienne connexion, remplacée par reconfigure()
       const was = this.connected;
       this.connected = false;
       for (const p of this.pending.values()) p.reject(new Error('Streamlabs déconnecté'));
@@ -52,7 +64,9 @@ export class Streamlabs extends EventEmitter {
       if (was) this.emit('status');
       this.retry();
     });
-    ws.addEventListener('error', () => { this.lastError = this.lastError || `Streamlabs injoignable sur ${this.url}`; });
+    ws.addEventListener('error', () => {
+      if (this.ws !== ws) return;
+      this.lastError = this.lastError || `Streamlabs injoignable sur ${this.url}`; });
   }
   retry() {
     if (!this.wanted) return;

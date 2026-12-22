@@ -181,26 +181,80 @@ $('slUrls').addEventListener('click', async (e) => {
   if (!b) return;
   try { await navigator.clipboard.writeText(b.dataset.copyUrl); toast('Copié'); } catch { toast('Copie impossible : sélectionne l’adresse à la main'); }
 });
-$('slRun').addEventListener('click', (e) => {
+// Demande adresse, port et jeton, teste, et ne rend la main que si ça répond. null = annulé.
+// `force` : laisse continuer sans connexion (sauvegarde des fichiers seulement)
+function askStreamlabs(why, { force = false } = {}) {
+  const dlg = $('slAsk');
+  $('slAskWhy').textContent = why;
+  $('askHost').value = $('slHost').value || '127.0.0.1';
+  $('askPort').value = $('slPort').value || 59650;
+  $('askToken').value = $('slToken').value;
+  $('askToken').placeholder = C.streamlabs.token ? 'déjà enregistré : laisse vide pour le garder' : 'colle le jeton ici';
+  out('askErr', '');
+  $('askGo').textContent = 'Continuer';
+  dlg.showModal();
+  (C.streamlabs.token || $('askToken').value ? $('askGo') : $('askToken')).focus();
+  return new Promise((resolve) => {
+    let failed = false;
+    const done = (v) => { dlg.close(); dlg.querySelector('form').onsubmit = null; dlg.oncancel = null; $('askCancel').onclick = null; resolve(v); };
+    $('askCancel').onclick = () => done(null);
+    dlg.oncancel = (e) => { e.preventDefault(); done(null); };
+    dlg.querySelector('form').oninput = () => { failed = false; $('askGo').textContent = 'Continuer'; };
+    dlg.querySelector('form').onsubmit = (e) => {
+      e.preventDefault();
+      const c = { host: $('askHost').value, port: $('askPort').value, token: $('askToken').value };
+      if (failed && force) return done(c);
+      busy($('askGo'), async () => {
+        try {
+          const r = await api('slTest', c);
+          $('slHost').value = r.host; $('slPort').value = r.port; showRemote();
+          return c;
+        } catch (err) { out('askErr', err.message, true); return null; }
+      }).then((ok) => {
+        if (ok) return done(ok);
+        if (force) { failed = true; $('askGo').textContent = 'Copier les fichiers seulement'; }
+      });
+    };
+  });
+}
+// La connexion vient d'être enregistrée par le serveur : la page doit le montrer
+function connSaved(c) {
+  if (!c.token && !C.streamlabs.token) return;
+  C.streamlabs.token = true;
+  $('slToken').value = '';
+  const tag = document.querySelector('[data-set="streamlabs.token"]');
+  tag.textContent = 'rempli'; tag.classList.add('on');
+}
+$('slRun').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
   const mode = document.querySelector('input[name=slMode]:checked')?.value || 'nouvelle';
   if (mode === 'ecraser' && !confirm('Écraser les scènes Jeu, Fin de map, Bureau, Privé et BRB de ta collection actuelle ?\n\nUne sauvegarde est faite juste avant, et tu peux la restaurer plus bas.')) return;
-  return busy(e.currentTarget, async () => {
+  const conn = await askStreamlabs('Une sauvegarde de tes scènes est faite avant. Streamlabs doit être ouvert.');
+  if (!conn) return;
+  return busy(btn, async () => {
     out('slOut', 'Sauvegarde, puis création des scènes… (Streamlabs doit être ouvert)');
     try {
-      const r = await api('setupStreamlabs', { mode });
+      const r = await api('setupStreamlabs', { mode, ...conn });
       out('slOut', [`Sauvegarde : ${r.backup}`, ...r.report.map((l) => `OK  ${l}`), ...r.warn.map((l) => `!!  ${l}`)].join('\n'));
       toast('Scènes Streamlabs prêtes');
     } catch (err) { out('slOut', `Rien n’a été modifié : ${err.message}`, true); }
+    connSaved(conn); // testée juste avant : elle est enregistrée même si la suite échoue
     loadBackups();
   });
 });
-$('slBackup').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+$('slBackup').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  const conn = await askStreamlabs('Pour sauvegarder tes scènes. Rien n’est modifié dans Streamlabs.', { force: true });
+  if (!conn) return;
+  return busy(btn, async () => {
   try {
-    const r = await api('slBackup');
-    out('slOut', `Sauvegarde faite : ${r.name}\n(${r.contents.join(', ')})`);
+    const r = await api('slBackup', conn);
+    if (!r.note) connSaved(conn);
+    out('slOut', `Sauvegarde faite : ${r.name}\n(${r.contents.join(', ')})${r.note ? `\n${r.note}` : ''}`);
   } catch (err) { out('slOut', err.message, true); }
   loadBackups();
-}));
+  });
+});
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' }); } catch { return iso; } };
 const LABELS = { manuel: 'manuelle', 'avant-nouvelle': 'avant nouvelle collection', 'avant-completer': 'avant compléter', 'avant-ecraser': 'avant écraser', 'avant-restauration': 'avant restauration' };

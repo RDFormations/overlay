@@ -128,6 +128,8 @@ D'abord la connexion, dans la page Configuration, étape 4 :
 
 ![Connexion à Streamlabs](docs/screenshots/21-connexion-streamlabs.jpg)
 
+Chaque action sur Streamlabs **redemande l'adresse, le port et le jeton**, dans la page comme dans `Configurer-Streamlabs.bat`. Ce qui est déjà enregistré est proposé : il suffit de valider. La connexion est testée d'abord : si elle échoue, rien n'est modifié ; si elle marche, elle est enregistrée. Le jeton ne s'affiche jamais à l'écran.
+
 Ensuite, à la même étape (ou avec **`Configurer-Streamlabs.bat`**), choisis ce qu'il faut faire de tes scènes actuelles :
 
 | Choix | Ce qui se passe | Tes scènes actuelles |

@@ -5,6 +5,7 @@ where node >nul 2>nul || (echo Node.js manque : double-clique d'abord Installer.
 echo.
 echo  SCENES STREAMLABS  (Streamlabs Desktop doit etre ouvert)
 echo  Une sauvegarde de tes scenes est faite AVANT chaque action.
+echo  Ensuite, le script demande l'adresse, le port et le jeton de Streamlabs.
 echo.
 echo   1 = Nouvelle collection de scenes "Overlay CS2" (conseille : rien n'est ecrase)
 echo   2 = Completer mes scenes, sans ecraser (ajoute seulement ce qui manque)
