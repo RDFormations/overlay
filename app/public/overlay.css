@@ -90,8 +90,8 @@ body.menu.bigcam #cam { top: 712px; width: 448px; height: 252px; }
 #prono { right: 24px; top: 520px; width: 264px; }
 #prono .inner { padding: 10px 14px; display: flex; flex-direction: column; gap: 7px; }
 .bar { position: relative; height: 26px; background: var(--ink2); display: flex; align-items: center; justify-content: space-between; padding: 0 8px; font-weight: 800; font-size: 17px; }
-.bar b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--acc); transition: width .3s var(--ease); }
-.bar span { position: relative; mix-blend-mode: difference; color: #fff; }
+.bar b { position: absolute; left: 0; top: 0; bottom: 0; background: var(--acc); opacity: .4; /* texte lisible par-dessus */ transition: width .3s var(--ease); }
+.bar span { position: relative; color: var(--paper); }
 
 /* ---------- chat ---------- */
 #chat { right: 24px; bottom: 262px; width: 400px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; transition: right .42s var(--ease), bottom .42s var(--ease), width .42s var(--ease), clip-path .28s, opacity .2s; clip-path: none; }
@@ -202,7 +202,7 @@ body.sc-prive #sceneIn .cmds { top: 830px; }
 body.sc-prive #cam { left: 96px; top: 400px; width: 640px; height: 360px; }
 body.sc-prive #menu { left: 800px; top: 400px; width: 560px; }
 body.sc-prive #menu .inner, body.sc-brb #menu .inner { grid-template-columns: 1fr; }
-body.sc-prive #prono { left: 800px; right: auto; top: 840px !important; width: 420px; }
+body.sc-prive #prono { left: auto; right: 64px; top: 80px !important; width: 440px; }
 /* Privé : le module prend la place des stats, le temps de l'affichage */
 body.sc-prive #pop { left: 800px; top: 400px; }
 body.sc-prive.pop #menu { visibility: hidden; }

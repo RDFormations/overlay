@@ -76,9 +76,22 @@
   <!-- 4. Streamlabs -->
   <section class="card step" id="streamlabs" aria-labelledby="h-sl">
     <h2 id="h-sl"><span class="n">4</span> Streamlabs Desktop <span id="slState" class="state"></span></h2>
+    <h3>Connexion à Streamlabs</h3>
+    <div class="two">
+      <label class="field">Adresse (URL ou IP)<input id="slHost" autocomplete="off" spellcheck="false" placeholder="127.0.0.1"></label>
+      <label class="field">Port<input id="slPort" type="number" min="1" max="65535" placeholder="59650"></label>
+    </div>
+    <p class="hint">Streamlabs sur ce PC : garde <b>127.0.0.1</b> et <b>59650</b>. Sinon, recopie l'adresse et le port affichés dans Streamlabs, au même endroit que le jeton.</p>
+    <p class="warn" id="slRemote" hidden>Streamlabs est sur un autre PC : le changement de scène peut marcher, mais pas l'overlay. Sa page ne s'ouvre que sur ce PC, et les sauvegardes de scènes ne copient pas les fichiers de l'autre PC.</p>
     <label class="field">Jeton « Contrôle à distance » <span class="set" data-set="streamlabs.token"></span>
       <input id="slToken" type="password" autocomplete="off" placeholder="colle le jeton ici"></label>
     <p class="hint">Dans Streamlabs Desktop : <b>Paramètres</b> → <b>Contrôle à distance</b> → clique le QR code ou <b>Afficher les détails</b> → copie le <b>jeton</b>. Enregistre en bas de page, puis reviens ici pour les scènes.</p>
+    <div class="btns"><button type="button" id="slTest">Tester la connexion</button><button type="button" id="slDefault">Remettre 127.0.0.1:59650</button></div>
+    <pre class="out" id="slTestOut" role="status"></pre>
+
+    <h3>Adresses à mettre dans Streamlabs</h3>
+    <p class="hint">Une source <b>Navigateur</b> par scène, en 1920 × 1080. Les boutons plus bas les créent pour toi ; sinon, copie-les ici. Le port se change à l'étape 7, dans les réglages avancés.</p>
+    <ul class="backups" id="slUrls"></ul>
 
     <h3>Scènes de l'overlay</h3>
     <p class="hint">Les scènes Jeu, Fin de map, Bureau, Privé et BRB, avec leur capture, l'overlay et ta webcam. Une <b>sauvegarde</b> de tes scènes est faite automatiquement avant chaque action. Streamlabs doit être ouvert.</p>
@@ -187,7 +200,6 @@
         <label class="field">Port du relais Nightbot<input id="publicPort" type="number" min="1024" max="65535"></label>
       </div>
       <p class="hint">Si tu changes le port de l'overlay, change aussi l'adresse des sources Navigateur et relance le script des scènes. Le fichier GSI de CS2 est réécrit tout seul.</p>
-      <label class="field">Adresse Remote Control de Streamlabs<input id="slUrl" autocomplete="off"></label>
       <div class="two">
         <label class="field">Dépôt GitHub des mises à jour<input id="updRepo" autocomplete="off"></label>
         <label class="field">Branche<input id="updBranch" autocomplete="off"></label>

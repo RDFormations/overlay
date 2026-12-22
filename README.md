@@ -121,7 +121,14 @@ Les titres des écrans Privé et BRB se changent dans le panneau, section « Sc�
 
 #### Automatiquement dans Streamlabs (conseillé)
 
-Dans la page Configuration, étape 4 (ou avec **`Configurer-Streamlabs.bat`**), choisis ce qu'il faut faire de tes scènes actuelles :
+D'abord la connexion, dans la page Configuration, étape 4 :
+1. **Adresse** et **port** : garde `127.0.0.1` et `59650` si Streamlabs est sur le même PC. Sinon, recopie ceux affichés dans Streamlabs. Tu peux coller l'adresse complète, elle est découpée toute seule.
+2. **Jeton** : Streamlabs → Paramètres → Contrôle à distance.
+3. **Tester la connexion** dit si c'est l'adresse, le port ou le jeton qui coince. Puis **Enregistrer** en bas de page.
+
+![Connexion à Streamlabs](docs/screenshots/21-connexion-streamlabs.jpg)
+
+Ensuite, à la même étape (ou avec **`Configurer-Streamlabs.bat`**), choisis ce qu'il faut faire de tes scènes actuelles :
 
 | Choix | Ce qui se passe | Tes scènes actuelles |
 |---|---|---|
@@ -153,7 +160,7 @@ Chaque bon prono rapporte des points au viewer. L'overlay lit les votes directem
 | Série | — | tous les **3** bons pronos d'affilée (map ou round) | **+2** de bonus |
 | Participation | — | à chaque prono, juste ou pas | **0** (désactivé) |
 
-Un prono raté remet la série à zéro. Tout se règle dans le panneau, section **Jeux du chat → Points de prono**. Mettre 0 désactive une ligne.
+Un prono raté remet la série à zéro. Tout se règle dans le panneau, carte **Points de prono**. Mettre 0 désactive une ligne.
 
 - **À l'écran** : après chaque résultat, l'overlay affiche les points gagnés et le nombre de séries bonus. Le top 3 passe au menu de CS2, en BRB et entre deux games. `!top` dans le chat l'affiche aussi.
 - **Dans le chat** : `!points` donne au viewer ses points, son rang, ses pronos justes et sa série. `!points pseudo` donne ceux d'un autre viewer. `!top` donne le top 5. Les réponses viennent de Nightbot : copie les deux commandes dans la section Nightbot du panneau.
@@ -226,7 +233,7 @@ Dans la page Configuration, étape 7 : **Vérifier**, puis **Mettre à jour main
 | « Le port 4177 est déjà pris » | L'overlay tourne déjà dans une autre fenêtre. Ferme-la, ou utilise celle-là. |
 | L'overlay ne bouge pas en jeu | Relance CS2 après l'installation. Le fichier GSI n'est lu qu'au démarrage de CS2. Dans la page Configuration, étape 2, l'état doit afficher « CS2 connecté ». |
 | La source Navigateur reste vide | La fenêtre noire de l'overlay doit être ouverte, et l'adresse exactement celle du tableau des scènes. |
-| « Streamlabs injoignable » | Streamlabs doit être ouvert, et le jeton collé à l'étape 4. Si tu l'as régénéré dans Streamlabs, recolle-le. |
+| « Streamlabs injoignable » | Streamlabs doit être ouvert, et le jeton collé à l'étape 4. Vérifie l'**adresse** et le **port** au même endroit (`127.0.0.1` et `59650` par défaut), puis clique **Tester la connexion**. Si tu l'as régénéré dans Streamlabs, recolle-le. |
 | Nightbot répond une erreur | Regarde l'état du tunnel à l'étape 6 et clique « Tester depuis Internet ». En adresse temporaire, l'adresse a peut-être changé. |
 | « Windows a protégé votre ordinateur » | **Informations complémentaires** → **Exécuter quand même**. Les scripts sont lisibles dans le dossier. |
 

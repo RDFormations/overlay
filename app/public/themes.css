@@ -1,7 +1,5 @@
 /* Thèmes. Règle : on ne touche ni aux éléments, ni à leur place, ni à leur taille. */
-/* barres de vote : texte toujours lisible par-dessus l'accent */
-:root:not([data-theme="tactique"]) .bar span { mix-blend-mode: normal; color: var(--paper); }
-:root:not([data-theme="tactique"]) .bar b { opacity: .4; }
+
 :root[data-theme="neon"] {
   --ink: #0a0716; --ink2: #1d1438; --panel: rgba(10, 7, 22, .9); --paper: #f4f0ff; --dim: #aea3d0;
   --acc: #25f4ee; --acc-faceit: #ff3fa4; --acc-ink: #0a0716; --win: #25f4ee; --loss: #ff4b6e; --grid: rgba(37, 244, 238, .07);

@@ -21,10 +21,11 @@ a { color: var(--acc); }
 .chip { font: 700 14px BarlowC, sans-serif; text-transform: uppercase; letter-spacing: .05em; padding: 4px 10px; background: var(--soft); border-left: 4px solid var(--bad); }
 .chip.ok { border-left-color: var(--ok); }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; padding: 16px 20px 40px; align-items: start; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 16px; padding: 16px 20px 40px; align-items: start; }
 .card { background: var(--card); padding: 18px; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
-.card.wide { grid-column: span 2; }
-@media (max-width: 900px) { .card.wide { grid-column: auto; } }
+.card.wide { grid-column: 1 / -1; }
+.grid > *, .col > * { min-width: 0; }
+.col { display: flex; flex-direction: column; gap: 16px; }
 .card.demo { margin: 16px 20px 0; border-left: 6px solid var(--acc); }
 .soft { background: var(--soft); padding: 12px 14px; }
 .sub { border-top: 2px solid var(--line); margin-top: 16px; }
@@ -79,9 +80,10 @@ table.rules { width: 100%; border-collapse: collapse; }
 .shown { background: var(--soft); border-left: 4px solid var(--acc); padding: 8px 10px; display: flex; gap: 8px; align-items: center; }
 .shown span { flex: 1; }
 
-.nb { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 8px; }
+.nb { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 8px; }
 .nb .cmd { background: var(--soft); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
-.nb .cmd .r { display: flex; align-items: center; gap: 10px; }
+.nb .cmd { min-width: 0; }
+.nb .cmd .r { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .nb code { font: 500 13px ui-monospace, Consolas, monospace; color: var(--dim); overflow-wrap: anywhere; }
 .nb .reply { font-size: 14px; }
 .nb button { min-height: 36px; font-size: 14px; margin-left: auto; }
@@ -104,8 +106,7 @@ table.rules { width: 100%; border-collapse: collapse; }
 .report:empty { display: none; }
 
 /* Points de prono */
-.rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.rules input { width: 100%; }
+.ptsRules { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0 8px; }
 #boardFilter { width: 100%; margin: 6px 0; }
 .boardWrap { max-height: 320px; overflow: auto; border: 1px solid var(--line); }
 table.board { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -128,3 +129,10 @@ button.danger { border-color: var(--bad); }
 .themes .sw { display: flex; width: 100%; height: 22px; border: 1px solid var(--line); }
 .themes .sw i { flex: 1; }
 button:disabled { opacity: .45; cursor: default; }
+input[type=range] { accent-color: var(--acc); padding: 0; }
+.scenes .btns { display: table-cell; }
+/* petit écran : les tableaux défilent dans leur carte, jamais la page */
+@media (max-width: 900px) {
+  table.rules, .scenes { display: block; overflow-x: auto; position: relative; }
+  table.rules input:not([type=checkbox]):not([type=number]) { min-width: 130px; }
+}

@@ -42,7 +42,10 @@ async function load() {
   $('tExe').value = C.tunnel.exe;
   $('port').value = C.port;
   $('publicPort').value = C.publicPort;
-  $('slUrl').value = C.streamlabs.url;
+  $('slHost').value = C.streamlabs.host;
+  $('slPort').value = C.streamlabs.port;
+  showRemote();
+  renderSlUrls();
   $('updRepo').value = C.update.repo;
   $('updBranch').value = C.update.branch;
   for (const el of document.querySelectorAll('input[type=password]')) el.value = '';
@@ -86,7 +89,7 @@ function collect() {
     faceitApiKey: v('faceitApiKey'),
     leetifyApiKey: v('leetifyApiKey'),
     obs: { url: v('obsUrl'), password: v('obsPassword') },
-    streamlabs: { token: v('slToken'), url: v('slUrl') },
+    streamlabs: { token: v('slToken'), host: v('slHost'), port: v('slPort') },
     port: v('port'),
     publicPort: v('publicPort'),
     update: { repo: v('updRepo'), branch: v('updBranch'), token: v('updToken') },
@@ -148,6 +151,36 @@ $('writeGsi').addEventListener('click', (e) => busy(e.currentTarget, async () =>
 }));
 
 // ---------- Streamlabs ----------
+function showRemote() {
+  const h = $('slHost').value.trim().replace(/^[a-z]+:\/\//i, '').replace(/[:/].*$/, '').toLowerCase();
+  $('slRemote').hidden = !h || h === '127.0.0.1' || h === 'localhost';
+}
+$('slHost').addEventListener('input', showRemote);
+// Adresse complète collée (ws://hôte:port/… ou hôte:port) : on range l'hôte et le port dans leur case
+$('slHost').addEventListener('change', () => {
+  const m = /^(?:(?:ws|http):\/\/)?([^:/\s]+):(\d{1,5})(?:\/(?:api\/websocket\/?)?)?$/i.exec($('slHost').value.trim());
+  if (m) { $('slHost').value = m[1]; $('slPort').value = m[2]; }
+  showRemote();
+});
+$('slDefault').addEventListener('click', () => { $('slHost').value = '127.0.0.1'; $('slPort').value = 59650; showRemote(); toast('Pense à enregistrer'); });
+$('slTest').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+  out('slTestOut', 'Connexion…');
+  try {
+    const r = await api('slTest', { host: $('slHost').value, port: $('slPort').value, token: $('slToken').value });
+    out('slTestOut', `OK  Streamlabs répond sur ${r.host}:${r.port}\nScènes : ${r.scenes.join(', ') || 'aucune'}\nPense à enregistrer si tu as changé quelque chose.`);
+  } catch (err) { out('slTestOut', err.message, true); }
+}));
+function renderSlUrls() {
+  $('slUrls').innerHTML = [['Jeu', 'jeu'], ['Fin de map', 'finmap'], ['Bureau', 'bureau'], ['Privé', 'prive'], ['BRB', 'brb']].map(([n, id]) => {
+    const url = `http://127.0.0.1:${C.port}/overlay.html?scene=${id}`;
+    return `<li><b>${n}</b><code>${url}</code><button type="button" data-copy-url="${url}">Copier</button></li>`;
+  }).join('');
+}
+$('slUrls').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-copy-url]');
+  if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.copyUrl); toast('Copié'); } catch { toast('Copie impossible : sélectionne l’adresse à la main'); }
+});
 $('slRun').addEventListener('click', (e) => {
   const mode = document.querySelector('input[name=slMode]:checked')?.value || 'nouvelle';
   if (mode === 'ecraser' && !confirm('Écraser les scènes Jeu, Fin de map, Bureau, Privé et BRB de ta collection actuelle ?\n\nUne sauvegarde est faite juste avant, et tu peux la restaurer plus bas.')) return;

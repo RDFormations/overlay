@@ -77,13 +77,13 @@ export function streamlabsRunning(port = 59650) {
   });
 }
 
-export async function restoreStreamlabs(name) {
+export async function restoreStreamlabs(name, port) {
   if (!/^streamlabs-[\w-]+$/.test(name)) throw new Error('sauvegarde inconnue');
   const from = join(backupDir(), name, 'SceneCollections');
   const to = slobsDir();
   if (!existsSync(from)) throw new Error('Cette sauvegarde ne contient pas les fichiers de Streamlabs (seulement un instantané).');
   if (!to) throw new Error('Dossier de Streamlabs introuvable (Windows seulement).');
-  if (await streamlabsRunning()) throw new Error('Ferme complètement Streamlabs Desktop avant de restaurer, sinon il réécrit ses fichiers en se fermant.');
+  if ((await streamlabsRunning()) || (port && port !== 59650 && (await streamlabsRunning(port)))) throw new Error('Ferme complètement Streamlabs Desktop avant de restaurer, sinon il réécrit ses fichiers en se fermant.');
   const safety = existsSync(to) ? await backupStreamlabs({ label: 'avant-restauration' }) : null;
   await cp(from, to, { recursive: true, force: true });
   return { restored: name, safety: safety?.name || null };

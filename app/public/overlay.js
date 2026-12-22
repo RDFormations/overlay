@@ -310,7 +310,7 @@ function fitChat(screen, columnY) {
   const bottom = { bureau: 72, prive: 96, brb: 96 }[SCENE] ?? (screen === 'menu' ? 120 : 262);
   let top = columnY;
   if (SCENE === 'bureau') top = $('prono').classList.contains('off') ? 40 : 96 + $('prono').offsetHeight + 10;
-  else if (AWAY) top = 80;
+  else if (AWAY) top = SCENE === 'prive' && !$('prono').classList.contains('off') ? 80 + $('prono').offsetHeight + 10 : 80;
   let room = 1080 - bottom - top;
   const msgs = [...$('chat').querySelectorAll('.msg')].reverse();
   for (const el of msgs) el.hidden = false;

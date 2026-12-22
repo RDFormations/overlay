@@ -406,7 +406,9 @@ function setChat(open) {
 }
 let chatUnseen = 0;
 $('chatTab').addEventListener('click', () => setChat(true));
-setChat(localStorage.getItem('chatOpen') !== '0');
+const chatSaved = localStorage.getItem('chatOpen');
+// Petit écran : le chat couvre toute la page, il reste fermé au premier passage
+setChat(chatSaved ? chatSaved !== '0' : innerWidth > 900);
 // Compteur sur l'onglet fermé
 new EventSource('/events?chat=1').addEventListener('chat', (ev) => {
   const d = JSON.parse(ev.data);

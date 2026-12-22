@@ -27,6 +27,7 @@
 </div>
 
 <main class="grid">
+  <div class="col">
   <section class="card" aria-labelledby="h-delay">
     <h2 id="h-delay">Délai du stream</h2>
     <p id="delayTxt" class="big" aria-live="polite"></p>
@@ -48,6 +49,20 @@
       <div id="themes" class="themes" role="group" aria-label="Thème de l'overlay"></div>
     </div>
   </section>
+
+  <section class="card" aria-labelledby="h-manual">
+    <h2 id="h-manual">Saisies manuelles</h2>
+    <p class="hint">CS2 ne stocke pas ces infos. Elles servent à !dpi, !sens, !res, !crosshair.</p>
+    <form id="manualForm">
+      <label class="field">DPI de la souris<input id="dpi" type="number" min="100" max="64000" step="50"></label>
+      <label class="field">Image (ex. 4:3 stretched, 16:9 native)<input id="aspect"></label>
+      <label class="field">Écran<input id="monitor"></label>
+      <label class="field">Code crosshair à partager (CS…, 44 caractères)<input id="shareCode" maxlength="44"></label>
+      <button class="primary">Enregistrer</button>
+    </form>
+    <div class="sub" id="cfgInfo"></div>
+  </section>
+  </div>
 
   <!-- Colonne 1 -->
   <section class="card" aria-labelledby="h-mode">
@@ -182,10 +197,13 @@
       <div id="shownD"></div>
       <ul id="defis" class="queue"></ul>
     </div>
-    <div class="sub">
-      <h3>Points de prono</h3>
+  </section>
+
+  <section class="card" aria-labelledby="h-pts">
+    <div>
+      <h2 id="h-pts">Points de prono</h2>
       <p class="hint">Chaque bon prono rapporte des points. Les viewers voient les leurs avec <b>!points</b>, le classement avec <b>!top</b> (commandes Nightbot plus bas). Le top 3 passe au menu, en BRB et entre deux games.</p>
-      <div class="rules">
+      <div class="ptsRules">
         <label class="field">Prono de map juste<input type="number" min="0" max="100" data-rule="map"></label>
         <label class="field">Prono de round juste<input type="number" min="0" max="100" data-rule="round"></label>
         <label class="field">Pour avoir joué<input type="number" min="0" max="10" data-rule="participation"></label>
@@ -202,18 +220,6 @@
   </section>
 
   <!-- Réglages -->
-  <section class="card" aria-labelledby="h-manual">
-    <h2 id="h-manual">Saisies manuelles</h2>
-    <p class="hint">CS2 ne stocke pas ces infos. Elles servent à !dpi, !sens, !res, !crosshair.</p>
-    <form id="manualForm">
-      <label class="field">DPI de la souris<input id="dpi" type="number" min="100" max="64000" step="50"></label>
-      <label class="field">Image (ex. 4:3 stretched, 16:9 native)<input id="aspect"></label>
-      <label class="field">Écran<input id="monitor"></label>
-      <label class="field">Code crosshair à partager (CS…, 44 caractères)<input id="shareCode" maxlength="44"></label>
-      <button class="primary">Enregistrer</button>
-    </form>
-    <div class="sub" id="cfgInfo"></div>
-  </section>
 
   <section class="card wide" aria-labelledby="h-acc">
     <h2 id="h-acc">Comptes</h2>

@@ -10,6 +10,7 @@ import { nightbotReply, COMMANDS } from '../shared/nightbot.js';
 import { startDemo } from './demo.js';
 import { THEMES } from '../shared/themes.js';
 import { Tunnel } from './tunnel.js';
+import { buildStreamlabsUrl, splitStreamlabsUrl } from './regie/streamlabs-url.js';
 import { runStreamlabsSetup, withStreamlabs, MODES } from './regie/streamlabs-setup.js';
 import { backupStreamlabs, listBackups, restoreStreamlabs } from './regie/streamlabs-backup.js';
 import { publicConfig, saveConfig, detectCs2, writeGsi, installCloudflared } from './setup.js';
@@ -134,7 +135,22 @@ const actions = {
     if (sl) return backupStreamlabs({ sl, label: 'manuel' });
     try { return await withStreamlabs({ config, client }, (c) => backupStreamlabs({ sl: c, label: 'manuel' })); } catch { return backupStreamlabs({ label: 'manuel' }); }
   },
-  async slRestore(b) { return restoreStreamlabs(String(b.name || '')); },
+  // Teste l'adresse, le port et le jeton écrits dans la page, sans rien enregistrer ni modifier
+  async slTest(b) {
+    const url = buildStreamlabsUrl(b.host, b.port);
+    const token = String(b.token || '').trim() || config.streamlabs.token;
+    const { host, port } = splitStreamlabsUrl(url);
+    if (!token) throw new Error('Colle d’abord le jeton de Streamlabs.');
+    try {
+      const scenes = await withStreamlabs({ config: { streamlabs: { url, token } } }, async (sl) => sl.scenes.map((x) => x.name));
+      return { host, port, scenes };
+    } catch (e) {
+      throw new Error(/jeton/.test(e.message)
+        ? `Streamlabs répond sur ${host}:${port}, mais refuse la connexion : vérifie le jeton.`
+        : `Rien ne répond sur ${host}:${port}. Vérifie que Streamlabs est ouvert, que le contrôle à distance est activé, et que l’adresse et le port sont les mêmes que dans Streamlabs.`);
+    }
+  },
+  async slRestore(b) { return restoreStreamlabs(String(b.name || ''), splitStreamlabsUrl(config.streamlabs.url).port); },
   async setupStreamlabs(b) {
     const mode = MODES.includes(b.mode) ? b.mode : 'completer';
     const out = await runStreamlabsSetup({ config, settings: settings.data, client: hub.regie.targets.streamlabs, mode });

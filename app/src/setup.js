@@ -9,6 +9,7 @@ import { randomBytes } from 'node:crypto';
 import { ROOT } from './config.js';
 import { findCloudflared } from './tunnel.js';
 import { backupFile } from './filebackup.js';
+import { SL_URL, buildStreamlabsUrl, splitStreamlabsUrl } from './regie/streamlabs-url.js';
 
 export const CONFIG_FILE = () => process.env.OVERLAY_CONFIG_FILE || join(ROOT, 'config.json');
 export const REGLAGES_BACKUP_DIR = () => join(dirname(CONFIG_FILE()), 'data', 'backups', 'reglages');
@@ -41,7 +42,7 @@ export async function publicConfig() {
     leetifyApiKey: isSet(c.leetifyApiKey),
     gsiToken: isSet(c.gsiToken),
     obs: { url: c.obs?.url || 'ws://127.0.0.1:4455', password: isSet(c.obs?.password) },
-    streamlabs: { url: c.streamlabs?.url || 'ws://127.0.0.1:59650/api/websocket', token: isSet(c.streamlabs?.token) },
+    streamlabs: { url: c.streamlabs?.url || SL_URL, ...splitStreamlabsUrl(c.streamlabs?.url), token: isSet(c.streamlabs?.token) },
     tunnel: { mode: c.tunnel?.mode || 'aucun', url: c.tunnel?.url || '', token: isSet(c.tunnel?.token), exe: c.tunnel?.exe || '' },
     port: c.port || 4177,
     publicPort: c.publicPort || 4178,
@@ -80,7 +81,14 @@ export async function saveConfig(patch = {}) {
     secret(c.obs, 'password', patch.obs.password);
   }
   if (patch.streamlabs) {
-    if ('url' in patch.streamlabs) c.streamlabs.url = str(patch.streamlabs.url) || 'ws://127.0.0.1:59650/api/websocket';
+    const { host, port: slPort } = patch.streamlabs;
+    if (host !== undefined || slPort !== undefined) {
+      const cur = splitStreamlabsUrl(c.streamlabs.url);
+      const next = buildStreamlabsUrl(host ?? cur.host, slPort ?? cur.port);
+      const n = splitStreamlabsUrl(next);
+      // rien changé : on garde l'adresse telle quelle (chemin personnalisé compris)
+      if (!c.streamlabs.url || n.host !== cur.host || n.port !== cur.port) c.streamlabs.url = next;
+    }
     secret(c.streamlabs, 'token', patch.streamlabs.token);
   }
   if (patch.tunnel) {
