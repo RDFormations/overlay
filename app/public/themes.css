@@ -1,0 +1,43 @@
+/* Thèmes. Règle : on ne touche ni aux éléments, ni à leur place, ni à leur taille. */
+/* barres de vote : texte toujours lisible par-dessus l'accent */
+:root:not([data-theme="tactique"]) .bar span { mix-blend-mode: normal; color: var(--paper); }
+:root:not([data-theme="tactique"]) .bar b { opacity: .4; }
+:root[data-theme="neon"] {
+  --ink: #0a0716; --ink2: #1d1438; --panel: rgba(10, 7, 22, .9); --paper: #f4f0ff; --dim: #aea3d0;
+  --acc: #25f4ee; --acc-faceit: #ff3fa4; --acc-ink: #0a0716; --win: #25f4ee; --loss: #ff4b6e; --grid: rgba(37, 244, 238, .07);
+}
+[data-theme="neon"] .panel { box-shadow: inset 0 0 0 2px var(--acc), inset 0 0 22px -6px var(--acc); }
+[data-theme="neon"] .big, [data-theme="neon"] .title, [data-theme="neon"] .clock { text-shadow: 0 0 16px color-mix(in srgb, var(--acc) 65%, transparent); }
+[data-theme="neon"] #toast .big { text-shadow: none; }
+[data-theme="neon"] #cam .br { filter: drop-shadow(0 0 6px var(--acc)); }
+
+:root[data-theme="arctique"] {
+  --ink: #0c1a2a; --ink2: #1a3048; --panel: rgba(12, 26, 42, .9); --paper: #eef7ff; --dim: #9db6cc;
+  --acc: #8fdcff; --acc-faceit: #ffa45c; --acc-ink: #0c1a2a; --win: #8fdcff; --loss: #ff6b74; --grid: rgba(143, 220, 255, .05);
+}
+[data-theme="arctique"] .cut, [data-theme="arctique"] .cut-r { clip-path: inset(0 round 14px); }
+[data-theme="arctique"] .form i, [data-theme="arctique"] .bar { border-radius: 5px; overflow: hidden; }
+[data-theme="arctique"] .msg { border-radius: 10px; overflow: hidden; }
+[data-theme="arctique"] #cam .frame { border-radius: 12px; }
+
+:root[data-theme="desert"] {
+  --ink: #221a12; --ink2: #3a2d1f; --panel: rgba(34, 26, 18, .92); --paper: #f7ead2; --dim: #bfaa88;
+  --acc: #f0b44c; --acc-faceit: #ff7a4d; --acc-ink: #221a12; --win: #f0b44c; --loss: #e8523f; --grid: rgba(240, 180, 76, .04);
+}
+[data-theme="desert"] .cut { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%); }
+
+:root[data-theme="retro"] {
+  --ink: #04120a; --ink2: #0d2b19; --panel: rgba(4, 18, 10, .93); --paper: #d6ffe2; --dim: #7fc297;
+  --acc: #5dff8f; --acc-faceit: #ffb547; --acc-ink: #04120a; --win: #5dff8f; --loss: #ff6a55; --grid: rgba(93, 255, 143, .06);
+}
+[data-theme="retro"] .cut, [data-theme="retro"] .cut-r { clip-path: none; }
+[data-theme="retro"] .panel { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .38) 0 1px, transparent 1px 4px), var(--panel); box-shadow: inset 0 0 0 2px var(--ink2); }
+[data-theme="retro"] .tag.ghost { box-shadow: inset 0 0 0 2px var(--acc); }
+
+:root[data-theme="papier"] {
+  --ink: #f4f0e6; --ink2: #ddd6c6; --panel: rgba(244, 240, 230, .95); --paper: #17150f; --dim: #5f594b;
+  --acc: #d92b1f; --acc-faceit: #c24a00; --acc-ink: #ffffff; --win: #d92b1f; --loss: #17150f; --grid: rgba(0, 0, 0, .05);
+}
+[data-theme="papier"] .cut, [data-theme="papier"] .cut-r { clip-path: none; }
+/* les couleurs de pseudo Twitch sont calculées pour un fond sombre */
+[data-theme="papier"] .msg .who { background: #1b1b1d; color: #f4f0e6; }

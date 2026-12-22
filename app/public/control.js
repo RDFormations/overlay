@@ -1,8 +1,9 @@
 import { mountChat } from './chatpanel.js';
+import { THEMES } from '/shared/themes.js';
 // Panneau streamer : lit /events?regie=1, envoie les actions en POST /api/*.
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const api = (name, body = {}) => fetch(`/api/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => { if (!r.ok) throw new Error(r.status); return r.json().catch(() => ({})); });
+const api = (name, body = {}) => fetch(`/api/${name}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; });
 const list = (v) => v.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
 
 let S = null;
@@ -38,6 +39,8 @@ function renderState(s) {
     chip(src.faceit, 'Faceit', src.errors?.faceit || ''),
   ].join('');
 
+  renderDelay(s.delay || {});
+  for (const b of document.querySelectorAll('[data-theme-id]')) b.setAttribute('aria-pressed', String(b.dataset.themeId === s.theme));
   $('demoBar').hidden = !s.demo;
   $('setWarn').hidden = !s.settingsWarning;
   $('setWarn').textContent = s.settingsWarning || '';
@@ -83,6 +86,27 @@ function renderState(s) {
   renderAccounts(s);
 }
 
+const dur = (n) => (n < 60 ? `${n} s` : `${Math.floor(n / 60)} min${n % 60 ? ` ${n % 60} s` : ''}`);
+function renderDelay(d) {
+  const o = d.obs || {};
+  $('delayTxt').textContent = d.restarting ? 'Redémarrage du live…' : d.seconds ? `Délai : ${dur(d.seconds)}` : 'Aucun délai';
+  fill($('delaySec'), d.preset || 30);
+  for (const b of document.querySelectorAll('[data-delay]')) b.setAttribute('aria-pressed', String(Number(b.dataset.delay) === d.seconds));
+  $('delayOn').textContent = d.seconds ? 'Changer le délai' : 'Ajouter le délai';
+  $('delayOn').disabled = !!d.restarting;
+  $('delayOff').disabled = !!d.restarting || !d.seconds;
+  $('delayErr').hidden = !d.error;
+  $('delayErr').textContent = d.error || '';
+  $('delayRestart').hidden = !d.needsRestart || d.restarting;
+  $('delayObs').textContent = !o.enabled ? (d.streamlabs ? '' : 'OBS est coupé dans la régie : le délai ne règle que l’appli, pas la vidéo.')
+    : !o.connected ? 'OBS n’est pas connecté : le délai ne règle que l’appli, pas la vidéo. Reviens cliquer quand OBS est ouvert.'
+    : `OBS est réglé sur ${o.delay ? dur(o.delay) : 'aucun délai'}${o.streaming ? ' · live en cours' : ' · hors live'}.${o.delay !== d.seconds ? ' Ce n’est pas le même que l’appli : clique à nouveau pour l’envoyer.' : ''}`;
+  $('delaySl').hidden = !d.streamlabs;
+  $('delaySl').textContent = `Streamlabs : à régler aussi à la main, l’appli ne peut pas le faire. Paramètres → Avancé → Délai du stream : ${d.seconds ? `active-le et mets ${d.seconds} secondes` : 'désactive-le'}. Si tu es en live, coupe et relance.`;
+}
+
+$('themes').innerHTML = THEMES.map((t) => `<button data-theme-id="${t.id}"><span class="sw" aria-hidden="true">${t.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span><b>${t.label}</b><span class="hint">${t.note}</span></button>`).join('');
+
 function renderGames(G) {
   const cfg = S?.chatGamesConfig || {};
   for (const el of document.querySelectorAll('[data-game]')) el.checked = !!cfg[el.dataset.game];
@@ -97,6 +121,11 @@ function renderGames(G) {
   renderBoard(G);
 }
 
+async function setDelay(n) {
+  await api('setDelay', { seconds: n });
+  clean($('delaySec'));
+  toast(n ? `Délai : ${dur(n)}` : 'Délai retiré');
+}
 let lastG = {};
 function renderBoard(G) {
   lastG = G;
@@ -256,6 +285,11 @@ document.addEventListener('click', async (e) => {
     else if (b.id === 'showBoard') await api('showScoreboard');
     else if (b.id === 'pauseBtn') await api('regie', { pause: 15 });
     else if (b.id === 'resumeBtn') await api('regie', { resume: true });
+    else if (b.dataset.themeId) await api('settings', { theme: b.dataset.themeId });
+    else if (b.dataset.delay) { $('delaySec').value = b.dataset.delay; await setDelay(Number(b.dataset.delay)); }
+    else if (b.id === 'delayOn') await setDelay(Number($('delaySec').value));
+    else if (b.id === 'delayOff') await setDelay(0);
+    else if (b.id === 'restartStream') { if (confirm('Couper et relancer le live OBS maintenant ? Les viewers verront une coupure, et Twitch peut compter un nouveau live si elle dure trop.')) await api('restartStream'); }
     else if (b.id === 'addFg') {
       const app = R?.foreground?.app;
       if (!app) return toast('Aucune fenêtre détectée');

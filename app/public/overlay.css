@@ -14,13 +14,15 @@
   --paper: #f1eee6;
   --dim: #a9a59b;
   --acc: #e4ff1a;          /* Premier : jaune acide */
+  --acc-faceit: #ff5b1f;   /* Faceit : orange */
   --acc-ink: #0d0d0e;
+  --grid: rgba(255, 255, 255, .025);
   --win: #e4ff1a;
   --loss: #ff4b4b;
   --ease: cubic-bezier(.7, 0, .2, 1);
   --cut: 12px;
 }
-body.faceit { --acc: #ff5b1f; }
+body.faceit { --acc: var(--acc-faceit); }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
@@ -96,7 +98,10 @@ body.menu.bigcam #cam { top: 712px; width: 448px; height: 252px; }
 body.menu #chat { right: 40px; bottom: 120px; width: 460px; }
 .msg { max-width: 100%; display: flex; background: var(--panel); font-family: 'Barlow'; font-weight: 500; font-size: 17px; line-height: 1.3; }
 .msg .who { flex: none; display: flex; align-items: center; padding: 0 9px; font-family: 'BarlowC'; font-weight: 800; font-size: 17px; text-transform: uppercase; letter-spacing: .03em; background: var(--ink2); }
-.msg .txt { padding: 5px 16px 5px 10px; overflow-wrap: anywhere; }
+.msg[hidden] { display: none; }
+.msg .who { max-width: 170px; }
+.msg .who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg .txt { min-width: 0; padding: 0 16px 0 10px; margin: 5px 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .msg .txt img { height: 22px; vertical-align: -5px; }
 .msg.r-streamer .who { background: var(--acc); color: var(--acc-ink) !important; }
 .msg.r-mod .who { box-shadow: inset 4px 0 0 #4be08a; }
@@ -174,8 +179,8 @@ body.sc-bureau #pop { left: 380px; top: 600px; }
 
 /* Privé et BRB : écran plein cadre opaque */
 body.sc-prive #scene, body.sc-brb #scene { display: block; position: absolute; inset: 0; background:
-  linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px) 0 0 / 96px 96px,
-  linear-gradient(0deg, rgba(255,255,255,.025) 1px, transparent 1px) 0 0 / 96px 96px,
+  linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 96px 96px,
+  linear-gradient(0deg, var(--grid) 1px, transparent 1px) 0 0 / 96px 96px,
   var(--ink); }
 /* Privé : trou pour la webcam (placée DESSOUS l'overlay, en 96,400, 640×360) */
 body.sc-prive #scene { clip-path: path(evenodd, 'M0 0H1920V1080H0Z M96 400H736V760H96Z'); }
@@ -197,15 +202,17 @@ body.sc-prive #sceneIn .cmds { top: 830px; }
 body.sc-prive #cam { left: 96px; top: 400px; width: 640px; height: 360px; }
 body.sc-prive #menu { left: 800px; top: 400px; width: 560px; }
 body.sc-prive #menu .inner, body.sc-brb #menu .inner { grid-template-columns: 1fr; }
-body.sc-prive #prono { left: 800px; right: auto; top: 96px !important; width: 420px; }
-body.sc-prive #pop { left: 96px; top: 800px; }
+body.sc-prive #prono { left: 800px; right: auto; top: 840px !important; width: 420px; }
+/* Privé : le module prend la place des stats, le temps de l'affichage */
+body.sc-prive #pop { left: 800px; top: 400px; }
+body.sc-prive.pop #menu { visibility: hidden; }
 body.sc-prive #chat, body.sc-brb #chat { right: 64px; bottom: 96px; width: 440px; }
 
 body.sc-brb #sceneIn .title { font-size: 190px; }
 body.sc-brb #menu { left: 96px; top: 560px; width: 880px; }
 body.sc-brb #menu .inner { grid-template-columns: 1fr 1fr; }
 body.sc-brb #prono { left: 1016px; right: auto; top: 560px !important; width: 360px; }
-body.sc-brb #pop { left: 1016px; top: 96px; }
+body.sc-brb #pop { left: 1016px; top: 96px; max-width: 390px; }
 
 /* ---------- transparence pendant que le streamer joue ---------- */
 .fade-t { transition: opacity .45s var(--ease); }

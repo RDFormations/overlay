@@ -50,6 +50,10 @@ Toutes les valeurs sont **fictives (exemple)**. Le fond est une capture de CS2 a
 | <img src="docs/screenshots/18-points.jpg" alt="Points de prono dans le panneau" width="360"> | **Points de prono** : le barème se règle dans le panneau, avec le classement complet. Tu peux chercher un pseudo, ajuster ses points ou le retirer. |
 |---|---|
 
+<img src="docs/screenshots/20-delai.jpg" alt="Délai du stream et thèmes dans le panneau" width="360">
+
+**Délai et thèmes** : ajouter ou retirer le délai du stream, et choisir le look de l'overlay.
+
 <img src="docs/screenshots/16-chat.jpg" alt="Chat en direct, page seule" width="300">
 
 **Chat en direct en page seule** (`chat.html`) : pour un deuxième écran, ou comme dock dans OBS.
@@ -155,6 +159,23 @@ Un prono raté remet la série à zéro. Tout se règle dans le panneau, section
 - **Dans le chat** : `!points` donne au viewer ses points, son rang, ses pronos justes et sa série. `!points pseudo` donne ceux d'un autre viewer. `!top` donne le top 5. Les réponses viennent de Nightbot : copie les deux commandes dans la section Nightbot du panneau.
 - **Le classement** : cherche un pseudo, puis **+1**, **−1** ou **Retirer**. **Donner** ajoute des points à n'importe qui ; un nombre négatif en retire. Les points ne descendent jamais sous 0.
 - **Sauvegarde** : les points sont dans `app/data/settings.json`. Une mise à jour ne touche jamais ce fichier. **Remettre les points à zéro** demande une confirmation et copie d'abord le classement dans `app\data\backups\reglages\`.
+
+### Délai du stream
+
+Pour éviter qu'un adversaire regarde ton live. Dans le panneau, carte **Délai du stream** : choisis une durée (15 s à 5 min, ou un nombre jusqu'à 900 s), **Ajouter le délai**, puis **Retirer le délai** quand tu veux.
+
+| Logiciel | Ce que fait le bouton |
+|---|---|
+| **OBS** (activé dans la régie) | Règle le « Retard du flux » tout seul. OBS ne l'applique qu'au démarrage d'un live. Si tu es déjà en live, le panneau propose **Couper et relancer le live** et demande confirmation : les viewers voient une coupure. |
+| **Streamlabs** | L'appli ne peut pas régler le délai. Le panneau t'indique quoi mettre dans **Paramètres → Avancé → Délai du stream**. Clique quand même le bouton, pour que Nightbot et les votes suivent. |
+
+Tant qu'un délai est actif, Nightbot répond avec les données que les viewers voient, pas celles du direct. Les votes `!w` / `!l`, `!mvp` et `!vote` restent ouverts plus longtemps. Le prono de round est en pause : le round serait déjà fini quand les viewers le voient commencer.
+
+### Thèmes
+
+Six thèmes au choix, dans la même carte du panneau : **Tactique brut**, **Néon**, **Arctique**, **Désert**, **Rétro**, **Papier**. Les éléments et leur place ne changent pas : seulement les couleurs, les coins et les effets. Le changement est immédiat, rien à refaire dans OBS ou Streamlabs. Chaque thème garde une couleur pour Premier et une pour Faceit.
+
+![Les six thèmes](docs/screenshots/19-themes.jpg)
 
 ### Nightbot : mettre les commandes en ligne
 

@@ -6,6 +6,8 @@ import { Faceit, normalizePlayer, sessionCount, faceitScoreboard, historyOutcome
 import { Cs2Config } from './cs2config.js';
 import { TwitchChat } from './twitch.js';
 import { ChatGames } from './chatgames.js';
+import { StreamDelay } from './delay.js';
+import { themeId } from '../shared/themes.js';
 import { Foreground } from './regie/foreground.js';
 import { Obs } from './regie/obs.js';
 import { Streamlabs } from './regie/streamlabs.js';
@@ -26,6 +28,13 @@ export class Hub extends EventEmitter {
     this.games = new ChatGames({ settings, gsi: this.gsi });
     this.fg = new Foreground();
     this.regie = new Regie({ settings, foreground: this.fg, gsi: this.gsi, obs: new Obs(config.obs), streamlabs: new Streamlabs(config.streamlabs) });
+    this.delay = new StreamDelay({
+      settings,
+      obs: this.regie.targets.obs,
+      capture: () => { const { chat, ...st } = this.state(); return { ...st, pronos: this.games.leaderboard() }; },
+    });
+    this.games.delaySec = () => this.delay.effective;
+    this.delay.on('change', () => this.changed());
     this.chat = [];
     this.chatLog = []; // historique plus long pour l'onglet chat du panneau (pas envoyé à l'overlay)
     this.premierByAccount = {};
@@ -235,6 +244,8 @@ export class Hub extends EventEmitter {
       demo: this.demo,
       streamerName: this.config.streamerName || acc?.label || '',
       queue: s.queue,
+      theme: themeId(s.theme),
+      delay: this.delay.status(),
       activeAccount: acc ? { id: acc.id, label: acc.label, steam64: acc.steam64 || null, faceitNickname: acc.faceitNickname || null } : null,
       accounts: s.accounts.map((a) => ({ id: a.id, label: a.label, steam64: a.steam64 || null, faceitNickname: a.faceitNickname || null })),
       accountCheck: {

@@ -17,6 +17,8 @@ export const DEFAULT_RULES = [
 export function defaultSettings() {
   return {
     queue: 'premier',
+    theme: 'tactique',
+    delay: { seconds: 0, preset: 30 }, // délai du stream, en secondes (0 = aucun)
     activeAccountId: 'main',
     accounts: [
       { id: 'main', label: 'Main', steam64: '', faceitNickname: '' },

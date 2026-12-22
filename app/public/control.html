@@ -27,6 +27,28 @@
 </div>
 
 <main class="grid">
+  <section class="card" aria-labelledby="h-delay">
+    <h2 id="h-delay">Délai du stream</h2>
+    <p id="delayTxt" class="big" aria-live="polite"></p>
+    <div class="btns" role="group" aria-label="Durée du délai">
+      <button data-delay="15">15 s</button><button data-delay="30">30 s</button><button data-delay="60">1 min</button><button data-delay="120">2 min</button><button data-delay="300">5 min</button>
+    </div>
+    <label class="field">Durée en secondes<input id="delaySec" type="number" min="1" max="900" step="5"></label>
+    <div class="btns"><button id="delayOn" class="primary">Ajouter le délai</button><button id="delayOff">Retirer le délai</button></div>
+    <p id="delayErr" class="warn" role="alert" hidden></p>
+    <div id="delayRestart" class="sub" hidden>
+      <p class="hint">OBS n'applique le délai qu'au démarrage d'un live. Ton live actuel n'a pas encore changé.</p>
+      <button id="restartStream">Couper et relancer le live</button>
+    </div>
+    <p id="delayObs" class="hint"></p>
+    <p id="delaySl" class="hint" hidden></p>
+    <p class="hint">Avec un délai, Nightbot répond avec le même retard que la vidéo, les votes restent ouverts plus longtemps, et le prono de round se met en pause.</p>
+    <div class="sub">
+      <h3>Thème de l'overlay</h3>
+      <div id="themes" class="themes" role="group" aria-label="Thème de l'overlay"></div>
+    </div>
+  </section>
+
   <!-- Colonne 1 -->
   <section class="card" aria-labelledby="h-mode">
     <h2 id="h-mode">Ce qui passe à l'écran</h2>

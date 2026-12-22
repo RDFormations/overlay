@@ -25,16 +25,22 @@ export class ChatGames extends EventEmitter {
     this.rain = null;      // { emotes:[{id,code}], until }
     this.recentEmotes = [];
     this.lastTrigger = {};
+    this.delaySec = () => 0; // délai du stream (branché par hub.js)
     this.names = new Map(); // login → pseudo affiché, vu dans le chat
 
     gsi.on('warmup', () => this.openMapProno());
     gsi.on('freezetime', (g) => {
       if ((g.roundsPlayed ?? 0) === 0 && !this.mapProno.open && this.cfg.mapProno && !this.mapProno.locked) this.openMapProno();
-      if (this.cfg.roundProno) this.roundProno = { open: true, votes: new Map(), result: null };
+      // Avec un délai, le round est fini avant que les viewers voient le freezetime : pas de prono de round
+      if (this.cfg.roundProno && !this.delaySec()) this.roundProno = { open: true, votes: new Map(), result: null };
       this.emit('change');
     });
     gsi.on('roundLive', (g) => {
-      if (this.mapProno.open && (g.roundsPlayed ?? 0) >= 0) { this.mapProno.open = false; this.mapProno.locked = true; }
+      if (this.mapProno.open && (g.roundsPlayed ?? 0) >= 0) {
+        this.mapProno.open = false;
+        this.mapProno.locked = true;
+        this.mapProno.lateUntil = Date.now() + this.delaySec() * 1000; // les viewers sont en retard : leurs votes aussi
+      }
       this.roundProno.open = false;
       this.emit('change');
     });
@@ -118,15 +124,16 @@ export class ChatGames extends EventEmitter {
       this.mapProno.result = { outcome: res, ...r, until: Date.now() + 8000 };
     }
     this.mapProno.open = false;
+    this.mapProno.lateUntil = 0;
     this.emit('change');
   }
   // Appelé quand le scoreboard de fin de map est prêt
   openMvp(names) {
-    this.mvp = { open: true, until: Date.now() + 30_000, votes: new Map(), names: names.map((n) => n.toLowerCase()), display: names };
+    this.mvp = { open: true, until: Date.now() + 30_000 + this.delaySec() * 1000, votes: new Map(), names: names.map((n) => n.toLowerCase()), display: names };
     this.emit('change');
   }
   openMapVote(seconds = 60) {
-    this.vote = { open: true, until: Date.now() + seconds * 1000, votes: new Map() };
+    this.vote = { open: true, until: Date.now() + (seconds + this.delaySec()) * 1000, votes: new Map() };
     this.emit('change');
   }
   closeMapVote() {
@@ -170,7 +177,7 @@ export class ChatGames extends EventEmitter {
     const cmd = cmdRaw.toLowerCase();
     const arg = rest.join(' ').trim();
     let ch = false;
-    if ((cmd === 'w' || cmd === 'l') && this.mapProno.open) { this.mapProno.votes.set(user, cmd); ch = true; }
+    if ((cmd === 'w' || cmd === 'l') && (this.mapProno.open || Date.now() < (this.mapProno.lateUntil || 0))) { this.mapProno.votes.set(user, cmd); ch = true; }
     else if (/^[0-3]$/.test(cmd) && this.roundProno.open) { this.roundProno.votes.set(user, Number(cmd)); ch = true; }
     else if (cmd === 'mvp' && this.mvp.open && arg) {
       const n = arg.toLowerCase().replace(/^@/, '');

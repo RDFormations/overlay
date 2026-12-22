@@ -8,6 +8,7 @@ import { Settings } from './settings.js';
 import { Hub } from './hub.js';
 import { nightbotReply, COMMANDS } from '../shared/nightbot.js';
 import { startDemo } from './demo.js';
+import { THEMES } from '../shared/themes.js';
 import { Tunnel } from './tunnel.js';
 import { runStreamlabsSetup, withStreamlabs, MODES } from './regie/streamlabs-setup.js';
 import { backupStreamlabs, listBackups, restoreStreamlabs } from './regie/streamlabs-backup.js';
@@ -67,7 +68,7 @@ function nightbot(res, url) {
   const m = /^\/nightbot\/([a-z]+)(\.json)?$/.exec(url.pathname);
   if (!m || !COMMANDS.includes(m[1])) return send(res, 404, 'Commande inconnue.');
   const q = Object.fromEntries(url.searchParams);
-  const text = nightbotReply(m[1], q, { ...hub.state(), pronos: hub.games.leaderboard() });
+  const text = nightbotReply(m[1], q, hub.delay.delayedState());
   if (m[2]) return json(res, { text });
   return send(res, 200, text);
 }
@@ -144,6 +145,7 @@ const actions = {
   async settings(b) {
     // Patch des champs que control.html a le droit de changer
     const s = settings.data;
+    if (THEMES.some((t) => t.id === b.theme)) s.theme = b.theme;
     if (b.queue === 'premier' || b.queue === 'faceit') s.queue = b.queue;
     if (b.activeAccountId && s.accounts.some((a) => a.id === b.activeAccountId)) s.activeAccountId = b.activeAccountId;
     if (Array.isArray(b.accounts)) {
@@ -181,6 +183,8 @@ const actions = {
     if (b.activeAccountId || b.accounts) hub.refreshAll();
     hub.changed();
   },
+  async setDelay(b) { await hub.delay.set(b.seconds); return { delay: hub.delay.status() }; },
+  restartStream() { hub.delay.restart(); },
   async refresh() { await hub.refreshAll(); },
   async sessionOpen() { await hub.openSession(); },
   sessionClose() { hub.closeSession(); },

@@ -55,6 +55,7 @@ function render(s) {
   const liveRound = g?.roundPhase === 'live';
   const mods = s.modules || { chat: true, cam: true, stats: true };
   document.body.classList.toggle('faceit', faceit);
+  document.documentElement.dataset.theme = params.get('theme') || s.theme || 'tactique';
   // Transparence pendant que le streamer joue : round live, en vie, pas en spectate
   const playing = !AWAY && mods.liveFade !== false && screen === 'live' && liveRound && !g?.spectating;
   document.body.classList.toggle('playing', playing);
@@ -95,12 +96,13 @@ function render(s) {
   renderProno(s, screen, liveRound);
 
   // ----- colonne de droite empilée : rail → toast → prono, puis le chat se réduit
-  const column = AWAY ? 0 : stackRight(screen);
+  const column = AWAY ? { extra: 0, y: 0 } : stackRight(screen);
 
   // ----- chat
   show('chat', mods.chat);
-  const chatMax = { bureau: 4, prive: 9, brb: 11 }[SCENE] ?? (screen === 'menu' ? 6 : column > 0 ? 3 : 5);
+  const chatMax = { bureau: 4, prive: 9, brb: 11 }[SCENE] ?? (screen === 'menu' ? 6 : column.extra > 0 ? 3 : 5);
   renderChat(s.chat || [], chatMax);
+  fitChat(screen, column.y);
 
   // ----- fin de map
   const trig = s.games?.trigger;
@@ -124,7 +126,8 @@ function render(s) {
   if (SCENE === 'prive' || SCENE === 'brb') renderScene(s);
 
   // ----- modules à la demande
-  const popOn = !!trig && trig.module !== 'scoreboard' && !liveRound;
+  const popOn = !!trig && trig.module !== 'scoreboard' && !liveRound && !boardOn; // jamais par-dessus le tableau
+  document.body.classList.toggle('pop', popOn);
   show('pop', popOn);
   if (popOn) renderPop(s, trig.module);
 
@@ -213,7 +216,7 @@ function renderRail(s, faceit) {
   }
 }
 
-// Place toast et prono sous le rail. Renvoie le nombre de modules ajoutés sous le rail.
+// Place toast et prono sous le rail. Renvoie le nombre de modules ajoutés et le premier pixel libre dessous.
 function stackRight(screen) {
   let y = 300;
   let extra = 0;
@@ -225,7 +228,7 @@ function stackRight(screen) {
     y += el.offsetHeight + 10;
     extra++;
   }
-  return screen === 'live' ? extra : 0;
+  return { extra: screen === 'live' ? extra : 0, y };
 }
 
 function bars(entries, total) {
@@ -290,7 +293,7 @@ function renderChat(list, max) {
   const fresh = new Set(ids.filter((id) => !shown.includes(id)));
   box.innerHTML = want.map((m) => {
     const color = m.color && m.role !== 'streamer' ? ` style="color:${esc(m.color)}"` : '';
-    return `<div class="msg fade-t cut-r r-${esc(m.role)}${fresh.has(m.id) ? ' new' : ''}" data-id="${esc(m.id)}"><span class="who"${color}>${esc(m.displayName)}</span><span class="txt">${emoteHtml(m)}</span></div>`;
+    return `<div class="msg fade-t cut-r r-${esc(m.role)}${fresh.has(m.id) ? ' new' : ''}" data-id="${esc(m.id)}"><span class="who"${color}><span>${esc(m.displayName)}</span></span><span class="txt">${emoteHtml(m)}</span></div>`;
   }).join('');
   if (fresh.size && shown.length) {
     let h = 0;
@@ -299,6 +302,24 @@ function renderChat(list, max) {
   }
   shown.length = 0;
   shown.push(...ids);
+}
+
+// Le chat grandit vers le haut : on cache les plus vieux messages dès qu'ils toucheraient
+// le rail, les pronos ou le haut de l'écran. Hauteurs = `bottom` de #chat dans overlay.css.
+function fitChat(screen, columnY) {
+  const bottom = { bureau: 72, prive: 96, brb: 96 }[SCENE] ?? (screen === 'menu' ? 120 : 262);
+  let top = columnY;
+  if (SCENE === 'bureau') top = $('prono').classList.contains('off') ? 40 : 96 + $('prono').offsetHeight + 10;
+  else if (AWAY) top = 80;
+  let room = 1080 - bottom - top;
+  const msgs = [...$('chat').querySelectorAll('.msg')].reverse();
+  for (const el of msgs) el.hidden = false;
+  let full = false;
+  for (const el of msgs) {
+    room -= el.offsetHeight + 4;
+    if (room < 0) full = true;
+    el.hidden = full;
+  }
 }
 
 function renderBoard(sb) {
