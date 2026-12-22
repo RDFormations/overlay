@@ -10,6 +10,8 @@ Overlay CS2 pour Twitch, avec :
 
 Le HUD de CS2 reste à l'écran : l'overlay ajoute seulement le rating, l'ELO, la cam, le chat et les jeux du chat.
 
+**➜ [Guide d'installation simple](INSTALLATION.md)** : 6 étapes, du téléchargement au premier test.
+
 ![Démo de l'overlay](docs/demo.gif)
 
 Vidéo complète : [`docs/demo.mp4`](docs/demo.mp4) (45 s). Démo jouable dans le navigateur : https://claude.ai/artifact/Tg8gaUCpM3wbn939Ar6RWn
