@@ -1,4 +1,4 @@
-// API publique Leetify v3. Les métriques gardent leur nom et leur échelle d'origine.
+// API publique Leetify v3. Les métriques gardent leur nom et l'échelle affichée sur leetify.com.
 // Seul calcul local : ADR = total_damage / rounds_count (affiché comme ADR, pas comme métrique Leetify).
 const BASE = 'https://api-public.cs-prod.leetify.com';
 
@@ -27,12 +27,21 @@ const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : nul
 const round1 = (x) => (x == null ? null : Math.round(x * 10) / 10);
 const OUT = { win: 'W', loss: 'L', tie: 'T' };
 
+// leetify_rating arrive en fraction (-0.098) ; leetify.com affiche la même note en points (-9.8).
+// Une série dont aucune note ne dépasse 1 est en fraction ; sinon elle est déjà en points, on n'y touche pas.
+export function ratingReader(rows) {
+  const xs = (rows || []).map((r) => r?.leetify_rating).filter((x) => typeof x === 'number');
+  const k = xs.some((x) => Math.abs(x) > 1) ? 1 : 100;
+  return (r) => (typeof r?.leetify_rating === 'number' ? Math.round(r.leetify_rating * k * 100) / 100 : null);
+}
+
 // profile + matches → bloc « premier » du state.json
 export function normalizePremier(profile, matches, steam64) {
   if (!profile) return null;
   const recent = (profile.recent_matches || []).filter((m) => m.data_source === 'matchmaking').slice(0, 10);
   const form = recent.map((m) => OUT[m.outcome] || '?');
-  const ratings = recent.map((m) => m.leetify_rating).filter((x) => typeof x === 'number');
+  const note = ratingReader(profile.recent_matches);
+  const ratings = recent.map(note).filter((x) => x != null);
   const list = Array.isArray(matches) ? matches : matches?.matches || [];
   const mm = list.filter((m) => m.data_source === 'matchmaking');
   const rating = profile.ranks?.premier ?? recent.find((m) => typeof m.rank === 'number')?.rank ?? null;
@@ -52,7 +61,7 @@ export function normalizePremier(profile, matches, steam64) {
       utility: r.utility ?? null,
     },
     lastMatch: mm[0] ? matchSummary(mm[0], steam64) : null,
-    recentMaps: recent.map((m) => ({ map: m.map_name, outcome: OUT[m.outcome] || '?', leetify: m.leetify_rating ?? null })),
+    recentMaps: recent.map((m) => ({ map: m.map_name, outcome: OUT[m.outcome] || '?', leetify: note(m) })),
     matchesForMaps: mm.slice(0, 30).map((m) => matchSummary(m, steam64)),
   };
 }
@@ -82,7 +91,7 @@ export function matchSummary(m, steam64) {
           deaths: me.total_deaths ?? null,
           assists: me.total_assists ?? null,
           adr: me.total_damage != null && me.rounds_count ? round1(me.total_damage / me.rounds_count) : null,
-          leetifyRating: me.leetify_rating ?? null,
+          leetifyRating: ratingReader(m.stats)(me),
         }
       : null,
   };
@@ -92,6 +101,7 @@ export function matchSummary(m, steam64) {
 // on regroupe par rounds_won (même équipe = même nombre de rounds gagnés).
 export function leetifyScoreboard(m, steam64) {
   const stats = m.stats || [];
+  const note = ratingReader(stats);
   const me = stats.find((s) => s.steam64_id === steam64);
   const row = (s) => ({
     name: s.name,
@@ -101,7 +111,7 @@ export function leetifyScoreboard(m, steam64) {
       s.total_deaths ?? null,
       s.total_assists ?? null,
       s.total_damage != null && s.rounds_count ? Math.round(s.total_damage / s.rounds_count) : null,
-      s.leetify_rating ?? null,
+      note(s),
     ],
   });
   const byWon = new Map();

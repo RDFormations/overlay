@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Gsi } from '../src/gsi.js';
-import { normalizePremier, leetifyScoreboard } from '../src/leetify.js';
+import { normalizePremier, leetifyScoreboard, matchSummary } from '../src/leetify.js';
 import { faceitScoreboard, sessionCount } from '../src/faceit.js';
 import { parseKv, parseConvars, parseVideo } from '../src/cs2config.js';
 import { parsePrivmsg } from '../src/twitch.js';
@@ -58,6 +58,16 @@ test('Leetify : forme sur matchmaking, ADR calculé, métriques non renommées',
   assert.ok(sb.teams[0].players[0].isMe);
   assert.deepEqual(sb.score, [13, 9]);
   assert.equal(sb.won, true);
+});
+
+test('Leetify : note en fraction affichée en points comme sur leetify.com, points gardés tels quels', () => {
+  const m = (r) => ({ data_source: 'matchmaking', outcome: 'loss', map_name: 'de_mirage', leetify_rating: r });
+  const p = normalizePremier({ recent_matches: [m(-0.098), m(-0.0021), m(0.0312), m(null)] }, [], ME);
+  assert.deepEqual(p.recentMaps.map((x) => x.leetify), [-9.8, -0.21, 3.12, null]);
+  assert.equal(p.leetifyAvg, -2.3);
+  const match = { id: 'm', stats: [{ steam64_id: ME, name: 'a', leetify_rating: 0.046, rounds_won: 13 }, { steam64_id: 'x', name: 'b', leetify_rating: -0.02, rounds_won: 9 }] };
+  assert.equal(matchSummary(match, ME).me.leetifyRating, 4.6);
+  assert.deepEqual(leetifyScoreboard(match, ME).teams.map((t) => t.players[0].values.at(-1)), [4.6, -2]);
 });
 
 test('Faceit : colonnes présentes seulement, session comptée depuis l\'ouverture', () => {

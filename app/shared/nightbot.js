@@ -3,7 +3,7 @@
 
 const MAX = 399;
 export const fmtInt = (n) => (n == null ? '?' : Math.round(n).toLocaleString('fr-FR').replace(/\s/g, ' '));
-const signed = (x) => (x == null ? '?' : (x > 0 ? '+' : '') + x.toFixed(1));
+const signed = (x) => { const v = x == null ? null : Math.round(x * 10) / 10; return v == null ? '?' : v ? (v > 0 ? '+' : '') + v.toFixed(1) : '0.0'; };
 const fix = (x, d = 2) => (x == null ? '?' : Number(x).toFixed(d));
 const mapName = (m) => (m ? m.replace(/^de_|^cs_/, '').replace(/^./, (c) => c.toUpperCase()) : '?');
 const clip = (s) => (s.length > MAX ? s.slice(0, MAX - 1) + '…' : s);

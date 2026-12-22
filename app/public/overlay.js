@@ -4,7 +4,7 @@ import { watchBuild } from './live.js';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (n) => (n == null ? '—' : Math.round(n).toLocaleString('fr-FR').replace(/\s/g, ' '));
-const signed = (x) => (x == null ? '—' : (x > 0 ? '+' : '') + Number(x).toFixed(1));
+const signed = (x) => { const v = x == null ? null : Math.round(Number(x) * 10) / 10; return v == null ? '—' : v ? (v > 0 ? '+' : '') + v.toFixed(1) : '0.0'; };
 const mapName = (m) => (m ? m.replace(/^de_|^cs_/, '').replace(/^./, (c) => c.toUpperCase()) : '—');
 const params = new URLSearchParams(location.search);
 
