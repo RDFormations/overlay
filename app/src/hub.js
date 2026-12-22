@@ -78,9 +78,10 @@ export class Hub extends EventEmitter {
 
   // ---------- Chat ----------
   onChat(m) {
+    m = { ...m, ts: Date.now() };
     this.chat.push(m);
     if (this.chat.length > 30) this.chat.splice(0, this.chat.length - 30);
-    const entry = { ...m, ts: Date.now() };
+    const entry = { ...m };
     this.chatLog.push(entry);
     if (this.chatLog.length > 200) this.chatLog.splice(0, this.chatLog.length - 200);
     this.emit('chatlog', { type: 'msg', m: entry });
@@ -104,8 +105,21 @@ export class Hub extends EventEmitter {
   onMixed(cmd) {
     if (cmd === 'scoreboard' && !this.lastScoreboard) return;
     if (cmd === 'scoreboard' && this.gsi.game?.map && this.gsi.game.mapPhase !== 'gameover') return; // après la game seulement
+    if (cmd === 'fiche' && (!this.fiche() || (this.gsi.game?.map && this.gsi.game.activity !== 'menu' && this.gsi.game.mapPhase !== 'gameover'))) return; // grande fiche : jamais en game
     if (cmd === 'session' && !this.settings.data.faceitSession.open) return;
     this.games.showModule(cmd);
+  }
+
+  // Fiche de la dernière game du compte actif, dans la file affichée
+  fiche() {
+    const p = this.premierByAccount[this.settings.activeAccount?.id];
+    return (this.settings.data.queue === 'faceit' ? p?.ficheFaceit : p?.fiche) || null;
+  }
+  // Après le tableau de fin de map : la fiche du même match
+  ficheAfterBoard(matchId) {
+    if (this.settings.data.modules.fiche === false || this.fiche()?.id !== matchId) return;
+    if (this.gsi.game?.roundPhase === 'live') return;
+    this.games.showModule('fiche', true);
   }
 
   // ---------- Données après game ----------
@@ -203,6 +217,7 @@ export class Hub extends EventEmitter {
           this.games.openMvp(sb.teams.flatMap((t) => t.players.map((x) => x.name)));
           setTimeout(() => this.changed(), 12_100).unref();
           this.refreshAll();
+          setTimeout(() => this.ficheAfterBoard(sb.matchId), 12_600).unref();
           this.changed();
           return;
         }
@@ -272,6 +287,7 @@ export class Hub extends EventEmitter {
             },
           }
         : { elo: null, level: null, region: null, lastMatch: null, session: { open: se.open, startedAt: se.startedAt, startElo: se.startElo, wins: 0, losses: 0, eloDelta: null } },
+      fiche: this.fiche(),
       lastScoreboard: this.lastScoreboard,
       scoreboardVisible: now < this.scoreboardUntil,
       scoreboardPending: !!this.pendingScoreboard,
@@ -283,7 +299,7 @@ export class Hub extends EventEmitter {
         monitor: s.manual.monitor || null,
         crosshairShareCode: s.manual.crosshairShareCode || null,
       },
-      chat: this.chat.slice(-8).map(({ id, displayName, color, role, text, emotes }) => ({ id, displayName, color, role, text, emotes })),
+      chat: this.chat.slice(-8).map(({ id, ts, displayName, color, role, text, emotes }) => ({ id, ts, displayName, color, role, text, emotes })),
       toast: this.toast && this.toast.until > now ? this.toast : null,
       games: this.games.snapshot(),
       modules: s.modules,

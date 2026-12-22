@@ -199,8 +199,9 @@ const actions = {
       }));
       if (!s.accounts.some((a) => a.id === s.activeAccountId)) s.activeAccountId = s.accounts[0]?.id;
     }
-    if (b.modules) for (const k of ['chat', 'cam', 'stats', 'liveFade']) if (k in b.modules) s.modules[k] = !!b.modules[k];
+    if (b.modules) for (const k of ['chat', 'cam', 'stats', 'fiche', 'liveFade']) if (k in b.modules) s.modules[k] = !!b.modules[k];
     if (b.scenes) for (const k of ['priveTitle', 'priveSub', 'brbTitle', 'brbSub']) if (k in b.scenes) s.scenes[k] = String(b.scenes[k] ?? '').slice(0, 60);
+    if (b.modules && 'chatSeconds' in b.modules) s.modules.chatSeconds = Math.max(0, Math.min(3600, Math.round(Number(b.modules.chatSeconds) || 0))); // 0 = ils restent
     if (b.modules && 'liveOpacity' in b.modules) s.modules.liveOpacity = Math.max(0.15, Math.min(1, Number(b.modules.liveOpacity) || 0.5));
     if (b.manual) {
       if ('dpi' in b.manual) s.manual.dpi = Number(b.manual.dpi) > 0 ? Math.round(Number(b.manual.dpi)) : null;

@@ -86,6 +86,9 @@
       <label class="tog"><input type="checkbox" data-module="stats"> Stats (rail, menu)</label>
       <label class="tog"><input type="checkbox" data-module="cam"> Cadre cam</label>
       <label class="tog"><input type="checkbox" data-module="chat"> Chat</label>
+      <label class="field">Les messages du chat restent à l'écran
+        <select id="chatSeconds"><option value="0">Toujours (les nouveaux poussent les anciens)</option><option value="5">5 secondes</option><option value="10">10 secondes</option><option value="15">15 secondes</option><option value="20">20 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></label>
+      <label class="tog"><input type="checkbox" data-module="fiche"> Fiche de la game après le tableau de fin de map</label>
       <label class="tog"><input type="checkbox" data-module="liveFade"> Transparence pendant que je joue</label>
       <label class="field">Opacité en plein round : <output id="liveOpOut"></output>
         <input type="range" id="liveOp" min="15" max="100" step="5">
@@ -96,7 +99,7 @@
       <h3>Afficher maintenant</h3>
       <p class="hint">Même effet qu'une commande du chat, sans cooldown. Ignoré pendant un round live.</p>
       <div class="btns">
-        <button data-show="crosshair">Viseur</button><button data-show="form">Forme</button><button data-show="last">Dernière</button>
+        <button data-show="crosshair">Viseur</button><button data-show="form">Forme</button><button data-show="last">Dernière</button><button data-show="fiche">Fiche</button>
         <button data-show="session">Session</button><button data-show="top">Top pronos</button><button id="showBoard">Tableau 12 s</button>
       </div>
     </div>

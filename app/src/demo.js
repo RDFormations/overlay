@@ -1,6 +1,8 @@
 // Mode démo : toutes les valeurs sont FICTIVES (exemple). Aucune API n'est appelée.
 // Les faux paquets GSI passent par le vrai code (gsi.handle) pour tester les transitions.
 
+import { matchFiche } from './fiche.js';
+
 const ME = '76561190000000001';
 const MATE = '76561190000000002';
 
@@ -14,6 +16,9 @@ const premierExample = {
   ],
   matchesForMaps: [],
 };
+// Match et moyennes FICTIFS (exemple), au format Leetify : ils passent par le vrai calcul de la fiche
+premierExample.fiche = matchFiche({ stats: [{ steam64_id: ME, preaim: 8.9, reaction_time: 0.541, accuracy_enemy_spotted: 0.42, accuracy_head: 0.23, spray_accuracy: 0.45, counter_strafing_shots_good_ratio: 0.78, he_foes_damage_avg: 11.4, flashbang_hit_foe_avg_duration: 2.6, utility_on_death_avg: 118, flashbang_thrown: 12, flashbang_hit_foe: 9, flashbang_leading_to_kill: 2, smoke_thrown: 11, molotov_thrown: 7, he_thrown: 6, multi2k: 5, multi3k: 2, multi4k: 1, multi5k: 0 }] }, ME, premierExample.lastMatch,
+  { preaim: 11.2, reaction_time_ms: 586, accuracy_enemy_spotted: 35, accuracy_head: 19, spray_accuracy: 37, counter_strafing_good_shots_ratio: 81, he_foes_damage_avg: 7.5, flashbang_hit_foe_avg_duration: 3, utility_on_death_avg: 153 });
 
 const scoreboardExample = {
   source: 'leetify', matchId: 'exemple', map: 'de_mirage', score: [13, 9], won: true,

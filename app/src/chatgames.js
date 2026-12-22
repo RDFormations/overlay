@@ -3,10 +3,10 @@
 // en fin de map ou au menu.
 import { EventEmitter } from 'node:events';
 
-const MIXED = { crosshair: 8000, form: 8000, session: 8000, last: 8000, scoreboard: 12000, top: 8000 };
+const MIXED = { crosshair: 8000, form: 8000, session: 8000, last: 8000, scoreboard: 12000, top: 8000, fiche: 15000 };
 // Valeurs par défaut, réglables dans le panneau (settings.chatGames.pointsRules).
 export const RULES = { map: 3, round: 1, participation: 0, streakEvery: 3, streakBonus: 2 };
-const COOLDOWN = { crosshair: 15000, form: 15000, session: 10000, last: 15000, scoreboard: 30000, top: 30000 };
+const COOLDOWN = { crosshair: 15000, form: 15000, session: 10000, last: 15000, scoreboard: 30000, top: 30000, fiche: 30000 };
 
 export class ChatGames extends EventEmitter {
   constructor({ settings, gsi }) {

@@ -148,6 +148,16 @@ const H = {
     }
     return t;
   },
+  fiche(s) {
+    const f = s.fiche;
+    if (!f) return "Pas encore de fiche. Leetify met quelques minutes après la fin d'une game.";
+    const v = (label, short) => { const r = f.rows.find((x) => x.label === label); return r ? `${short} ${r.value}${r.unit}` : null; };
+    const parts = [`Fiche ${mapName(f.map)}${f.score ? ` ${f.score[0]}-${f.score[1]}` : ''}`,
+      v('Placement du viseur', 'viseur'), v('Temps de réaction', 'réaction'), v('Précision, ennemi vu', 'précision'), v('Précision en spray', 'spray'),
+      v('Dégâts par HE', 'dégâts/HE'), v('Durée des flashs', 'flashs')];
+    if (f.compared) parts.push(`${f.better}/${f.compared} mieux que d'habitude`);
+    return parts.filter(Boolean).join(' · ');
+  },
   form(s, q) {
     const acc = account(s, q.acc);
     if (!acc) return unknownAcc(s);

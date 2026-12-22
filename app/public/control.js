@@ -68,6 +68,7 @@ function renderState(s) {
 
   for (const el of document.querySelectorAll('[data-module]')) el.checked = s.modules?.[el.dataset.module] !== false;
   for (const el of document.querySelectorAll('[data-scene-text]')) fill(el, s.scenes?.[el.dataset.sceneText]);
+  if (document.activeElement !== $('chatSeconds')) $('chatSeconds').value = String(s.modules?.chatSeconds || 0);
   const op = Math.round((s.modules?.liveOpacity ?? 0.5) * 100);
   fill($('liveOp'), op);
   $('liveOpOut').textContent = `${$('liveOp').value} %`;
@@ -199,7 +200,7 @@ function renderRegie(r) {
 // ---------- Nightbot ----------
 const NB = [
   ['crosshair', 15], ['res', 15], ['sens', 15], ['dpi', 15], ['viewmodel', 15], ['config', 30],
-  ['rank', 10, 'acc'], ['elo', 10], ['leetify', 15, 'acc'], ['last', 15], ['form', 15, 'acc'], ['session', 10],
+  ['rank', 10, 'acc'], ['elo', 10], ['leetify', 15, 'acc'], ['last', 15], ['fiche', 30], ['form', 15, 'acc'], ['session', 10],
   ['map', 10], ['kda', 10], ['scoreboard', 30], ['queue', 10],
   ['aim', 20], ['edpi', 20], ['winrate', 30], ['mapstats', 20, 'map'],
   ['points', 5, 'user'], ['top', 30],
@@ -283,7 +284,8 @@ document.addEventListener('click', async (e) => {
   try {
     if (b.id === 'tunnelCheck') { toast('Test en cours…'); await api('tunnelCheck', {}); }
     else if (b.dataset.queue) await api('settings', { queue: b.dataset.queue });
-    else if (b.dataset.show) { await api('showModule', { module: b.dataset.show }); toast('Affiché 8 s (sauf en plein round)'); }
+    else if (b.dataset.show) { if (b.dataset.show === 'fiche' && !S?.fiche) return toast('Pas encore de fiche : Leetify n’a pas de game récente');
+      await api('showModule', { module: b.dataset.show }); toast(`Affiché ${b.dataset.show === 'fiche' ? 15 : 8} s (sauf en plein round)`); }
     else if (b.dataset.scene) await api('regie', { scene: b.dataset.scene });
     else if (b.dataset.mod) await api('moderate', { kind: b.dataset.mod, id: b.dataset.id, action: b.dataset.act });
     else if (b.dataset.clear) await api('clearShown', { kind: b.dataset.clear });
@@ -349,6 +351,7 @@ document.addEventListener('change', async (e) => {
     if (el.id === 'account') await api('settings', { activeAccountId: el.value });
     else if (el.dataset.module) await api('settings', { modules: { [el.dataset.module]: el.checked } });
     else if (el.dataset.sceneText !== undefined) { await api('settings', { scenes: { [el.dataset.sceneText]: el.value } }); clean(el); toast('Texte mis à jour'); }
+    else if (el.id === 'chatSeconds') { await api('settings', { modules: { chatSeconds: Number(el.value) } }); el.blur(); toast('Durée des messages mise à jour'); }
     else if (el.id === 'liveOp') { await api('settings', { modules: { liveOpacity: Number(el.value) / 100 } }); clean(el); }
     else if (el.dataset.game) await api('settings', { chatGames: { [el.dataset.game]: el.checked } });
     else if (el.id === 'regieOn') await api('regie', { enabled: el.checked });

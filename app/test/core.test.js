@@ -70,6 +70,19 @@ test('Leetify : note en fraction affichée en points comme sur leetify.com, poin
   assert.deepEqual(leetifyScoreboard(match, ME).teams.map((t) => t.players[0].values.at(-1)), [4.6, -2]);
 });
 
+test('fiche : unités alignées sur le profil, plus bas = mieux, champ absent = pas affiché', () => {
+  const m = { id: 'm9', data_source: 'matchmaking', map_name: 'de_nuke', stats: [{ steam64_id: ME, preaim: 9, reaction_time: 0.6, accuracy_head: 0.25, flashbang_thrown: 1, multi3k: 2, rounds_won: 13, rounds_lost: 3 }] };
+  const f = normalizePremier({ stats: { preaim: 12, reaction_time_ms: 500, accuracy_head: 20 } }, [m], ME).fiche;
+  assert.deepEqual(f.rows.map((r) => [r.label, r.value, r.usual, Math.sign(r.gap)]), [['Placement du viseur', 9, 12, 1], ['Temps de réaction', 600, 500, -1], ['Précision tête', 25, 20, 1]]);
+  assert.equal(`${f.better}/${f.compared}`, '2/3');
+  assert.deepEqual(f.counts, [{ n: 1, label: 'flash lancée' }]);
+  assert.deepEqual(f.multi, [{ n: 3, times: 2 }]);
+  const t = nightbotReply('fiche', {}, { fiche: f });
+  assert.match(t, /^Fiche Nuke 13-3 · viseur 9° · réaction 600 ms · 2\/3 mieux/);
+  assert.equal(normalizePremier({}, [m], ME).fiche.compared, 0); // pas de moyennes : pas de comparaison
+  assert.equal(normalizePremier({}, [{ ...m, stats: [] }], ME).fiche, null);
+});
+
 test('Faceit : colonnes présentes seulement, session comptée depuis l\'ouverture', () => {
   const stats = { rounds: [{ match_id: 'f1', round_stats: { Map: 'de_mirage' }, teams: [
     { team_stats: { 'Final Score': '9' }, players: [{ player_id: 'b', nickname: 'zeta', player_stats: { Kills: '19', Deaths: '17', Assists: '2' } }] },

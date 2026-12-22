@@ -109,6 +109,8 @@ body.menu #chat { right: 40px; bottom: 120px; width: 460px; }
 .msg.r-sub .who { box-shadow: inset 4px 0 0 #6fb6ff; }
 .msg.new { animation: msgIn .26s var(--ease) both; }
 @keyframes msgIn { from { clip-path: inset(0 0 0 100%); transform: translateX(18px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+.msg.bye { animation: msgBye .4s linear both; }
+@keyframes msgBye { to { opacity: 0; } }
 .msg.old { animation: push .26s var(--ease) both; }
 @keyframes push { from { transform: translateY(var(--push, 32px)); } to { transform: none; } }
 
@@ -137,6 +139,51 @@ body.board #dim { opacity: 1; }
 @keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 #board tbody tr { animation: rowIn .3s var(--ease) both; }
 #pending { left: 760px; top: 300px; }
+
+/* ---------- fiche de la dernière game ---------- */
+#fiche { left: 480px; top: 250px; width: 920px; }
+#fiche .inner { padding: 14px 22px 16px; display: flex; flex-direction: column; gap: 12px; }
+#fiche .hd { display: flex; align-items: flex-end; gap: 16px; }
+#fiche .map, #fiche .score { font-size: 64px; text-transform: uppercase; }
+#fiche .score { color: var(--acc); }
+#fiche .res { margin-left: auto; }
+#fiche .res.loss { background: var(--loss); color: var(--ink); }
+#fiche .sum { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+#fiche .sum .val { font-size: 26px; }
+#fiche .sum i { font-style: normal; font-size: 16px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; }
+#fiche .mk { font-weight: 800; font-size: 20px; padding: 1px 10px; background: var(--acc); color: var(--acc-ink); }
+#fiche .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 32px; }
+#fiche .gt { font-weight: 800; font-size: 24px; text-transform: uppercase; color: var(--acc); border-bottom: 3px solid var(--acc); margin-bottom: 4px; }
+#fiche .fr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; padding: 5px 0; animation: rowIn .3s var(--ease) both; animation-delay: var(--d); }
+#fiche .l { font-family: 'Barlow'; font-weight: 600; font-size: 17px; }
+#fiche .v { font-weight: 800; font-size: 21px; text-align: right; line-height: 1.1; }
+#fiche .gauge { position: relative; align-self: center; height: 7px; background: linear-gradient(var(--dim), var(--dim)) 50% / 2px 100% no-repeat, var(--ink2); }
+#fiche .gauge b { position: absolute; top: 0; bottom: 0; background: var(--dim); animation: grow .6s var(--ease) both; animation-delay: calc(var(--d) + 150ms); }
+#fiche .up .gauge b { left: 50%; background: var(--acc); transform-origin: left; }
+#fiche .down .gauge b { right: 50%; background: var(--loss); transform-origin: right; }
+@keyframes grow { from { transform: scaleX(0); } }
+#fiche .u { font-family: 'Barlow'; font-weight: 600; font-size: 14px; color: var(--dim); min-width: 96px; text-align: right; }
+#fiche .cnt { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#fiche .cnt span { background: var(--ink2); padding: 3px 9px; font-family: 'Barlow'; font-weight: 600; font-size: 15px; }
+#fiche .cnt b { font-family: 'BarlowC'; font-weight: 800; font-size: 18px; }
+#fiche .ft { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 24px; font-family: 'Barlow'; font-weight: 600; font-size: 18px; }
+#fiche .ft b { font-weight: 800; font-size: 22px; color: var(--acc); }
+#fiche .notes { display: flex; align-items: baseline; gap: 14px; }
+#fiche .src { font-family: 'Barlow'; font-size: 13px; color: var(--dim); }
+#fiche .timer { height: 4px; background: var(--ink2); }
+#fiche .timer b { display: block; height: 100%; background: var(--acc); transform-origin: left; }
+#fiche:not(.off) .timer b { animation: drain 15s linear forwards; }
+/* Privé et BRB : moins de place, fiche plus serrée */
+body.sc-prive #fiche { left: 776px; top: 330px; width: 640px; }
+body.sc-brb #fiche { left: 96px; top: 530px; width: 900px; }
+body:is(.sc-prive, .sc-brb) #fiche .inner { padding: 10px 18px 10px; gap: 7px; }
+body:is(.sc-prive, .sc-brb) #fiche :is(.map, .score) { font-size: 46px; }
+body:is(.sc-prive, .sc-brb) #fiche .fr { padding: 2px 0; }
+body:is(.sc-prive, .sc-brb) #fiche .src { display: none; }
+body.sc-prive #fiche .cols { gap: 8px 20px; }
+body.sc-prive #fiche .l { font-size: 15px; }
+body.sc-prive #fiche .cnt span { font-size: 13px; padding: 2px 6px; }
+body.sc-brb.fiche #scene .cmds { visibility: hidden; }
 
 /* ---------- menu ---------- */
 #menu { left: 480px; top: 660px; width: 880px; }

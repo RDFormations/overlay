@@ -1,5 +1,7 @@
 // API publique Leetify v3. Les métriques gardent leur nom et l'échelle affichée sur leetify.com.
 // Seul calcul local : ADR = total_damage / rounds_count (affiché comme ADR, pas comme métrique Leetify).
+import { matchFiche } from './fiche.js';
+
 const BASE = 'https://api-public.cs-prod.leetify.com';
 
 export class Leetify {
@@ -46,6 +48,10 @@ export function normalizePremier(profile, matches, steam64) {
   const mm = list.filter((m) => m.data_source === 'matchmaking');
   const rating = profile.ranks?.premier ?? recent.find((m) => typeof m.rank === 'number')?.rank ?? null;
   const r = profile.rating || {};
+  const fiche = (src) => {
+    const m = list.find((x) => x.data_source === src);
+    return m ? matchFiche(m, steam64, matchSummary(m, steam64), profile.stats) : null;
+  };
   return {
     rating,
     form,
@@ -61,6 +67,8 @@ export function normalizePremier(profile, matches, steam64) {
       utility: r.utility ?? null,
     },
     lastMatch: mm[0] ? matchSummary(mm[0], steam64) : null,
+    fiche: fiche('matchmaking'),
+    ficheFaceit: fiche('faceit'),
     recentMaps: recent.map((m) => ({ map: m.map_name, outcome: OUT[m.outcome] || '?', leetify: note(m) })),
     matchesForMaps: mm.slice(0, 30).map((m) => matchSummary(m, steam64)),
   };

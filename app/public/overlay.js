@@ -102,7 +102,7 @@ function render(s) {
   // ----- chat
   show('chat', mods.chat);
   const chatMax = { bureau: 4, prive: 9, brb: 11 }[SCENE] ?? (screen === 'menu' ? 6 : column.extra > 0 ? 3 : 5);
-  renderChat(s.chat || [], chatMax);
+  renderChat(liveMessages(s.chat || [], mods.chatSeconds), chatMax);
   fitChat(screen, column.y);
 
   // ----- fin de map
@@ -114,8 +114,14 @@ function render(s) {
   show('pending', !AWAY && screen === 'gameover' && !boardOn && Date.now() - gameoverAt < 4000);
   if (screen === 'gameover' && !boardOn) setTimeout(() => show('pending', false), 4100);
 
+  // ----- fiche de la dernière game (jamais en plein round, jamais par-dessus le tableau)
+  const ficheOn = trig?.module === 'fiche' && !!s.fiche && !liveRound && !boardOn;
+  show('fiche', ficheOn);
+  document.body.classList.toggle('fiche', ficheOn);
+  if (ficheOn) renderFiche(s, trig.until);
+
   // ----- menu
-  const menuOn = mods.stats && (SCENE === 'prive' || SCENE === 'brb' || (SCENE === 'jeu' && screen === 'menu' && !boardOn));
+  const menuOn = mods.stats && !ficheOn && (SCENE === 'prive' || SCENE === 'brb' || (SCENE === 'jeu' && screen === 'menu' && !boardOn));
   show('menu', menuOn);
   if (menuOn) renderMenu(s, faceit);
 
@@ -127,7 +133,7 @@ function render(s) {
   if (SCENE === 'prive' || SCENE === 'brb') renderScene(s);
 
   // ----- modules à la demande
-  const popOn = !!trig && trig.module !== 'scoreboard' && !liveRound && !boardOn; // jamais par-dessus le tableau
+  const popOn = !!trig && !['scoreboard', 'fiche'].includes(trig.module) && !liveRound && !boardOn; // jamais par-dessus le tableau
   document.body.classList.toggle('pop', popOn);
   show('pop', popOn);
   if (popOn) renderPop(s, trig.module);
@@ -286,6 +292,25 @@ function emoteHtml(m) {
   const codes = new Map(m.emotes.map((e) => [e.code, e.id]));
   return m.text.split(/(\s+)/).map((w) => (codes.has(w) ? `<img alt="${esc(w)}" src="https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(codes.get(w))}/default/dark/2.0">` : esc(w))).join('');
 }
+// Durée des messages : 0 = ils restent jusqu'à ce que d'autres les remplacent
+const BYE = 400; // fondu de sortie
+let chatTimer = null;
+function liveMessages(list, seconds) {
+  clearTimeout(chatTimer);
+  const ms = (Number(seconds) || 0) * 1000;
+  if (!ms) return list;
+  const now = Date.now();
+  const left = list.filter((m) => !m.ts || now - m.ts < ms + BYE);
+  const next = Math.min(...left.filter((m) => m.ts).map((m) => m.ts + ms - now));
+  if (Number.isFinite(next)) {
+    chatTimer = setTimeout(() => {
+      const t = Date.now();
+      for (const m of left) if (m.ts && t - m.ts >= ms) $('chat').querySelector(`[data-id="${CSS.escape(m.id)}"]`)?.classList.add('bye');
+      chatTimer = setTimeout(() => { if (prev) render(prev); }, BYE + 20);
+    }, Math.max(0, next));
+  }
+  return left;
+}
 function renderChat(list, max) {
   const box = $('chat');
   const want = list.slice(-max);
@@ -340,6 +365,32 @@ function renderBoard(sb) {
     <table><thead><tr><th></th>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>
     <div class="row"><span class="src">${sb.source === 'faceit' ? 'Faceit · stats du match' : 'Leetify · match traité'}</span></div>
     <div class="timer"><b></b></div>`, sb.matchId);
+}
+
+const dec = (v, d) => Number(v).toFixed(d).replace('.', ',');
+function renderFiche(s, key) {
+  const f = s.fiche;
+  const res = f.outcome === 'win' ? '<span class="tag res">Victoire</span>' : f.outcome === 'loss' ? '<span class="tag res loss">Défaite</span>' : '';
+  let i = 0;
+  const row = (r) => {
+    const better = r.gap > 0.01;
+    const worse = r.gap < -0.01;
+    // 40 % d'écart = barre pleine
+    const w = r.gap == null ? 0 : Math.min(50, Math.abs(r.gap) * 125);
+    return `<div class="fr ${better ? 'up' : worse ? 'down' : ''}" style="--d:${(i += 1) * 70}ms"><span class="l">${esc(r.label)}</span><span class="v">${dec(r.value, r.dec)}${esc(r.unit)}</span>
+      <span class="gauge"><b style="width:${w}%"></b></span><span class="u">${r.usual == null ? '' : `${better ? '▲' : worse ? '▼' : '='} hab. ${dec(r.usual, r.dec)}`}</span></div>`;
+  };
+  const group = (g, title) => { const rows = f.rows.filter((r) => r.group === g); return rows.length ? `<div class="grp"><div class="gt">${title}</div>${rows.map(row).join('')}</div>` : ''; };
+  const me = f.me || {};
+  const R = s.premier?.ratings || {};
+  const notes = [['Aim', R.aim], ['Positioning', R.positioning], ['Utility', R.utility]].filter(([, v]) => v != null);
+  const counts = f.counts.length ? `<div class="cnt">${f.counts.map((c) => `<span><b>${c.n}</b> ${esc(c.label)}</span>`).join('')}</div>` : '';
+  put('ficheIn', `<div class="hd"><span class="tag">Dernière game</span><span class="big map">${esc(mapName(f.map))}</span><span class="big score">${f.score ? f.score.join('–') : ''}</span>${res}</div>
+    <div class="sum">${me.kills != null ? `<span class="val">${me.kills}/${me.deaths}/${me.assists}</span>` : ''}${me.adr != null ? `<span class="val"><i>ADR</i> ${Math.round(me.adr)}</span>` : ''}${me.leetifyRating != null ? `<span class="val"><i>Leetify</i> ${signed(me.leetifyRating)}</span>` : ''}${f.multi.filter((x) => x.n >= 3).map((x) => `<span class="mk">${x.times > 1 ? x.times + '× ' : ''}${x.n === 5 ? 'ACE' : x.n + 'K'}</span>`).join('')}</div>
+    <div class="cols">${group('aim', 'Aim')}<div class="grp2">${group('utility', 'Utility')}${counts}</div></div>
+    <div class="ft">${f.compared ? `<span class="verdict"><b>${f.better}/${f.compared}</b> mieux que d'habitude${f.best ? ` · point fort : ${esc(f.best)}` : ''}</span>` : ''}
+      ${notes.length ? `<span class="notes"><span class="cap">Notes du profil</span>${notes.map(([l, v]) => `<span>${l} <b>${Math.round(v)}</b></span>`).join('')}</span>` : ''}</div>
+    <div class="src">Leetify · hab. = moyenne du profil Leetify</div><div class="timer"><b></b></div>`, key);
 }
 
 function renderMenu(s, faceit) {

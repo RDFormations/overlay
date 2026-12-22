@@ -217,6 +217,23 @@ Ensuite, dans le panneau, section **Commandes Nightbot** : l'état du tunnel s'a
 
  Ne crée pas `!w`, `!l`, `!0`…`!3`, `!mvp` ni `!vote` dans Nightbot : l'overlay les lit directement dans le chat.
 
+### Fiche de la dernière game
+
+![Fiche de la dernière game](docs/screenshots/23-fiche-game.jpg)
+
+Elle reste 15 secondes à l'écran. En Premier, elle s'affiche toute seule après le tableau de fin de map. Sinon : commande `!fiche` dans le chat (hors game) ou bouton **Fiche** du panneau (hors round en cours).
+
+- **Aim** : placement du viseur, temps de réaction, précision, tête, spray, contre-strafe.
+- **Utility** : dégâts par HE, durée des flashs, utility perdue à la mort, grenades lancées.
+- **Les barres** comparent la game à tes moyennes Leetify : à droite `▲` c'est mieux que d'habitude, à gauche `▼` moins bien.
+- **Notes du profil** : Leetify donne ses notes Aim, Positioning et Utility pour le profil, pas pour un match. Elles sont donc affichées à part.
+
+Il faut que Leetify ait analysé la game (quelques minutes). Pour couper l'affichage automatique : panneau → **Modules à l'écran**.
+
+### Durée des messages du chat
+
+Panneau → **Modules à l'écran** → **Les messages du chat restent à l'écran** : toujours (par défaut), ou de 5 secondes à 5 minutes. Seul l'overlay change : l'onglet Chat en direct garde tout.
+
 ### Mode streamer
 
 Pour montrer le panneau ou la page Configuration en live, clique **Mode streamer** en haut de la page. Le réglage vaut pour les deux pages et reste actif au prochain lancement.
