@@ -245,6 +245,7 @@ export class Hub extends EventEmitter {
       streamerName: this.config.streamerName || acc?.label || '',
       queue: s.queue,
       theme: themeId(s.theme),
+      streamerMode: !!s.streamerMode,
       delay: this.delay.status(),
       activeAccount: acc ? { id: acc.id, label: acc.label, steam64: acc.steam64 || null, faceitNickname: acc.faceitNickname || null } : null,
       accounts: s.accounts.map((a) => ({ id: a.id, label: a.label, steam64: a.steam64 || null, faceitNickname: a.faceitNickname || null })),

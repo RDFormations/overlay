@@ -1,3 +1,4 @@
+import { setText } from './streamer.js';
 // Après une mise à jour, le serveur annonce une autre empreinte : la page ouverte se recharge.
 let seen = null;
 export function watchBuild(es) {
@@ -28,13 +29,13 @@ export function mountUpdateBar(api) {
     if (!confirm('Mettre à jour maintenant ?\n\nL’overlay disparaît quelques secondes : évite en plein live.\nTa configuration et tes réglages sont gardés.')) return;
     working = true;
     go.disabled = true; later.hidden = true;
-    txt.textContent = 'Téléchargement et installation…';
+    setText(txt, 'Téléchargement et installation…');
     try {
       const r = await api('updateRun');
-      txt.textContent = r.restarting ? 'Mise à jour faite, l’appli redémarre…' : 'Mise à jour faite : ferme la fenêtre de l’overlay et relance-la.';
+      setText(txt, r.restarting ? 'Mise à jour faite, l’appli redémarre…' : 'Mise à jour faite : ferme la fenêtre de l’overlay et relance-la.');
       if (r.restarting) setTimeout(() => location.reload(), 4000);
     } catch (e) {
-      txt.textContent = `La mise à jour a échoué : ${e.message}`;
+      setText(txt, `La mise à jour a échoué : ${e.message}`);
       go.disabled = false; later.hidden = false; working = false;
     }
   };
@@ -42,7 +43,7 @@ export function mountUpdateBar(api) {
     const u = JSON.parse(ev.data);
     if (working) return;
     latest = u.latest;
-    txt.textContent = `Nouvelle version disponible : ${u.latest?.message || ''}`;
+    setText(txt, `Nouvelle version disponible : ${u.latest?.message || ''}`);
     bar.hidden = !u.available || dismissed === latest?.sha;
   });
 }

@@ -1,3 +1,4 @@
+import { mountStreamer, setText } from './streamer.js';
 import { watchBuild, mountUpdateBar } from './live.js';
 // Page Configuration : lit la config (sans les secrets), l'enregistre, lance les actions.
 const $ = (id) => document.getElementById(id);
@@ -11,13 +12,13 @@ async function api(name, body = {}) {
 }
 function toast(msg) {
   const t = $('toast');
-  t.textContent = msg;
+  setText(t, msg);
   t.classList.add('on');
   clearTimeout(toast.t);
   toast.t = setTimeout(() => t.classList.remove('on'), 2200);
 }
 function out(id, text, err = false) {
-  $(id).textContent = text;
+  setText($(id), text);
   $(id).classList.toggle('err', err);
 }
 // Bouton occupé pendant une action
@@ -60,7 +61,7 @@ async function load() {
   }
   for (const r2 of document.querySelectorAll('input[name=tMode]')) r2.checked = r2.value === C.tunnel.mode;
   showFixe();
-  $('cfExe').textContent = C.tunnel.exe ? `Trouvé : ${C.tunnel.exe}` : 'Pas encore installé (nécessaire pour l’adresse fixe ou temporaire).';
+  setText($('cfExe'), C.tunnel.exe ? `Trouvé : ${C.tunnel.exe}` : 'Pas encore installé (nécessaire pour l’adresse fixe ou temporaire).');
   const isWin = C.platform === 'win32';
   $('detect').hidden = !isWin;
   $('cfInstall').hidden = !isWin;
@@ -68,7 +69,7 @@ async function load() {
   if (r.demo) notes.push('Mode démo : cette page s’affiche, mais rien ne s’enregistre. Lance « Overlay CS2 » (pas Demo.bat) pour configurer.');
   if (!r.supervised) notes.push('L’appli ne pourra pas redémarrer toute seule : après « Enregistrer », ferme la fenêtre de l’overlay et relance-la.');
   $('notice').hidden = !notes.length;
-  $('notice').textContent = notes.join(' ');
+  setText($('notice'), notes.join(' '));
   $('save').disabled = !!r.demo;
   renderTunnel(r.tunnel);
   loadBackups();
@@ -102,7 +103,7 @@ function collect() {
 }
 
 async function waitForRestart(origin = location.origin) {
-  $('saveMsg').textContent = 'Redémarrage de l’appli…';
+  setText($('saveMsg'), 'Redémarrage de l’appli…');
   await new Promise((r) => setTimeout(r, 1500));
   for (let i = 0; i < 40; i++) {
     try {
@@ -111,7 +112,7 @@ async function waitForRestart(origin = location.origin) {
     } catch {}
     await new Promise((r) => setTimeout(r, 500));
   }
-  $('saveMsg').textContent = 'L’appli ne répond plus : relance « Overlay CS2 ».';
+  setText($('saveMsg'), 'L’appli ne répond plus : relance « Overlay CS2 ».');
 }
 
 $('save').addEventListener('click', () => busy($('save'), async () => {
@@ -121,9 +122,9 @@ $('save').addEventListener('click', () => busy($('save'), async () => {
     toast('Enregistré');
     const newPort = Number(patch.port) || C.port;
     if (r.restarting) await waitForRestart(newPort !== C.port ? `http://127.0.0.1:${newPort}` : location.origin);
-    else { $('saveMsg').textContent = 'Enregistré. Ferme la fenêtre de l’overlay et relance-la pour appliquer.'; await load(); }
+    else { setText($('saveMsg'), 'Enregistré. Ferme la fenêtre de l’overlay et relance-la pour appliquer.'); await load(); }
   } catch (e) {
-    $('saveMsg').textContent = `Échec : ${e.message}`;
+    setText($('saveMsg'), `Échec : ${e.message}`);
   }
 }));
 
@@ -306,12 +307,12 @@ function renderTunnel(t) {
   else msg = `Tunnel en erreur : ${t.error || 'inconnue'}`;
   if (t.state === 'on' && t.reachable === true) msg += ' · joignable depuis Internet ✓';
   if (t.state === 'on' && t.reachable === false) msg += ' · pas joignable depuis Internet';
-  $('tunnelTxt').textContent = msg;
+  setText($('tunnelTxt'), msg);
   $('tunnelDot').classList.toggle('ok', t.state === 'on' && t.reachable !== false);
   $('tunnelCheck').hidden = !(t.state === 'on' && t.url);
 }
 function state(el, ok, text) {
-  $(el).textContent = text;
+  setText($(el), text);
   $(el).classList.toggle('ok', ok);
 }
 function renderState(s) {
@@ -327,11 +328,12 @@ function renderRegie(r) {
   if (obs) state('obsState', obs.connected, obs.connected ? 'connecté' : obs.enabled ? (obs.error || 'déconnecté') : 'pilotage coupé dans le panneau');
 }
 const watchUpdate = mountUpdateBar(api);
+const watchStreamer = mountStreamer(api);
 function connect() {
   const es = new EventSource('/events?regie=1');
   watchBuild(es);
   watchUpdate(es);
-  es.addEventListener('state', (ev) => renderState(JSON.parse(ev.data)));
+  es.addEventListener('state', (ev) => { const s = JSON.parse(ev.data); watchStreamer(s); renderState(s); });
   es.addEventListener('regie', (ev) => renderRegie(JSON.parse(ev.data)));
   es.addEventListener('tunnel', (ev) => renderTunnel(JSON.parse(ev.data)));
   es.onerror = () => { es.close(); setTimeout(connect, 2000); };
@@ -375,5 +377,5 @@ $('updRun').addEventListener('click', (e) => {
 });
 
 loadSystem();
-load().catch((e) => { $('notice').hidden = false; $('notice').textContent = `Impossible de lire la configuration : ${e.message}`; });
+load().catch((e) => { $('notice').hidden = false; setText($('notice'), `Impossible de lire la configuration : ${e.message}`); });
 connect();

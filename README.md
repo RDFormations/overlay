@@ -213,6 +213,17 @@ Tout se règle dans la page Configuration, étape 6. Chaque étape a son bouton 
 
 Ensuite, dans le panneau, section **Commandes Nightbot** : l'état du tunnel s'affiche, et **Tester depuis Internet** vérifie que Nightbot pourra joindre l'appli. Clique **Copier** sur chaque commande et colle-la dans ton chat Twitch : Nightbot doit être modérateur de ta chaîne. Ne crée pas `!w`, `!l`, `!0`…`!3`, `!mvp` ni `!vote` dans Nightbot : l'overlay les lit directement dans le chat.
 
+### Mode streamer
+
+Pour montrer le panneau ou la page Configuration en live, clique **Mode streamer** en haut de la page. Le réglage vaut pour les deux pages et reste actif au prochain lancement.
+
+![Page Configuration en mode streamer](docs/screenshots/22-mode-streamer.jpg)
+
+- **Caché** : adresses, ports, clés, comptes (nom, Steam64, pseudo Faceit), dossiers, listes d'applis, fenêtre au premier plan, journal, commandes Nightbot. Dans les messages, les adresses et chemins sont remplacés par `•••••`.
+- **Toujours lisible** : boutons, délai, scènes, thèmes, jeux du chat, points, chat.
+- **Tout marche normalement** : tu peux écrire dans un champ caché, et les boutons **Copier** copient la vraie valeur.
+- **Pas couvert** : la fenêtre noire de l'overlay, les fichiers `.bat`, Streamlabs lui-même et la page `state.json`. Ne les montre pas en live.
+
 ### Mettre à jour
 
 Quand une nouvelle version est poussée sur `main`, un **bandeau jaune** apparaît en haut du panneau (vérification au lancement, puis toutes les 2 heures). Clique **Mettre à jour** : l'appli télécharge, installe et redémarre toute seule. Les sources Navigateur de Streamlabs et OBS se rechargent aussi.

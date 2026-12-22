@@ -1,3 +1,4 @@
+import { mountStreamer, setText, streamerOn } from './streamer.js';
 import { watchBuild, mountUpdateBar } from './live.js';
 import { mountChat } from './chatpanel.js';
 import { THEMES } from '/shared/themes.js';
@@ -12,7 +13,7 @@ let R = null;
 
 function toast(msg) {
   const t = $('toast');
-  t.textContent = msg;
+  setText(t, msg);
   t.classList.add('on');
   clearTimeout(toast.t);
   toast.t = setTimeout(() => t.classList.remove('on'), 1800);
@@ -31,7 +32,7 @@ const clean = (...els) => els.forEach((e) => delete e.dataset.dirty);
 function renderState(s) {
   S = s;
   const src = s.sources || {};
-  const chip = (ok, label, title) => `<span class="chip ${ok ? 'ok' : ''}" title="${esc(title || '')}">${label}</span>`;
+  const chip = (ok, label, title) => `<span class="chip ${ok ? 'ok' : ''}" title="${streamerOn() ? '' : esc(title || '')}">${label}</span>`;
   $('sources').innerHTML = [
     chip(src.gsi, 'CS2 (GSI)', src.gsi ? 'CS2 envoie son état' : 'Rien reçu depuis 60 s'),
     chip(src.chat, 'Chat Twitch'),
@@ -44,7 +45,7 @@ function renderState(s) {
   for (const b of document.querySelectorAll('[data-theme-id]')) b.setAttribute('aria-pressed', String(b.dataset.themeId === s.theme));
   $('demoBar').hidden = !s.demo;
   $('setWarn').hidden = !s.settingsWarning;
-  $('setWarn').textContent = s.settingsWarning || '';
+  setText($('setWarn'), s.settingsWarning || '');
   for (const b of document.querySelectorAll('[data-queue]')) b.setAttribute('aria-pressed', String(b.dataset.queue === s.queue));
 
   const acc = $('account');
@@ -56,7 +57,7 @@ function renderState(s) {
   $('mismatch').hidden = !mm;
   if (mm) {
     const other = s.accounts.find((a) => a.steam64 === s.accountCheck.gsiSteamid);
-    $('mismatch').textContent = `CS2 tourne sur ${other ? other.label : 'un autre compte (' + s.accountCheck.gsiSteamid + ')'}, pas sur ${s.activeAccount?.label}. L'overlay le signale discrètement.`;
+    setText($('mismatch'), streamerOn() ? 'CS2 tourne sur un autre compte que celui affiché. L\'overlay le signale discrètement.' : `CS2 tourne sur ${other ? other.label : 'un autre compte (' + s.accountCheck.gsiSteamid + ')'}, pas sur ${s.activeAccount?.label}. L'overlay le signale discrètement.`);
   }
 
   const se = s.faceit?.session || {};
@@ -97,7 +98,7 @@ function renderDelay(d) {
   $('delayOn').disabled = !!d.restarting;
   $('delayOff').disabled = !!d.restarting || !d.seconds;
   $('delayErr').hidden = !d.error;
-  $('delayErr').textContent = d.error || '';
+  setText($('delayErr'), d.error || '');
   $('delayRestart').hidden = !d.needsRestart || d.restarting;
   $('delayObs').textContent = !o.enabled ? (d.streamlabs ? '' : 'OBS est coupé dans la régie : le délai ne règle que l’appli, pas la vidéo.')
     : !o.connected ? 'OBS n’est pas connecté : le délai ne règle que l’appli, pas la vidéo. Reviens cliquer quand OBS est ouvert.'
@@ -245,7 +246,7 @@ function renderTunnel(t) {
   if (t.state === 'on' && t.reachable === true) msg += ' · joignable depuis Internet';
   if (t.state === 'on' && t.reachable === false) msg += t.mode === 'fixe' ? ' · PAS joignable depuis Internet : dans Cloudflare, l’adresse doit pointer vers HTTP 127.0.0.1:4178' : ' · PAS encore joignable depuis Internet (réessaie dans 30 s)';
   if (t.mode === 'rapide' && t.state === 'on') msg += ' · ATTENTION : cette adresse change à chaque lancement, il faudra recoller les commandes dans Nightbot. Pour une adresse fixe, voir le README.';
-  $('tunnelTxt').textContent = msg;
+  setText($('tunnelTxt'), msg);
   $('tunnelDot').classList.toggle('ok', t.state === 'on' && t.reachable !== false);
   $('tunnelCheck').hidden = !(t.state === 'on' && t.url);
   const prev = tunnelUrl;
@@ -295,7 +296,7 @@ document.addEventListener('click', async (e) => {
       const app = R?.foreground?.app;
       if (!app) return toast('Aucune fenêtre détectée');
       await api('regie', { whitelist: [...new Set([...(R.whitelist || []), app])] });
-      toast(`${app} ajouté aux apps montrées`);
+      toast(streamerOn() ? 'Fenêtre ajoutée aux apps montrées' : `${app} ajouté aux apps montrées`);
     } else if (b.id === 'saveLists') {
       await api('regie', { whitelist: list($('whitelist').value), privateApps: list($('privateApps').value), ignoreApps: list($('ignoreApps').value) });
       clean($('whitelist'), $('privateApps'), $('ignoreApps'));
@@ -387,11 +388,12 @@ const DEMO = [['premier', 'Premier live'], ['faceit', 'Faceit live'], ['freezeti
 $('demoBtns').innerHTML = DEMO.map(([k, l]) => `<button data-demo="${k}">${l}</button>`).join('');
 
 const watchUpdate = mountUpdateBar(api);
+const watchStreamer = mountStreamer(api);
 function connect() {
   const es = new EventSource('/events?regie=1');
   watchBuild(es);
   watchUpdate(es);
-  es.addEventListener('state', (ev) => renderState(JSON.parse(ev.data)));
+  es.addEventListener('state', (ev) => { const s = JSON.parse(ev.data); watchStreamer(s); renderState(s); });
   es.addEventListener('regie', (ev) => renderRegie(JSON.parse(ev.data)));
   es.addEventListener('tunnel', (ev) => renderTunnel(JSON.parse(ev.data)));
   es.onerror = () => { es.close(); setTimeout(connect, 2000); };

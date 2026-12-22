@@ -187,6 +187,7 @@ const actions = {
     // Patch des champs que control.html a le droit de changer
     const s = settings.data;
     if (THEMES.some((t) => t.id === b.theme)) s.theme = b.theme;
+    if (typeof b.streamerMode === 'boolean') s.streamerMode = b.streamerMode;
     if (b.queue === 'premier' || b.queue === 'faceit') s.queue = b.queue;
     if (b.activeAccountId && s.accounts.some((a) => a.id === b.activeAccountId)) s.activeAccountId = b.activeAccountId;
     if (Array.isArray(b.accounts)) {
