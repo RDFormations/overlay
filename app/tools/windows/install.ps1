@@ -90,9 +90,22 @@ if (Test-Path $ud) {
 # ---------- 3. config.json ----------
 Titre '3/5  Fichier de réglages (config.json)'
 $cfgFile = Join-Path $App 'config.json'
+$sauvegardes = Join-Path $App 'data\backups\reglages'
+$cfgAvant = $null
 if (Test-Path $cfgFile) {
-  $cfg = (Get-Content $cfgFile -Raw -Encoding UTF8).TrimStart([char]0xFEFF) | ConvertFrom-Json
-  Ok 'config.json existe déjà : on le complète'
+  $cfgAvant = Get-Content $cfgFile -Raw -Encoding UTF8
+  try {
+    $cfg = $cfgAvant.TrimStart([char]0xFEFF) | ConvertFrom-Json -ErrorAction Stop
+  } catch {
+    # Jamais écraser un config.json qu'on n'arrive pas à lire
+    New-Item -ItemType Directory -Force -Path $sauvegardes | Out-Null
+    Copy-Item $cfgFile (Join-Path $sauvegardes ('config-illisible-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.json'))
+    Alerte "config.json est illisible : je n'y touche pas. Une copie est dans $sauvegardes."
+    Alerte 'Corrige-le (ou renomme-le pour repartir de zéro), puis relance Installer.bat.'
+    Read-Host 'Entrée pour fermer'
+    exit 1
+  }
+  Ok 'config.json existe déjà : on le complète sans rien effacer'
 } else {
   $cfg = (Get-Content (Join-Path $App 'config.example.json') -Raw -Encoding UTF8) | ConvertFrom-Json
 }
@@ -114,7 +127,14 @@ if ($cfgDir -and (-not $cfg.cs2CfgDir -or $cfg.cs2CfgDir -like '*XXXXXXXX*')) { 
 if (-not ($cfg.PSObject.Properties.Name -contains 'cs2GsiDir')) { $cfg | Add-Member -NotePropertyName cs2GsiDir -NotePropertyValue '' }
 if ($gsiDir -and (-not $cfg.cs2GsiDir -or -not (Test-Path $cfg.cs2GsiDir))) { $cfg.cs2GsiDir = $gsiDir }  # un dossier déjà choisi est gardé
 
-Ecrire $cfgFile ($cfg | ConvertTo-Json -Depth 5)
+$cfgTexte = $cfg | ConvertTo-Json -Depth 10
+if ($cfgAvant -ne $null -and $cfgAvant -ne $cfgTexte) {
+  # Copie de l'ancien config.json avant de le compléter
+  New-Item -ItemType Directory -Force -Path $sauvegardes | Out-Null
+  Copy-Item $cfgFile (Join-Path $sauvegardes ('config-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.json'))
+  Info "Ancien config.json copié dans $sauvegardes"
+}
+if ($cfgAvant -ne $cfgTexte) { Ecrire $cfgFile $cfgTexte }
 Ok 'config.json enregistré (il reste sur ton PC, jamais envoyé ailleurs)'
 
 # ---------- 4. Fichier GSI pour CS2 ----------

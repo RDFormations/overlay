@@ -154,7 +154,7 @@ Un prono raté remet la série à zéro. Tout se règle dans le panneau, section
 - **À l'écran** : après chaque résultat, l'overlay affiche les points gagnés et le nombre de séries bonus. Le top 3 passe au menu de CS2, en BRB et entre deux games. `!top` dans le chat l'affiche aussi.
 - **Dans le chat** : `!points` donne au viewer ses points, son rang, ses pronos justes et sa série. `!points pseudo` donne ceux d'un autre viewer. `!top` donne le top 5. Les réponses viennent de Nightbot : copie les deux commandes dans la section Nightbot du panneau.
 - **Le classement** : cherche un pseudo, puis **+1**, **−1** ou **Retirer**. **Donner** ajoute des points à n'importe qui ; un nombre négatif en retire. Les points ne descendent jamais sous 0.
-- **Sauvegarde** : les points sont dans `app/data/settings.json`. Une mise à jour ne touche jamais ce fichier. **Remettre les points à zéro** demande une confirmation.
+- **Sauvegarde** : les points sont dans `app/data/settings.json`. Une mise à jour ne touche jamais ce fichier. **Remettre les points à zéro** demande une confirmation et copie d'abord le classement dans `app\data\backups\reglages\`.
 
 ### Nightbot : mettre les commandes en ligne
 
@@ -179,7 +179,15 @@ Dans la page Configuration, étape 7 : **Vérifier**, puis **Mettre à jour main
 - **Rien n'est supprimé** : un fichier que tu as ajouté reste en place.
 - **Copie avant** : ta configuration et chaque fichier remplacé sont copiés d'abord dans `app\data\backups\maj-…`.
 - **Nouveaux réglages** : ils arrivent avec leur valeur par défaut, sans changer les tiens.
-- **Installer.bat** : le relancer ne remplace rien non plus. Il complète `config.json` et garde le mot de passe GSI et les dossiers déjà choisis.
+- **Installer.bat** : le relancer ne remplace rien non plus. Il complète `config.json` et garde le mot de passe GSI et les dossiers déjà choisis. L'ancien `config.json` est copié avant.
+- **Fichier abîmé** (coupé, mal édité au Bloc-notes) : l'appli ne l'écrase jamais.
+  - Un `config.json` illisible n'est pas réécrit : la page Configuration et Installer.bat refusent d'enregistrer et disent quoi faire.
+  - Un `settings.json` illisible est mis de côté. Le panneau affiche un bandeau rouge avec l'emplacement de la copie.
+- **Copies automatiques** dans `app\data\backups\reglages\` (les 20 dernières de chaque sorte) :
+  - `settings-….json` : tes réglages (comptes, régie, jeux du chat, points), copiés à chaque lancement ;
+  - `config-….json` : `config.json`, copié avant chaque changement fait dans la page Configuration ou par Installer.bat ;
+  - `points-….json` : le classement, copié avant chaque **Remettre les points à zéro**.
+  - Pour revenir en arrière : ferme l'appli, copie le fichier voulu à la place de `app\data\settings.json` (ou `app\config.json`) en enlevant la date du nom, puis relance.
 
 À la main, ça marche aussi. Télécharge le ZIP et copie son contenu par-dessus le dossier, en choisissant « Remplacer ». `config.json` et `data\` ne sont pas dans le ZIP, ils sont donc conservés.
 

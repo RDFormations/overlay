@@ -118,3 +118,4 @@ table.board td.act button { min-height: 30px; padding: 0 8px; font-size: 13px; m
 .give #giveUser { flex: 1; min-width: 0; }
 .give #giveDelta { width: 90px; }
 button.danger { border-color: var(--bad); }
+.card.warn { border-left-color: var(--bad); }

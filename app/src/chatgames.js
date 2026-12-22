@@ -211,6 +211,8 @@ export class ChatGames extends EventEmitter {
     this.emit('change');
   }
   resetPoints() {
+    // Copie du classement avant de l'effacer : data/backups/reglages/points-….json
+    if (Object.keys(this.cfg.points || {}).length) this.settings.snapshot?.('points', { points: this.cfg.points, players: this.cfg.players || {} });
     this.cfg.points = {};
     this.cfg.players = {};
     this.settings.save();

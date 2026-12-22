@@ -1,24 +1,30 @@
 // Page Configuration (setup.html) : lecture / écriture de config.json depuis le navigateur.
 // Les secrets (clés, jetons, mots de passe) ne repartent JAMAIS vers le navigateur :
 // la page reçoit seulement « rempli / vide ». Un champ secret laissé vide garde l'ancienne valeur.
-import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
+import { readFile, writeFile, readdir, stat, rename } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { ROOT } from './config.js';
 import { findCloudflared } from './tunnel.js';
+import { backupFile } from './filebackup.js';
 
 export const CONFIG_FILE = () => process.env.OVERLAY_CONFIG_FILE || join(ROOT, 'config.json');
+export const REGLAGES_BACKUP_DIR = () => join(dirname(CONFIG_FILE()), 'data', 'backups', 'reglages');
 
 async function readRaw() {
   const f = CONFIG_FILE();
   const base = JSON.parse(await readFile(join(ROOT, 'config.example.json'), 'utf8'));
   if (!existsSync(f)) return base;
+  let txt;
   try {
-    return { ...base, ...JSON.parse((await readFile(f, 'utf8')).replace(/^\uFEFF/, '')) };
-  } catch {
-    return base;
+    txt = (await readFile(f, 'utf8')).replace(/^\uFEFF/, '');
+    return { ...base, ...JSON.parse(txt) };
+  } catch (e) {
+    // Jamais remplacer un config.json qu'on n'arrive pas à lire : on s'arrête et on le dit.
+    const copy = txt != null ? backupFile(f, REGLAGES_BACKUP_DIR(), 'config-illisible') : null;
+    throw new Error(`config.json est illisible (${e.message.slice(0, 80)}). Rien n'a été enregistré.${copy ? ` Une copie est dans ${copy}.` : ''} Corrige le fichier ou renomme-le, puis recommence.`);
   }
 }
 
@@ -95,7 +101,14 @@ export async function saveConfig(patch = {}) {
     else if (['faceitApiKey', 'leetifyApiKey'].includes(a)) c[a] = '';
   }
   if (!isSet(c.gsiToken)) c.gsiToken = randomBytes(16).toString('hex');
-  await writeFile(CONFIG_FILE(), JSON.stringify(c, null, 2));
+  const f = CONFIG_FILE();
+  const out = JSON.stringify(c, null, 2);
+  const before = existsSync(f) ? await readFile(f, 'utf8') : null;
+  if (before !== out) {
+    if (before != null) backupFile(f, REGLAGES_BACKUP_DIR(), 'config'); // copie avant chaque changement
+    await writeFile(f + '.tmp', out);
+    await rename(f + '.tmp', f);
+  }
   return c;
 }
 

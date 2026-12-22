@@ -1,7 +1,8 @@
 // État local du streamer (schéma 4.6) + réglages de la régie + points des pronos.
 // Sauvegardé dans data/settings.json. Tout ce qui est ici est « manuel » ou « local ».
 import { readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname, basename } from 'node:path';
+import { backupFile, backupJson } from './filebackup.js';
 import { ROOT } from './config.js';
 
 export const DEFAULT_RULES = [
@@ -69,16 +70,28 @@ function merge(base, over) {
 export class Settings {
   constructor(file = join(ROOT, 'data', 'settings.json')) {
     this.file = file;
+    this.backupDir = join(dirname(file), 'backups', 'reglages');
     this.data = defaultSettings();
+    this.warning = '';
     if (existsSync(file)) {
       try {
-        this.data = merge(defaultSettings(), JSON.parse(readFileSync(file, 'utf8')));
+        this.data = merge(defaultSettings(), JSON.parse(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')));
+        // Copie à chaque lancement : on peut toujours revenir en arrière (20 dernières gardées).
+        try { backupFile(file, this.backupDir, basename(file, '.json')); } catch (e) { console.error(`[settings] copie impossible : ${e.message}`); }
         // une règle ajoutée dans une nouvelle version doit apparaître
         for (const r of DEFAULT_RULES) {
           if (!this.data.regie.rules.find((x) => x.id === r.id)) this.data.regie.rules.push({ ...r });
         }
       } catch (e) {
-        console.error(`[settings] fichier illisible, valeurs par défaut : ${e.message}`);
+        // Fichier abîmé : on le met de côté AVANT de repartir des valeurs par défaut,
+        // sinon la prochaine sauvegarde l'écraserait.
+        let copy = null;
+        try { copy = backupFile(file, this.backupDir, `${basename(file, '.json')}-illisible`); } catch {}
+        if (!copy) { this.readOnly = true; }
+        this.warning = copy
+          ? `Réglages illisibles au démarrage : valeurs par défaut. L'ancien fichier est gardé dans ${copy}.`
+          : 'Réglages illisibles et copie impossible : rien ne sera enregistré pour ne pas les écraser.';
+        console.error(`[settings] ${this.warning} (${e.message})`);
       }
     }
     this._t = null;
@@ -91,7 +104,12 @@ export class Settings {
     const k = String(id).toLowerCase().trim();
     return this.data.accounts.find((a) => a.id.toLowerCase() === k || a.label.toLowerCase() === k) || null;
   }
+  // Copie d'une partie des réglages avant une action qui l'efface (ex. remise à zéro des points).
+  snapshot(prefix, data) {
+    return backupJson(data, this.backupDir, prefix);
+  }
   save() {
+    if (this.readOnly) return;
     clearTimeout(this._t);
     this._t = setTimeout(() => {
       try {

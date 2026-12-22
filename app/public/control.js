@@ -39,6 +39,8 @@ function renderState(s) {
   ].join('');
 
   $('demoBar').hidden = !s.demo;
+  $('setWarn').hidden = !s.settingsWarning;
+  $('setWarn').textContent = s.settingsWarning || '';
   for (const b of document.querySelectorAll('[data-queue]')) b.setAttribute('aria-pressed', String(b.dataset.queue === s.queue));
 
   const acc = $('account');

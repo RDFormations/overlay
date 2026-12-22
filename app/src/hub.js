@@ -277,6 +277,7 @@ export class Hub extends EventEmitter {
       modules: s.modules,
       scenes: s.scenes,
       twitchChannel: this.config.twitchChannel || '',
+      settingsWarning: this.settings.warning || '',
       chatGamesConfig: { mapProno: s.chatGames.mapProno, roundProno: s.chatGames.roundProno, emoteRain: s.chatGames.emoteRain, mixedModules: s.chatGames.mixedModules, mapPool: s.chatGames.mapPool, pointsRules: s.chatGames.pointsRules },
       sources: {
         gsi: !!g,
