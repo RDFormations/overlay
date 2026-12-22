@@ -15,7 +15,8 @@ import { resolveConnection, testConnection } from './regie/streamlabs-connect.js
 import { runStreamlabsSetup, withStreamlabs, MODES } from './regie/streamlabs-setup.js';
 import { backupStreamlabs, listBackups, restoreStreamlabs } from './regie/streamlabs-backup.js';
 import { publicConfig, saveConfig, detectCs2, writeGsi, installCloudflared } from './setup.js';
-import { checkUpdate, runUpdate, installedVersion } from './update.js';
+import { checkUpdate, runUpdate, installedVersion, isGitCopy } from './update.js';
+import { buildId } from './build.js';
 import { systemStatus, setAutostart, desktopShortcut } from './system.js';
 
 const supervised = process.env.OVERLAY_SUPERVISED === '1';
@@ -99,6 +100,22 @@ async function useConnection(b) {
 }
 
 const clients = new Set();
+const BUILD = buildId();
+
+// Nouvelle version sur GitHub ? Au lancement puis toutes les 2 h : le panneau affiche un bandeau.
+let updateInfo = { available: false, latest: null };
+function setUpdateInfo(c) {
+  updateInfo = { available: !c.upToDate, latest: c.latest };
+  broadcast('update', updateInfo);
+}
+async function lookForUpdate() {
+  try { setUpdateInfo(await checkUpdate(config.update)); } catch {} // pas d'Internet : on réessaiera
+}
+if (!demo && !isGitCopy()) {
+  setTimeout(lookForUpdate, 3000).unref();
+  setInterval(lookForUpdate, 2 * 3600_000).unref();
+}
+let updating = false;
 hub.on('change', () => broadcast('state', hub.state()));
 hub.on('regie', () => broadcast('regie', hub.regie.status()));
 tunnel.on('change', (t) => broadcast('tunnel', t));
@@ -129,10 +146,17 @@ const actions = {
   async systemGet() { return { system: systemStatus(), version: await installedVersion() }; },
   async autostart(b) { return { system: await setAutostart(!!b.on) }; },
   async desktopShortcut() { return desktopShortcut(); },
-  async updateCheck() { return checkUpdate(config.update); },
+  async updateCheck() {
+    const c = await checkUpdate(config.update);
+    if (!demo) setUpdateInfo(c);
+    return c;
+  },
   async updateRun() {
     if (demo) throw new Error('Pas de mise à jour en mode démo.');
-    const out = await runUpdate(config.update);
+    if (updating) throw new Error('Une mise à jour est déjà en cours.');
+    updating = true;
+    let out;
+    try { out = await runUpdate(config.update); } finally { updating = false; }
     console.log(`[maj] ${out.written.length} fichier(s) mis à jour, ${out.same} identique(s). Copie de sécurité : ${out.backup}`);
     return { written: out.written.length, same: out.same, backup: out.backup, latest: out.latest, restarting: restartSoon() };
   },
@@ -263,9 +287,11 @@ const onMain = async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/state.json') return json(res, hub.state());
     if (req.method === 'GET' && url.pathname === '/events') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+      res.write(`event: build\ndata: ${BUILD}\n\n`);
       res.write(`event: state\ndata: ${JSON.stringify(hub.state())}\n\n`);
       if (url.searchParams.get('regie')) {
         res.write(`event: regie\ndata: ${JSON.stringify(hub.regie.status())}\n\n`);
+        res.write(`event: update\ndata: ${JSON.stringify(updateInfo)}\n\n`);
         res.write(`event: tunnel\ndata: ${JSON.stringify(tunnel.status())}\n\n`);
       }
       if (url.searchParams.get('chat')) {

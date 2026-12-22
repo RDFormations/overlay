@@ -1,0 +1,48 @@
+// Après une mise à jour, le serveur annonce une autre empreinte : la page ouverte se recharge.
+let seen = null;
+export function watchBuild(es) {
+  es.addEventListener('build', (ev) => {
+    if (seen && seen !== ev.data) location.reload();
+    seen = ev.data;
+  });
+}
+
+// Bandeau « nouvelle version », dans le panneau et la page Configuration
+export function mountUpdateBar(api) {
+  const bar = document.createElement('div');
+  bar.className = 'banner updBar';
+  bar.setAttribute('role', 'status');
+  bar.hidden = true;
+  const txt = document.createElement('span');
+  const go = document.createElement('button');
+  go.type = 'button'; go.className = 'primary'; go.textContent = 'Mettre à jour';
+  const later = document.createElement('button');
+  later.type = 'button'; later.textContent = 'Plus tard';
+  bar.append(txt, go, later);
+  document.querySelector('header').after(bar);
+  let latest = null;
+  let dismissed = null;
+  let working = false;
+  later.onclick = () => { dismissed = latest?.sha; bar.hidden = true; };
+  go.onclick = async () => {
+    if (!confirm('Mettre à jour maintenant ?\n\nL’overlay disparaît quelques secondes : évite en plein live.\nTa configuration et tes réglages sont gardés.')) return;
+    working = true;
+    go.disabled = true; later.hidden = true;
+    txt.textContent = 'Téléchargement et installation…';
+    try {
+      const r = await api('updateRun');
+      txt.textContent = r.restarting ? 'Mise à jour faite, l’appli redémarre…' : 'Mise à jour faite : ferme la fenêtre de l’overlay et relance-la.';
+      if (r.restarting) setTimeout(() => location.reload(), 4000);
+    } catch (e) {
+      txt.textContent = `La mise à jour a échoué : ${e.message}`;
+      go.disabled = false; later.hidden = false; working = false;
+    }
+  };
+  return (es) => es.addEventListener('update', (ev) => {
+    const u = JSON.parse(ev.data);
+    if (working) return;
+    latest = u.latest;
+    txt.textContent = `Nouvelle version disponible : ${u.latest?.message || ''}`;
+    bar.hidden = !u.available || dismissed === latest?.sha;
+  });
+}

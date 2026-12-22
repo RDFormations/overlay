@@ -17,7 +17,7 @@ const DEFAULTS = {
   obs: { url: 'ws://127.0.0.1:4455', password: '' },
   streamlabs: { url: 'ws://127.0.0.1:59650/api/websocket', token: '' },
   tunnel: { mode: 'aucun', token: '', url: '', exe: '' },
-  update: { repo: 'RDFormations/overlay', branch: 'main', token: '' },
+  update: { repo: 'RDFormations/overlay', branch: 'main', token: '', auto: false },
 };
 
 export function loadConfig(file = join(ROOT, 'config.json')) {

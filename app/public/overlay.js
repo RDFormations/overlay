@@ -1,3 +1,4 @@
+import { watchBuild } from './live.js';
 // Overlay : lit /events (SSE) et met à jour des modules toujours présents dans le DOM.
 // Rien ne bouge pendant un round, sauf le chiffre de kills.
 const $ = (id) => document.getElementById(id);
@@ -446,6 +447,7 @@ function rainEmotes(emotes) {
 // ----- connexion
 function connect() {
   const es = new EventSource('/events');
+  watchBuild(es);
   es.addEventListener('state', (ev) => render(JSON.parse(ev.data)));
   es.onerror = () => { es.close(); setTimeout(connect, 2000); };
 }

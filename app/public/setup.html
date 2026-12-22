@@ -191,6 +191,8 @@
       <button type="button" id="updCheck">Vérifier</button>
       <button type="button" class="primary" id="updRun">Mettre à jour maintenant</button>
     </div>
+    <label class="tog"><input type="checkbox" id="updAuto"> Mettre à jour tout seul à chaque lancement (puis Enregistrer)</label>
+    <p class="hint">L'appli vérifie seulement quand tu la lances, jamais pendant le live. Sans Internet, elle démarre normalement.</p>
     <p class="hint"><b>Ta configuration n'est jamais écrasée.</b> La mise à jour ne touche ni à <code>config.json</code> (clés, jetons, tunnel), ni à <code>data\</code> (comptes, régie, jeux du chat, points, sauvegardes de scènes). Elle ne supprime aucun fichier. Elle copie d'abord ta configuration et chaque fichier remplacé dans <code>data\backups\maj-…</code>. Les nouveaux réglages arrivent avec leur valeur par défaut, sans changer les tiens. L'appli redémarre ensuite toute seule.</p>
     <pre class="out" id="updOut" role="status"></pre>
 

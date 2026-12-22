@@ -1,3 +1,4 @@
+import { watchBuild, mountUpdateBar } from './live.js';
 // Page Configuration : lit la config (sans les secrets), l'enregistre, lance les actions.
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -48,6 +49,7 @@ async function load() {
   renderSlUrls();
   $('updRepo').value = C.update.repo;
   $('updBranch').value = C.update.branch;
+  $('updAuto').checked = C.update.auto;
   for (const el of document.querySelectorAll('input[type=password]')) el.value = '';
   toClear.clear();
   const sets = { faceitApiKey: C.faceitApiKey, leetifyApiKey: C.leetifyApiKey, 'streamlabs.token': C.streamlabs.token, 'obs.password': C.obs.password, 'tunnel.token': C.tunnel.token, 'update.token': C.update.token };
@@ -92,7 +94,7 @@ function collect() {
     streamlabs: { token: v('slToken'), host: v('slHost'), port: v('slPort') },
     port: v('port'),
     publicPort: v('publicPort'),
-    update: { repo: v('updRepo'), branch: v('updBranch'), token: v('updToken') },
+    update: { auto: $('updAuto').checked, repo: v('updRepo'), branch: v('updBranch'), token: v('updToken') },
     tunnel: { mode: document.querySelector('input[name=tMode]:checked')?.value || 'aucun', url: v('tUrl'), token: v('tToken'), exe: v('tExe') },
     clear: [...toClear],
   };
@@ -324,8 +326,11 @@ function renderRegie(r) {
   if (sl) state('slState', sl.connected, sl.connected ? 'connecté' : sl.enabled ? (sl.error || 'déconnecté') : 'pilotage coupé dans le panneau');
   if (obs) state('obsState', obs.connected, obs.connected ? 'connecté' : obs.enabled ? (obs.error || 'déconnecté') : 'pilotage coupé dans le panneau');
 }
+const watchUpdate = mountUpdateBar(api);
 function connect() {
   const es = new EventSource('/events?regie=1');
+  watchBuild(es);
+  watchUpdate(es);
   es.addEventListener('state', (ev) => renderState(JSON.parse(ev.data)));
   es.addEventListener('regie', (ev) => renderRegie(JSON.parse(ev.data)));
   es.addEventListener('tunnel', (ev) => renderTunnel(JSON.parse(ev.data)));
@@ -365,7 +370,7 @@ $('updRun').addEventListener('click', (e) => {
       const r = await api('updateRun');
       out('updOut', `Mise à jour faite : ${r.written} fichier(s) remplacé(s), ${r.same} déjà à jour.\nCopie de sécurité : ${r.backup}`);
       if (r.restarting) await waitForRestart();
-    } catch (err) { out('updOut', `Rien n’a été modifié : ${err.message}`, true); }
+    } catch (err) { out('updOut', `La mise à jour a échoué : ${err.message}`, true); }
   });
 });
 

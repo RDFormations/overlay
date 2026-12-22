@@ -70,4 +70,4 @@ C'est prêt. Les prochaines fois, double-clique **Overlay CS2** sur ton Bureau a
 - **Commandes Nightbot** (`!rank`, `!points`…) : [Nightbot](README.md#nightbot--mettre-les-commandes-en-ligne)
 - **OBS** au lieu de Streamlabs : [Paramétrer les scènes](README.md#paramétrer-les-scènes)
 - **Retarder le live** : [Délai du stream](README.md#délai-du-stream)
-- **Mettre à jour** : page Configuration, étape 7, **Mettre à jour maintenant**. Tes réglages sont gardés.
+- **Mettre à jour** : clique **Mettre à jour** quand le bandeau jaune apparaît dans le panneau, ou double-clique `Mettre-a-jour.bat`. Tes réglages sont gardés.

@@ -47,7 +47,7 @@ export async function publicConfig() {
     tunnel: { mode: c.tunnel?.mode || 'aucun', url: c.tunnel?.url || '', token: isSet(c.tunnel?.token), exe: c.tunnel?.exe || '' },
     port: c.port || 4177,
     publicPort: c.publicPort || 4178,
-    update: { repo: c.update?.repo || 'RDFormations/overlay', branch: c.update?.branch || 'main', token: isSet(c.update?.token) },
+    update: { repo: c.update?.repo || 'RDFormations/overlay', branch: c.update?.branch || 'main', token: isSet(c.update?.token), auto: !!c.update?.auto },
     platform: process.platform,
     configExists: existsSync(CONFIG_FILE()),
   };
@@ -102,6 +102,7 @@ export async function saveConfig(patch = {}) {
   if (patch.update) {
     if ('repo' in patch.update && /^[\w.-]+\/[\w.-]+$/.test(str(patch.update.repo))) c.update.repo = str(patch.update.repo);
     if ('branch' in patch.update && /^[\w./-]+$/.test(str(patch.update.branch))) c.update.branch = str(patch.update.branch);
+    if ('auto' in patch.update) c.update.auto = !!patch.update.auto;
     secret(c.update, 'token', patch.update.token);
   }
   for (const path of Array.isArray(patch.clear) ? patch.clear : []) {

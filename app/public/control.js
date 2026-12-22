@@ -1,3 +1,4 @@
+import { watchBuild, mountUpdateBar } from './live.js';
 import { mountChat } from './chatpanel.js';
 import { THEMES } from '/shared/themes.js';
 // Panneau streamer : lit /events?regie=1, envoie les actions en POST /api/*.
@@ -385,8 +386,11 @@ document.addEventListener('keydown', (e) => {
 const DEMO = [['premier', 'Premier live'], ['faceit', 'Faceit live'], ['freezetime', 'Freezetime (pronos)'], ['kill', '+1 kill'], ['round3k', 'Round à 3 kills'], ['spectate', 'Mort · spectate'], ['mismatch', 'Mauvais compte'], ['gameover', 'Fin de map'], ['menu', 'Menu']];
 $('demoBtns').innerHTML = DEMO.map(([k, l]) => `<button data-demo="${k}">${l}</button>`).join('');
 
+const watchUpdate = mountUpdateBar(api);
 function connect() {
   const es = new EventSource('/events?regie=1');
+  watchBuild(es);
+  watchUpdate(es);
   es.addEventListener('state', (ev) => renderState(JSON.parse(ev.data)));
   es.addEventListener('regie', (ev) => renderRegie(JSON.parse(ev.data)));
   es.addEventListener('tunnel', (ev) => renderTunnel(JSON.parse(ev.data)));

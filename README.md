@@ -213,7 +213,15 @@ Ensuite, dans le panneau, section **Commandes Nightbot** : l'état du tunnel s'a
 
 ### Mettre à jour
 
-Dans la page Configuration, étape 7 : **Vérifier**, puis **Mettre à jour maintenant**. L'appli télécharge la nouvelle version depuis GitHub, l'installe et redémarre toute seule.
+Quand une nouvelle version est poussée sur `main`, un **bandeau jaune** apparaît en haut du panneau (vérification au lancement, puis toutes les 2 heures). Clique **Mettre à jour** : l'appli télécharge, installe et redémarre toute seule. Les sources Navigateur de Streamlabs et OBS se rechargent aussi.
+
+| Autre façon | Quand s'en servir |
+|---|---|
+| **Au lancement** : Configuration, étape 7, coche « Mettre à jour tout seul à chaque lancement », puis **Enregistrer** | pour ne plus y penser. Jamais pendant le live ; sans Internet, l'appli démarre normalement. |
+| **`Mettre-a-jour.bat`** | overlay fermé, ou page qui ne s'affiche plus |
+| Configuration, étape 7 : **Mettre à jour maintenant** | pour vérifier et installer tout de suite |
+
+Évite de mettre à jour en plein live : l'overlay disparaît quelques secondes. Si un fichier ne peut pas être remplacé, la version d'avant est remise en place.
 
 **Ta configuration n'est jamais écrasée.**
 - **Fichiers protégés** : la mise à jour ne touche ni à `app\config.json` (clés, jetons, tunnel), ni à `app\data\` (comptes, règles de la régie, jeux du chat, points, sauvegardes de scènes).

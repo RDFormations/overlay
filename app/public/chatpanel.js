@@ -1,3 +1,4 @@
+import { watchBuild } from './live.js';
 // Chat en direct pour le streamer : onglet latéral du panneau et page chat.html.
 // Lecture seule (connexion Twitch anonyme) : pour répondre, bouton « Répondre » → chat Twitch.
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -134,6 +135,7 @@ export function mountChat(root, { onClose } = {}) {
   }
   function connect() {
     const es = new EventSource('/events?chat=1');
+    watchBuild(es);
     es.addEventListener('state', (ev) => onState(JSON.parse(ev.data)));
     es.addEventListener('chat', (ev) => onChat(JSON.parse(ev.data)));
     es.onerror = () => { es.close(); setTimeout(connect, 2000); };

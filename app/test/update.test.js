@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { readZip, applyFiles, isProtected } from '../src/update.js';
+import { readZip, applyFiles, isProtected, parseVersion } from '../src/update.js';
 import { loadConfig } from '../src/config.js';
 import { Settings } from '../src/settings.js';
 
@@ -47,6 +47,25 @@ test('mise à jour : ne touche jamais la configuration, ne supprime rien, garde 
   assert.equal(await readFile(join(b, 'remplaces', 'app', 'src', 'server.js'), 'utf8'), 'ancien');
   assert.ok((await readdir(b)).includes('settings.json'));
   await rm(root, { recursive: true, force: true });
+});
+
+test('écriture impossible en cours de route : la version d’avant est remise', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'maj-ko-'));
+  await mkdir(join(root, 'app', 'bloque'), { recursive: true });
+  await writeFile(join(root, 'app', 'a.js'), 'ancien');
+  await writeFile(join(root, 'app', 'fichier'), 'x');
+  const f = (rel) => ({ name: `d/${rel}`, data: Buffer.from('nouveau') });
+  // « app/fichier » est un fichier : impossible d'écrire dedans
+  await assert.rejects(applyFiles([f('app/a.js'), f('app/neuf.js'), f('app/fichier/b.js')], { root }), /version d’avant/);
+  assert.equal(await readFile(join(root, 'app', 'a.js'), 'utf8'), 'ancien');
+  assert.ok(!existsSync(join(root, 'app', 'neuf.js')));
+  await rm(root, { recursive: true, force: true });
+});
+
+test('version lue dans le ZIP de GitHub', () => {
+  const sha = 'a'.repeat(40);
+  assert.deepEqual(parseVersion(`${sha}\n2026-01-01T00:00:00Z\nTitre "cité"\n`), { sha, date: '2026-01-01T00:00:00Z', message: 'Titre "cité"' });
+  assert.equal(parseVersion('$Format:%H$\n'), null);
 });
 
 test('fichiers protégés', () => {
