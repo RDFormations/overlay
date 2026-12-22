@@ -91,6 +91,31 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   }
   await sc.close();
 
+  // Détails du panneau et de la Configuration
+  const d = await b.newPage({ viewport: { width: 1500, height: 2000 } });
+  await d.goto('http://127.0.0.1:4177/control.html'); await sleep(1500);
+  await (await d.$('section[aria-labelledby=h-pts]')).screenshot({ path: OUT + 'shots/18-points.png' });
+  await (await d.$('section[aria-labelledby=h-delay]')).screenshot({ path: OUT + 'shots/20-delai.png' });
+  await d.setViewportSize({ width: 1000, height: 2400 }); // assez haut pour que la barre « Enregistrer » ne passe pas devant
+  await d.goto('http://127.0.0.1:4177/setup.html'); await sleep(1500);
+  await d.evaluate(() => { document.querySelector('.savebar').style.display = 'none'; document.getElementById('streamlabs').scrollIntoView(); });
+  const card = await (await d.$('#streamlabs')).boundingBox();
+  const cut = (await (await d.$('.modes')).boundingBox()).y - 90; // début de « Scènes de l'overlay »
+  await d.screenshot({ path: OUT + 'shots/21-connexion-streamlabs.png', clip: { x: card.x, y: card.y, width: card.width, height: cut - card.y } });
+  await d.screenshot({ path: OUT + 'shots/17-scenes-streamlabs.png', clip: { x: card.x, y: cut, width: card.width, height: card.y + card.height - cut } });
+  await d.close();
+
+  // Les six thèmes, même image
+  await api('demo', { screen: 'premier' });
+  await api('demo', { screen: 'freezetime' });
+  for (const [u, v] of [['pab', '!w'], ['lou', '!w'], ['kyo', '!l']]) await say(v, 'viewer', u);
+  for (const t of ['tactique', 'neon', 'arctique', 'desert', 'retro', 'papier']) {
+    const th = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+    await th.goto('http://127.0.0.1:4177/preview.html?theme=' + t); await sleep(1200);
+    await th.screenshot({ path: OUT + 'shots/theme-' + t + '.png' });
+    await th.close();
+  }
+
   ctrl.abort();
   await p.close(); await ctx.close(); await b.close();
   fs.writeFileSync(OUT + 'timeline.json', JSON.stringify({ duration: Date.now() - t0, markers, events: timeline }));

@@ -12,7 +12,7 @@ Le HUD de CS2 reste à l'écran : l'overlay ajoute seulement le rating, l'ELO, l
 
 ![Démo de l'overlay](docs/demo.gif)
 
-Vidéo complète : [`docs/demo.mp4`](docs/demo.mp4) (46 s). Démo jouable dans le navigateur : https://claude.ai/artifact/Tg8gaUCpM3wbn939Ar6RWn
+Vidéo complète : [`docs/demo.mp4`](docs/demo.mp4) (45 s). Démo jouable dans le navigateur : https://claude.ai/artifact/Tg8gaUCpM3wbn939Ar6RWn
 
 Toutes les valeurs à l'écran sont **fictives (exemple)** : 18 420, 1 842 ELO, pseudos, scores. Le fond est une capture de CS2 avec son HUD d'origine.
 
@@ -28,7 +28,7 @@ Toutes les valeurs sont **fictives (exemple)**. Le fond est une capture de CS2 a
 | ![!crosshair](docs/screenshots/03-crosshair.jpg) **`!crosshair`** : viseur dessiné depuis ta config CS2, affiché 8 s. | ![Round à 3 kills](docs/screenshots/04-round-3k.jpg) **Fin de round** : toast 3K et résultat du prono de round. |
 | ![Spectate](docs/screenshots/05-spectate.jpg) **Mort** : rail estompé, « regarde Kyo ». Le K/D/A reste le tien. | ![Faceit](docs/screenshots/06-faceit-live.jpg) **Faceit** : ELO, session ouverte, ELO gagné depuis l'ouverture. |
 | ![Mauvais compte](docs/screenshots/07-mauvais-compte.jpg) **Mauvais compte** : CS2 tourne sur un autre compte que celui affiché. | ![Fin de map](docs/screenshots/08-fin-de-map.jpg) **Fin de map** : tableau 12 s, ta ligne en jaune. |
-| ![MVP du chat](docs/screenshots/09-mvp-du-chat.jpg) **Après le tableau** : résultat du prono de map, puis vote `!mvp`. | ![Menu](docs/screenshots/10-menu.jpg) **Menu** : rating en grand, forme, dernières maps, question du chat validée. |
+| ![MVP du chat](docs/screenshots/09-mvp-du-chat.jpg) **Avec le tableau** : résultat du prono de map et points gagnés, pendant que le chat vote `!mvp`. | ![Menu](docs/screenshots/10-menu.jpg) **Menu** : rating en grand, forme, dernières maps, question du chat validée. |
 
 ### Autres scènes
 
