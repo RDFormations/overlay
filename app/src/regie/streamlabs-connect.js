@@ -16,9 +16,10 @@ export async function testConnection(conn) {
   const { url, host, port, token } = conn;
   if (!token) throw new Error('Il manque le jeton. Dans Streamlabs : Paramètres → Contrôle à distance → Afficher les détails.');
   try {
-    const scenes = await withStreamlabs({ config: { streamlabs: { url, token } } }, async (sl) => sl.scenes.map((x) => x.name));
+    const scenes = await withStreamlabs({ config: { streamlabs: { url, token } } }, (sl) => sl.getSceneNames());
     return { host, port, scenes };
   } catch (e) {
+    if (e.limited) throw e;
     throw new Error(/\(jeton \?\)/.test(e.message)
       ? `Streamlabs répond sur ${host}:${port}, mais refuse la connexion : vérifie le jeton.`
       : `Rien ne répond sur ${host}:${port}. Vérifie que Streamlabs est ouvert, que le contrôle à distance est activé, et que l’adresse et le port sont les mêmes que dans Streamlabs.${isLocal(host) ? '' : ' Si Streamlabs est sur ce PC, essaie 127.0.0.1.'}`);

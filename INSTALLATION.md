@@ -62,6 +62,7 @@ C'est prêt. Les prochaines fois, double-clique **Overlay CS2** sur ton Bureau a
 | « Rien ne répond » | Ouvre Streamlabs, puis vérifie l'adresse et le port. |
 | « Vérifie le jeton » | Recopie le jeton depuis Streamlabs. |
 | L'overlay est vide dans Streamlabs | Relance **Overlay CS2** : la fenêtre noire doit rester ouverte. |
+| « Reached the limit of calls » ou « trop de demandes » | Mets l'overlay à jour, puis ferme et rouvre Streamlabs. |
 | La webcam manque | Ajoute-la dans la scène. Sa position est dans le [tableau des scènes](README.md#paramétrer-les-scènes). |
 | Tu veux tes anciennes scènes | Dans Streamlabs, reprends ton ancienne collection de scènes. |
 

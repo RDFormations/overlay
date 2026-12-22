@@ -243,7 +243,7 @@ $('slRun').addEventListener('click', async (e) => {
       const r = await api('setupStreamlabs', { mode, ...conn });
       out('slOut', [`Sauvegarde : ${r.backup}`, ...r.report.map((l) => `OK  ${l}`), ...r.warn.map((l) => `!!  ${l}`)].join('\n'));
       toast('Scènes Streamlabs prêtes');
-    } catch (err) { out('slOut', `Rien n’a été modifié : ${err.message}`, true); }
+    } catch (err) { out('slOut', err.message, true); }
     connSaved(conn); // testée juste avant : elle est enregistrée même si la suite échoue
     loadBackups();
   });

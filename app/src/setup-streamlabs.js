@@ -89,6 +89,6 @@ try {
   }
   process.exit(0);
 } catch (e) {
-  console.error(`Rien n’a été modifié dans Streamlabs : ${e.message}`);
+  console.error(e.message);
   process.exit(1);
 }

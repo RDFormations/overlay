@@ -37,7 +37,18 @@ export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer' }
   if (!MODES.includes(mode)) throw new Error(`mode inconnu : ${mode}`);
   const report = [];
   const warn = [];
-  const call = (m, r, a) => sl.call(m, r, a);
+  let touched = false;
+  const call = (m, r, a) => {
+    if (/^(create|load|add|remove|set|update|make)/.test(m)) touched = true;
+    return sl.call(m, r, a);
+  };
+  try { return await run(); } catch (e) {
+    sl.forget?.();
+    e.touched = touched;
+    throw e;
+  }
+
+  async function run() {
   const sources = async () => (await call('getSources', 'SourcesService')) || [];
 
   // Webcam de la collection actuelle (avec ses réglages, pour la recopier dans une nouvelle collection)
@@ -53,10 +64,18 @@ export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer' }
     if (col?.id) await call('load', 'SceneCollectionsService', [col.id]).catch(() => {});
     await wait(1500); // le temps que Streamlabs charge la collection
     report.push(`Collection « ${name} » créée et activée (l’ancienne est intacte dans le menu des collections)`);
-    all = await sources();
+    all = []; // collection neuve : aucune de nos sources
   }
 
-  const scenes = (await call('getScenes', 'ScenesService')) || [];
+  // Collection neuve : une seule scène vide, celle qui est affichée. Pas besoin de getScenes (limité).
+  let scenes = null;
+  if (mode === 'nouvelle') {
+    const n = await call('getSceneNames', 'ScenesService').catch(() => null);
+    const id = n?.length === 1 ? await call('activeSceneId', 'ScenesService').catch(() => null) : null;
+    if (id) scenes = [{ id, name: n[0] }];
+    else if (n?.length === 0) scenes = [];
+  }
+  scenes ||= sl.getScenes ? await sl.getScenes() : (await call('getScenes', 'ScenesService')) || [];
   const findScene = (name) => scenes.find((s) => s.name === name);
   const findSource = (name) => all.find((s) => s.name === name);
 
@@ -81,7 +100,8 @@ export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer' }
       return { item: await call('addSource', sceneRes, [existing.id]), created: true };
     }
     const item = await call('createAndAddSource', sceneRes, [name, type, settings]);
-    all = await sources();
+    if (item?.sourceId) all.push({ id: item.sourceId, name, type });
+    else all = await sources();
     return { item, created: true };
   }
 
@@ -140,17 +160,19 @@ export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer' }
   // Nouvelle collection : la scène vide créée par défaut par Streamlabs ne sert à rien
   if (mode === 'nouvelle') {
     const ours = new Set(Object.values(names));
-    for (const s of scenes) {
+    for (const s of [...scenes]) {
       if (ours.has(s.name)) continue;
       const items = (await call('getItems', res('Scene', s)).catch(() => [])) || [];
-      if (!items.length) await call('removeScene', 'ScenesService', [s.id]).catch(() => {});
+      if (!items.length) await call('removeScene', 'ScenesService', [s.id]).then(() => scenes.splice(scenes.indexOf(s), 1), () => {});
     }
     const jeu = scenes.find((s) => s.name === names.jeu);
     if (jeu) await call('makeSceneActive', 'ScenesService', [jeu.id]).catch(() => {});
   }
 
   if (!webcam) warn.push('Aucune webcam trouvée dans Streamlabs : ajoute-la à la main (positions dans le README).');
+  await sl.remember?.(scenes).catch(() => {});
   return { report, warn };
+  }
 }
 
 // Utilise la connexion de la régie si elle est ouverte, sinon en ouvre une le temps du réglage.
@@ -158,7 +180,7 @@ export async function withStreamlabs({ config, client }, fn) {
   let sl = client;
   let temp = false;
   if (!sl?.connected) {
-    sl = new Streamlabs(config.streamlabs);
+    sl = new Streamlabs({ ...config.streamlabs, light: true });
     temp = true;
     sl.start();
     const t0 = Date.now();
@@ -180,7 +202,10 @@ export async function withStreamlabs({ config, client }, fn) {
 export async function runStreamlabsSetup({ config, settings, client, mode = 'completer' }) {
   return withStreamlabs({ config, client }, async (sl) => {
     const backup = await backupStreamlabs({ sl, label: `avant-${mode}` });
-    const out = await setupStreamlabs(sl, { baseUrl: `http://127.0.0.1:${config.port}`, names: sceneNames(settings), mode });
+    let out;
+    try { out = await setupStreamlabs(sl, { baseUrl: `http://127.0.0.1:${config.port}`, names: sceneNames(settings), mode }); } catch (e) {
+      throw new Error(e.touched ? `Arrêt en cours de route : ${e.message} Une partie des scènes a pu être créée. La sauvegarde ${backup.name} permet de revenir en arrière.` : `Rien n’a été modifié : ${e.message}`);
+    }
     return { ...out, backup: backup.name };
   });
 }

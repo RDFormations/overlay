@@ -13,6 +13,8 @@ function fakeStreamlabs({ scenes = [], sources = [] } = {}) {
   st.call = async (method, resource, args = []) => {
     st.calls.push([method, resource, args]);
     if (resource === 'ScenesService' && method === 'getScenes') return st.scenes.map((s) => helper('Scene', { id: s.id, name: s.name }));
+    if (resource === 'ScenesService' && method === 'getSceneNames') return st.scenes.map((s) => s.name);
+    if (resource === 'ScenesService' && method === 'activeSceneId') return st.scenes[0]?.id;
     if (resource === 'ScenesService' && method === 'createScene') { const s = { id: `scene${++n}`, name: args[0], items: [] }; st.scenes.push(s); return helper('Scene', { id: s.id, name: s.name }); }
     if (resource === 'SourcesService' && method === 'getSources') return st.sources.map((s) => helper('Source', s));
     if (method === 'getItems') return scene(resource).items.map((i) => helper('SceneItem', i));

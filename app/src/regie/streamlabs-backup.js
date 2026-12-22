@@ -3,7 +3,7 @@
 //  - SceneCollections/ : copie exacte des fichiers de Streamlabs (%APPDATA%\slobs-client\SceneCollections),
 //    c'est elle qu'on remet en place pour restaurer ;
 //  - api-snapshot.json : la collection active lue par l'API (scènes, sources, réglages), lisible à l'œil.
-import { cp, mkdir, readdir, readFile, writeFile, stat } from 'node:fs/promises';
+import { cp, rm, mkdir, readdir, readFile, writeFile, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import net from 'node:net';
@@ -20,7 +20,7 @@ const stamp = (d = new Date()) => {
 async function apiSnapshot(sl) {
   const call = (m, r, a) => sl.call(m, r, a);
   const collection = await call('activeCollection', 'SceneCollectionsService').catch(() => null);
-  const scenes = (await call('getScenes', 'ScenesService')) || [];
+  const scenes = sl.getScenes ? await sl.getScenes() : (await call('getScenes', 'ScenesService')) || [];
   const sources = (await call('getSources', 'SourcesService')) || [];
   const out = { collection: collection?.name || null, scenes: [], sources: [] };
   for (const s of scenes) {
@@ -46,8 +46,13 @@ export async function backupStreamlabs({ sl, label = 'manuel' } = {}) {
     done.push('fichiers des collections de scènes');
   }
   if (sl?.connected) {
-    await writeFile(join(dir, 'api-snapshot.json'), JSON.stringify(await apiSnapshot(sl), null, 2));
-    done.push('instantané de la collection active');
+    try {
+      await writeFile(join(dir, 'api-snapshot.json'), JSON.stringify(await apiSnapshot(sl), null, 2));
+      done.push('instantané de la collection active');
+    } catch (e) {
+      // Limite de Streamlabs : les fichiers copiés suffisent à restaurer. Sans eux, pas de sauvegarde.
+      if (!e.limited || !done.length) { await rm(dir, { recursive: true, force: true }); throw e; }
+    }
   }
   if (!done.length) throw new Error('Rien à sauvegarder : Streamlabs n’est pas ouvert et ses fichiers sont introuvables.');
   await writeFile(join(dir, 'info.json'), JSON.stringify({ date: new Date().toISOString(), label, contents: done }, null, 2));

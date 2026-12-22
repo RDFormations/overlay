@@ -257,6 +257,7 @@ Quand une nouvelle version est poussée sur `main`, un **bandeau jaune** appara�
 | L'overlay ne bouge pas en jeu | Relance CS2 après l'installation. Le fichier GSI n'est lu qu'au démarrage de CS2. Dans la page Configuration, étape 2, l'état doit afficher « CS2 connecté ». |
 | La source Navigateur reste vide | La fenêtre noire de l'overlay doit être ouverte, et l'adresse exactement celle du tableau des scènes. |
 | « Streamlabs injoignable » | Streamlabs doit être ouvert, et le jeton collé à l'étape 4. Vérifie l'**adresse** et le **port** au même endroit (`127.0.0.1` et `59650` par défaut), puis clique **Tester la connexion**. Si tu l'as régénéré dans Streamlabs, recolle-le. |
+| « Reached the limit of calls » ou « trop de demandes » | Mets l'overlay à jour, puis ferme et rouvre Streamlabs. |
 | Nightbot répond une erreur | Regarde l'état du tunnel à l'étape 6 et clique « Tester depuis Internet ». En adresse temporaire, l'adresse a peut-être changé. |
 | « Windows a protégé votre ordinateur » | **Informations complémentaires** → **Exécuter quand même**. Les scripts sont lisibles dans le dossier. |
 
