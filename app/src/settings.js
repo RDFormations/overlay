@@ -28,6 +28,8 @@ export function defaultSettings() {
     faceitSession: { open: false, startedAt: null, startElo: null },
     modules: { chat: true, cam: true, stats: true, fiche: true, chatSeconds: 0, liveFade: true, liveOpacity: 0.5 },
     manual: { dpi: null, aspectLabel: '', monitor: '1920x1080', crosshairShareCode: '' },
+    // Bandeau sous la cam. every = minutes entre deux passages (0 = toujours affiché), seconds = durée
+    banner: { on: true, title: 'Rejoins le Discord', command: '!discord', every: 5, seconds: 20, link: '' },
     // Textes des écrans plein cadre (overlay.html?scene=prive / ?scene=brb)
     scenes: {
       priveTitle: 'Écran masqué',

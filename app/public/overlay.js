@@ -73,6 +73,8 @@ function render(s) {
   $('camName').textContent = s.streamerName || '';
   $('camAcc').textContent = faceit ? 'Faceit' : s.activeAccount?.label || '';
 
+  renderBanner(s);
+
   // ----- bandeaux discrets
   show('mismatch', !AWAY && screen === 'live' && s.accountCheck?.matchesActive === false && !g?.spectating);
   show('spec', !AWAY && screen === 'live' && !!g?.spectating);
@@ -133,7 +135,7 @@ function render(s) {
   if (SCENE === 'prive' || SCENE === 'brb') renderScene(s);
 
   // ----- modules à la demande
-  const popOn = !!trig && !['scoreboard', 'fiche'].includes(trig.module) && !liveRound && !boardOn; // jamais par-dessus le tableau
+  const popOn = !!trig && !['scoreboard', 'fiche', 'banner'].includes(trig.module) && !liveRound && !boardOn; // jamais par-dessus le tableau
   document.body.classList.toggle('pop', popOn);
   show('pop', popOn);
   if (popOn) renderPop(s, trig.module);
@@ -147,6 +149,19 @@ function render(s) {
 
   prev = s;
 }
+
+// Bandeau sous la cam : calé sur l'horloge, donc au même moment dans toutes les scènes
+function renderBanner(s) {
+  const b = s.banner;
+  if (!b) return;
+  const now = Date.now();
+  const forced = s.games?.trigger?.module === 'banner' && s.games.trigger.until > now;
+  const on = forced || (b.on && (!b.every || now % (b.every * 60_000) < b.seconds * 1000));
+  const letters = [...b.command].map((c, i) => `<i style="--i:${i}">${esc(c)}</i>`).join('');
+  put('bannerIn', `<div class="t">${esc(b.title)}</div><div class="c"><span>Tape</span><span class="key">${letters}<u></u></span><span>dans le chat</span></div><div class="tape"></div><div class="shine"></div>`);
+  show('banner', !!on);
+}
+setInterval(() => { if (prev) renderBanner(prev); }, 1000);
 
 function renderBadge(s, faceit) {
   let html;
@@ -336,7 +351,7 @@ function fitChat(screen, columnY) {
   const bottom = { bureau: 72, prive: 96, brb: 96 }[SCENE] ?? (screen === 'menu' ? 120 : 262);
   let top = columnY;
   if (SCENE === 'bureau') top = $('prono').classList.contains('off') ? 40 : 96 + $('prono').offsetHeight + 10;
-  else if (AWAY) top = SCENE === 'prive' && !$('prono').classList.contains('off') ? 80 + $('prono').offsetHeight + 10 : 80;
+  else if (AWAY) top = SCENE === 'prive' && !$('prono').classList.contains('off') ? 80 + $('prono').offsetHeight + 10 : SCENE === 'brb' && !$('banner').classList.contains('off') ? 190 : 80;
   let room = 1080 - bottom - top;
   const msgs = [...$('chat').querySelectorAll('.msg')].reverse();
   for (const el of msgs) el.hidden = false;

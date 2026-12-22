@@ -95,6 +95,19 @@
       </label>
       <p class="hint">Rail, chat et cadre cam s'estompent quand un round est en cours et que tu es en vie. Ils reviennent pleins au freezetime, en fin de round, à ta mort, en fin de map et au menu.</p>
     </div>
+    <div class="sub" id="bannerBox">
+      <h3>Bandeau sous la cam</h3>
+      <label class="tog"><input type="checkbox" data-banner="on"> Afficher le bandeau</label>
+      <label class="field">Texte du haut<input data-banner="title" maxlength="28"></label>
+      <label class="field">Commande à taper<input data-banner="command" maxlength="17"></label>
+      <label class="field">Il passe
+        <select data-banner="every"><option value="0">Tout le temps</option><option value="2">Toutes les 2 minutes</option><option value="5">Toutes les 5 minutes</option><option value="10">Toutes les 10 minutes</option><option value="15">Toutes les 15 minutes</option><option value="30">Toutes les 30 minutes</option></select></label>
+      <label class="field">Il reste à l'écran
+        <select data-banner="seconds"><option value="10">10 secondes</option><option value="20">20 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option></select></label>
+      <label class="field">Ton lien d'invitation Discord<input data-banner="link" placeholder="https://discord.gg/…" autocomplete="off"></label>
+      <p class="hint">Le lien sert à préparer la commande pour Nightbot. Prends une invitation qui n'expire jamais.</p>
+      <div class="btns"><button data-show="banner">Voir le bandeau</button><button id="bannerCmd">Copier la commande Nightbot</button></div>
+    </div>
     <div class="sub">
       <h3>Afficher maintenant</h3>
       <p class="hint">Même effet qu'une commande du chat, sans cooldown. Ignoré pendant un round live.</p>

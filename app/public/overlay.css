@@ -59,6 +59,37 @@ body.menu.bigcam #cam { top: 712px; width: 448px; height: 252px; }
 #cam .plate { position: absolute; left: 18px; top: -30px; display: flex; }
 #cam .plate .tag { height: 26px; font-size: 18px; }
 
+/* ---------- bandeau sous la cam ---------- */
+#banner { left: 18px; top: 800px; width: 324px; }
+#banner.off { clip-path: inset(0 0 100% 0); transform: translateY(-16px); }
+#bannerIn { position: relative; overflow: hidden; border-left: 5px solid var(--acc); padding: 7px 12px 13px; }
+#banner .t { font-weight: 800; font-size: 24px; line-height: 1.1; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#banner .c { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-family: 'Barlow'; font-weight: 600; font-size: 17px; white-space: nowrap; }
+#banner .key { display: inline-flex; align-items: center; min-width: 0; height: 28px; padding: 0 8px; background: var(--acc); color: var(--acc-ink); font-family: 'BarlowC'; font-weight: 800; font-size: 21px; }
+#banner .key i { font-style: normal; }
+#banner .key u { width: 2px; height: 18px; margin-left: 2px; background: currentColor; }
+#banner .tape { position: absolute; left: 0; right: -20px; bottom: 0; height: 5px; background-size: 19.8px 100%; }
+#banner .shine { position: absolute; top: 0; bottom: 0; left: 0; width: 70px; transform: translateX(-120px) skewX(-20deg); background: linear-gradient(90deg, transparent, var(--paper), transparent); opacity: .22; }
+#banner:not(.off) #bannerIn .t { animation: swap .4s var(--ease) both; }
+#banner:not(.off) .key { animation: keyPop 6s var(--ease) infinite; }
+#banner:not(.off) .key i { animation: typed 6s linear infinite both; animation-delay: calc(var(--i) * 110ms + 300ms); }
+#banner:not(.off) .key u { animation: caret .8s steps(1) infinite; }
+#banner:not(.off) .tape { animation: tapeRun 1.2s linear infinite; }
+#banner:not(.off) .shine { animation: shine 6s ease-in-out infinite; }
+@keyframes typed { 0% { opacity: 0; } 1%, 88% { opacity: 1; } 89%, 100% { opacity: 0; } }
+@keyframes caret { 50% { opacity: 0; } }
+@keyframes keyPop { 0%, 26%, 38%, 100% { transform: scale(1); } 31% { transform: scale(1.1); } }
+@keyframes tapeRun { from { transform: translateX(-19.8px); } to { transform: none; } }
+@keyframes shine { 0%, 40% { transform: translateX(-120px) skewX(-20deg); } 65%, 100% { transform: translateX(720px) skewX(-20deg); } }
+body.menu.bigcam #banner { top: 978px; width: 460px; }
+body.sc-bureau #badge { top: 886px; }
+body.sc-prive #banner { left: 90px; top: 776px; width: 652px; }
+body.sc-prive #banner .t { font-size: 32px; }
+body.sc-prive #banner .c { font-size: 22px; }
+body.sc-prive #banner .key { font-size: 26px; height: 34px; }
+/* BRB n'a pas de webcam : en haut à droite, au-dessus du chat */
+body.sc-brb #banner { left: auto; right: 64px; top: 96px; width: 440px; }
+
 /* ---------- rail ---------- */
 #rail { right: 24px; top: 300px; width: 264px; transition: clip-path .28s var(--ease), transform .28s var(--ease), opacity .3s; }
 #rail.spec { opacity: .45; }
@@ -214,7 +245,7 @@ body.sc-brb.fiche #scene .cmds { visibility: hidden; }
 #scene, #badge { display: none; }
 
 /* Bureau : capture d'écran dessous, overlay léger (pas de rail, pas de K/D/A) */
-body.sc-bureau #badge { display: block; left: 24px; top: 820px; }
+body.sc-bureau #badge { display: block; left: 24px; }
 #badge .inner { display: flex; align-items: center; gap: 10px; padding: 0 18px 0 0; height: 40px; border-left: 4px solid var(--acc); }
 #badge .tag { height: 40px; font-size: 18px; }
 #badge .v { font-weight: 800; font-size: 30px; }

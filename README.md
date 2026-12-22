@@ -230,6 +230,14 @@ Elle reste 15 secondes à l'écran. En Premier, elle s'affiche toute seule aprè
 
 Il faut que Leetify ait analysé la game (quelques minutes). Pour couper l'affichage automatique : panneau → **Modules à l'écran**.
 
+### Bandeau « Tape !discord »
+
+![Bandeau sous la cam](docs/screenshots/24-bandeau-discord.jpg)
+
+Un bandeau animé juste sous la cam. Par défaut il passe 20 secondes toutes les 5 minutes. Panneau → **Bandeau sous la cam** : texte, commande, fréquence, durée, ou coupé.
+
+Pour que Nightbot réponde à `!discord` : mets ton lien d'invitation, clique **Copier la commande Nightbot**, colle dans ton chat Twitch. Pas besoin de Cloudflare pour celle-là.
+
 ### Durée des messages du chat
 
 Panneau → **Modules à l'écran** → **Les messages du chat restent à l'écran** : toujours (par défaut), ou de 5 secondes à 5 minutes. Seul l'overlay change : l'onglet Chat en direct garde tout.

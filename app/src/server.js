@@ -201,6 +201,19 @@ const actions = {
     }
     if (b.modules) for (const k of ['chat', 'cam', 'stats', 'fiche', 'liveFade']) if (k in b.modules) s.modules[k] = !!b.modules[k];
     if (b.scenes) for (const k of ['priveTitle', 'priveSub', 'brbTitle', 'brbSub']) if (k in b.scenes) s.scenes[k] = String(b.scenes[k] ?? '').slice(0, 60);
+    if (b.banner && typeof b.banner === 'object') {
+      const n = b.banner;
+      const int = (v, min, max) => Math.max(min, Math.min(max, Math.round(Number(v) || 0)));
+      if ('on' in n) s.banner.on = !!n.on;
+      if ('title' in n) s.banner.title = String(n.title ?? '').trim().slice(0, 28);
+      if ('command' in n) s.banner.command = `!${String(n.command ?? '').trim().replace(/^!+/, '').replace(/\s+/g, '').slice(0, 16) || 'discord'}`;
+      if ('every' in n) s.banner.every = int(n.every, 0, 60);
+      if ('seconds' in n) s.banner.seconds = int(n.seconds, 5, 60);
+      if ('link' in n) {
+        const l = String(n.link ?? '').trim().replace(/^(https?:\/\/)?/i, 'https://');
+        s.banner.link = /^https:\/\/(www\.)?(discord\.gg|discord\.com\/invite)\/[\w-]{2,64}\/?$/i.test(l) ? l : '';
+      }
+    }
     if (b.modules && 'chatSeconds' in b.modules) s.modules.chatSeconds = Math.max(0, Math.min(3600, Math.round(Number(b.modules.chatSeconds) || 0))); // 0 = ils restent
     if (b.modules && 'liveOpacity' in b.modules) s.modules.liveOpacity = Math.max(0.15, Math.min(1, Number(b.modules.liveOpacity) || 0.5));
     if (b.manual) {

@@ -303,6 +303,7 @@ export class Hub extends EventEmitter {
       toast: this.toast && this.toast.until > now ? this.toast : null,
       games: this.games.snapshot(),
       modules: s.modules,
+      banner: s.banner,
       scenes: s.scenes,
       twitchChannel: this.config.twitchChannel || '',
       settingsWarning: this.settings.warning || '',
