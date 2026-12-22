@@ -49,6 +49,8 @@ export function defaultSettings() {
       emoteRain: true,
       mixedModules: true,
       points: {},
+      players: {},
+      pointsRules: { map: 3, round: 1, participation: 0, streakEvery: 3, streakBonus: 2 },
       mapPool: ['mirage', 'inferno', 'nuke', 'ancient', 'anubis', 'dust2', 'train'],
     },
   };

@@ -102,3 +102,19 @@ table.rules { width: 100%; border-collapse: collapse; }
 .slsetup button { flex: none; }
 .report { white-space: pre-wrap; font-size: 13px; margin: 6px 0; color: var(--dim); }
 .report:empty { display: none; }
+
+/* Points de prono */
+.rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.rules input { width: 100%; }
+#boardFilter { width: 100%; margin: 6px 0; }
+.boardWrap { max-height: 320px; overflow: auto; border: 1px solid var(--line); }
+table.board { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.board th { position: sticky; top: 0; background: var(--card); text-align: left; font-weight: 600; padding: 4px 6px; }
+table.board td { padding: 3px 6px; border-top: 1px solid var(--line); }
+table.board td.num { font-variant-numeric: tabular-nums; text-align: right; width: 1%; white-space: nowrap; }
+table.board td.act { white-space: nowrap; text-align: right; width: 1%; }
+table.board td.act button { min-height: 30px; padding: 0 8px; font-size: 13px; margin-left: 4px; }
+.give { display: flex; gap: 6px; margin: 8px 0; }
+.give #giveUser { flex: 1; min-width: 0; }
+.give #giveDelta { width: 90px; }
+button.danger { border-color: var(--bad); }

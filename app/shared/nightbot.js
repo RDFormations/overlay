@@ -226,6 +226,26 @@ const H = {
   },
 };
 
+// Points des pronos : state.pronos = classement complet (voir ChatGames.leaderboard).
+H.points = (s, q) => {
+  const board = s.pronos || [];
+  const who = (q.q || '').trim().replace(/^@/, '') || (q.user || '').trim();
+  if (!who) return 'Tape !points pour voir tes points de prono.';
+  const login = who.toLowerCase();
+  const p = board.find((x) => x.login === login);
+  const self = !(q.q || '').trim();
+  if (!p) return self ? `${who} : 0 point de prono pour l'instant. Prono de map : !w ou !l au début de la game.` : `${who} n'a pas encore de point de prono.`;
+  const parts = [`${p.user} : ${p.pts} pt${p.pts > 1 ? 's' : ''}`, `${p.rank === 1 ? '1er' : p.rank + 'e'} sur ${board.length}`];
+  if (p.played) parts.push(`${p.right}/${p.played} pronos justes`);
+  if (p.streak >= 2) parts.push(`série de ${p.streak}`);
+  return parts.join(' · ');
+};
+H.top = (s) => {
+  const board = (s.pronos || []).slice(0, 5);
+  if (!board.length) return "Personne n'a encore de point de prono. Prono de map : !w ou !l au début de la game.";
+  return 'Top pronos : ' + board.map((x) => `${x.rank}. ${x.user} ${x.pts}`).join(' · ');
+};
+
 export const COMMANDS = Object.keys(H);
 
 export function nightbotReply(cmd, query, state) {

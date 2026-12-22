@@ -20,6 +20,7 @@ const busy = (el) => el && (document.activeElement === el || el.dataset.dirty ==
 function fill(el, v) { if (!busy(el)) el.value = v ?? ''; }
 document.addEventListener('input', (e) => {
   if (e.target.matches('input, textarea, select')) e.target.dataset.dirty = '1';
+  if (e.target.id === 'boardFilter') renderBoard(lastG);
   if (e.target.id === 'liveOp') $('liveOpOut').textContent = `${e.target.value} %`;
 });
 const clean = (...els) => els.forEach((e) => delete e.dataset.dirty);
@@ -89,7 +90,23 @@ function renderGames(G) {
   $('defis').innerHTML = q(G.defis, 'defi');
   $('shownQ').innerHTML = G.question ? `<div class="shown"><span>À l'écran au menu : <b>${esc(G.question.user)}</b> · ${esc(G.question.text)}</span><button data-clear="q">Retirer</button></div>` : '';
   $('shownD').innerHTML = G.defi ? `<div class="shown"><span>Défi en cours : ${esc(G.defi.text)}</span><button data-clear="defi">Terminer</button></div>` : '';
-  $('top').innerHTML = (G.top || []).map((x) => `<li>${esc(x.user)} · <b>${x.pts}</b></li>`).join('') || '<li class="hint">Personne pour l\'instant</li>';
+  const R = cfg.pointsRules || {};
+  for (const el of document.querySelectorAll('[data-rule]')) fill(el, R[el.dataset.rule] ?? '');
+  renderBoard(G);
+}
+
+let lastG = {};
+function renderBoard(G) {
+  lastG = G;
+  const board = G.board || [];
+  const f = ($('boardFilter').value || '').trim().toLowerCase();
+  const rows = board.filter((x) => !f || x.login.includes(f) || x.user.toLowerCase().includes(f)).map((x) => `<tr data-login="${esc(x.login)}">
+    <td class="num">${x.rank}</td><td><b>${esc(x.user)}</b>${x.streak >= 2 ? ` <span class="hint">série ${x.streak}</span>` : ''}</td>
+    <td class="num"><b>${x.pts}</b></td><td class="num hint">${x.played ? `${x.right}/${x.played}` : '—'}</td>
+    <td class="act"><button data-pts="-1" aria-label="Retirer 1 point à ${esc(x.user)}">−1</button><button data-pts="1" aria-label="Ajouter 1 point à ${esc(x.user)}">+1</button><button data-pts="del" aria-label="Retirer ${esc(x.user)} du classement">Retirer</button></td></tr>`).join('');
+  const html = rows || `<tr><td colspan="5" class="hint">${board.length ? 'Aucun pseudo ne correspond' : 'Personne pour l\'instant. Les points arrivent au premier prono réglé.'}</td></tr>`;
+  if ($('board').dataset.html !== html) { $('board').innerHTML = html; $('board').dataset.html = html; }
+  $('boardCount').textContent = G.players ? `${G.players} joueur${G.players > 1 ? 's' : ''}${G.players > board.length ? ` · ${board.length} premiers affichés` : ''}` : '';
 }
 
 function renderAccounts(s) {
@@ -152,18 +169,18 @@ const NB = [
   ['rank', 10, 'acc'], ['elo', 10], ['leetify', 15, 'acc'], ['last', 15], ['form', 15, 'acc'], ['session', 10],
   ['map', 10], ['kda', 10], ['scoreboard', 30], ['queue', 10],
   ['aim', 20], ['edpi', 20], ['winrate', 30], ['mapstats', 20, 'map'],
+  ['points', 5, 'user'], ['top', 30],
 ];
 const STATIC = [
   ['hltv', '!addcom -cd=30 !hltv Pas de rating HLTV ici : Leetify et Faceit ne le donnent pas. Le rating Leetify, lui, est dans !leetify'],
-  ['prono', "!addcom -cd=30 !prono Prono de map : tape !w (victoire) ou !l (défaite). Ouvert jusqu'à la fin du 1er freezetime, résultat en fin de map."],
-  ['pronoround', '!addcom -cd=30 !pronoround Pendant le freezetime, tape !0 !1 !2 ou !3 : combien de kills ce round ? Réponse à la fin du round.'],
-  ['top', "!addcom -cd=30 !top Le classement des meilleurs pronos s'affiche entre deux games sur le stream."],
+  ['prono', "!addcom -cd=30 !prono Prono de map : tape !w (victoire) ou !l (défaite). Ouvert jusqu'à la fin du 1er freezetime, résultat en fin de map. Bon prono = des points : !points et !top."],
+  ['pronoround', '!addcom -cd=30 !pronoround Pendant le freezetime, tape !0 !1 !2 ou !3 : combien de kills ce round ? Réponse à la fin du round. Bon prono = des points : !points.'],
   ['defi', '!addcom -cd=60 !defi Propose un défi : !defi <ton idée>. Un modo valide ou pas. Pas de défi chelou.'],
   ['q', "!addcom -cd=60 !q Pose ta question : !q <question>. Elle passe entre deux games si un modo la valide."],
 ];
 function nbText(cmd, cd, arg, host) {
   const h = host || 'https://PUBLIC_HOST';
-  const q = arg ? `?${arg}=$(querystring)` : '';
+  const q = arg === 'user' ? '?user=$(user)&q=$(querystring)' : arg ? `?${arg}=$(querystring)` : '';
   return `!addcom -cd=${cd} !${cmd} $(urlfetch ${h}/nightbot/${cmd}${q})`;
 }
 // ---------- Scènes ----------
@@ -248,7 +265,19 @@ document.addEventListener('click', async (e) => {
       toast('Listes enregistrées');
     } else if (b.id === 'voteOpen') await api('mapVote', { open: true, seconds: 60 });
     else if (b.id === 'voteClose') await api('mapVote', { open: false });
-    else if (b.id === 'resetPts') { if (confirm('Remettre tous les points des pronos à zéro ?')) await api('resetPoints'); }
+    else if (b.id === 'resetPts') { if (confirm('Remettre tous les points des pronos à zéro ? Le classement entier sera effacé.')) { await api('resetPoints'); toast('Classement remis à zéro'); } }
+    else if (b.dataset.pts) {
+      const login = b.closest('tr').dataset.login;
+      if (b.dataset.pts === 'del') { if (confirm(`Retirer ${login} du classement ?`)) await api('removePlayer', { user: login }); }
+      else await api('adjustPoints', { user: login, delta: Number(b.dataset.pts) });
+    } else if (b.id === 'giveBtn') {
+      const user = $('giveUser').value.trim();
+      const delta = Number($('giveDelta').value);
+      if (!user || !delta) return toast('Pseudo et nombre de points, stp');
+      await api('adjustPoints', { user, delta });
+      $('giveUser').value = ''; clean($('giveUser'), $('giveDelta'));
+      toast(`${delta > 0 ? '+' : ''}${delta} pt${Math.abs(delta) > 1 ? 's' : ''} pour ${user}`);
+    }
     else if (b.id === 'addAcc') { $('accounts').insertAdjacentHTML('beforeend', accRow('Nouveau', '', '', '')); $('accounts').dataset.dirty = '1'; }
     else if (b.id === 'saveAcc') {
       const accounts = [...$('accounts').querySelectorAll('tr')].map((tr) => Object.fromEntries([...tr.querySelectorAll('input')].map((i) => [i.dataset.f, i.value.trim()])));

@@ -160,9 +160,21 @@
       <ul id="defis" class="queue"></ul>
     </div>
     <div class="sub">
-      <h3>Classement des pronos</h3>
-      <ol id="top" class="log"></ol>
-      <button id="resetPts">Remettre les points à zéro</button>
+      <h3>Points de prono</h3>
+      <p class="hint">Chaque bon prono rapporte des points. Les viewers voient les leurs avec <b>!points</b>, le classement avec <b>!top</b> (commandes Nightbot plus bas). Le top 3 passe au menu, en BRB et entre deux games.</p>
+      <div class="rules">
+        <label class="field">Prono de map juste<input type="number" min="0" max="100" data-rule="map"></label>
+        <label class="field">Prono de round juste<input type="number" min="0" max="100" data-rule="round"></label>
+        <label class="field">Pour avoir joué<input type="number" min="0" max="10" data-rule="participation"></label>
+        <label class="field">Bonus de série<input type="number" min="0" max="100" data-rule="streakBonus"></label>
+        <label class="field">Série : tous les<input type="number" min="0" max="20" data-rule="streakEvery"></label>
+      </div>
+      <p class="hint">Série : bonus tous les N bons pronos d'affilée (map ou round). Un prono raté remet la série à zéro. 0 = pas de bonus.</p>
+      <h3>Classement <span id="boardCount" class="hint"></span></h3>
+      <input id="boardFilter" type="search" placeholder="Chercher un pseudo" aria-label="Chercher un pseudo dans le classement">
+      <div class="boardWrap"><table class="board"><thead><tr><th>#</th><th>Pseudo</th><th>Pts</th><th>Justes</th><th></th></tr></thead><tbody id="board"></tbody></table></div>
+      <form class="give" onsubmit="return false"><input id="giveUser" placeholder="Pseudo" aria-label="Pseudo à créditer"><input id="giveDelta" type="number" value="5" aria-label="Points à donner (négatif pour retirer)"><button id="giveBtn" type="submit">Donner</button></form>
+      <button id="resetPts" class="danger">Remettre les points à zéro</button>
     </div>
   </section>
 

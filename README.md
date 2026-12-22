@@ -47,6 +47,9 @@ Toutes les valeurs sont **fictives (exemple)**. Le fond est une capture de CS2 a
 |---|---|
 | ![Page Configuration](docs/screenshots/15-configuration.jpg) **Configuration** (`setup.html`) : tout se règle ici, étape par étape, sans ouvrir un fichier. | ![Scènes Streamlabs](docs/screenshots/17-scenes-streamlabs.jpg) **Scènes Streamlabs** : sauvegarde, puis nouvelle collection, compléter ou écraser. |
 
+| <img src="docs/screenshots/18-points.jpg" alt="Points de prono dans le panneau" width="360"> | **Points de prono** : le barème se règle dans le panneau, avec le classement complet. Tu peux chercher un pseudo, ajuster ses points ou le retirer. |
+|---|---|
+
 <img src="docs/screenshots/16-chat.jpg" alt="Chat en direct, page seule" width="300">
 
 **Chat en direct en page seule** (`chat.html`) : pour un deuxième écran, ou comme dock dans OBS.
@@ -134,6 +137,24 @@ Pour chaque scène du tableau ci-dessus :
 2. Place ta webcam aux coordonnées indiquées : clic droit → Transformer → Modifier la transformation.
 
 Le panneau (section « Scènes ») a un bouton **Copier** pour chaque adresse, et un **Aperçu** de chaque écran.
+
+### Points de prono
+
+Chaque bon prono rapporte des points au viewer. L'overlay lit les votes directement dans le chat : rien à créer dans Nightbot pour voter.
+
+| Prono | Dans le chat | Quand | Points par défaut |
+|---|---|---|---|
+| Map | `!w` ou `!l` | du warmup à la fin du 1er freezetime | **3** si juste |
+| Round | `!0`, `!1`, `!2` ou `!3` (3 = 3 kills ou plus) | pendant le freezetime | **1** si juste |
+| Série | — | tous les **3** bons pronos d'affilée (map ou round) | **+2** de bonus |
+| Participation | — | à chaque prono, juste ou pas | **0** (désactivé) |
+
+Un prono raté remet la série à zéro. Tout se règle dans le panneau, section **Jeux du chat → Points de prono**. Mettre 0 désactive une ligne.
+
+- **À l'écran** : après chaque résultat, l'overlay affiche les points gagnés et le nombre de séries bonus. Le top 3 passe au menu de CS2, en BRB et entre deux games. `!top` dans le chat l'affiche aussi.
+- **Dans le chat** : `!points` donne au viewer ses points, son rang, ses pronos justes et sa série. `!points pseudo` donne ceux d'un autre viewer. `!top` donne le top 5. Les réponses viennent de Nightbot : copie les deux commandes dans la section Nightbot du panneau.
+- **Le classement** : cherche un pseudo, puis **+1**, **−1** ou **Retirer**. **Donner** ajoute des points à n'importe qui ; un nombre négatif en retire. Les points ne descendent jamais sous 0.
+- **Sauvegarde** : les points sont dans `app/data/settings.json`. Une mise à jour ne touche jamais ce fichier. **Remettre les points à zéro** demande une confirmation.
 
 ### Nightbot : mettre les commandes en ligne
 

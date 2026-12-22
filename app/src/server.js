@@ -67,7 +67,7 @@ function nightbot(res, url) {
   const m = /^\/nightbot\/([a-z]+)(\.json)?$/.exec(url.pathname);
   if (!m || !COMMANDS.includes(m[1])) return send(res, 404, 'Commande inconnue.');
   const q = Object.fromEntries(url.searchParams);
-  const text = nightbotReply(m[1], q, hub.state());
+  const text = nightbotReply(m[1], q, { ...hub.state(), pronos: hub.games.leaderboard() });
   if (m[2]) return json(res, { text });
   return send(res, 200, text);
 }
@@ -168,6 +168,14 @@ const actions = {
       }
     }
     if (b.chatGames) for (const k of ['mapProno', 'roundProno', 'emoteRain', 'mixedModules']) if (k in b.chatGames) s.chatGames[k] = !!b.chatGames[k];
+    if (b.chatGames?.pointsRules && typeof b.chatGames.pointsRules === 'object') {
+      const lim = { map: 100, round: 100, participation: 10, streakEvery: 20, streakBonus: 100 };
+      for (const [k, max] of Object.entries(lim)) {
+        if (!(k in b.chatGames.pointsRules)) continue;
+        const n = Math.round(Number(b.chatGames.pointsRules[k]));
+        s.chatGames.pointsRules[k] = Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0;
+      }
+    }
     if (Array.isArray(b.chatGames?.mapPool)) s.chatGames.mapPool = b.chatGames.mapPool.map((x) => String(x).toLowerCase().replace(/^de_/, '').slice(0, 20)).slice(0, 12);
     settings.save();
     if (b.activeAccountId || b.accounts) hub.refreshAll();
@@ -217,6 +225,8 @@ const actions = {
   clearShown(b) { hub.games.clearShown(b.kind === 'q' ? 'q' : 'defi'); },
   mapVote(b) { if (b.open) hub.games.openMapVote(Number(b.seconds) || 60); else hub.games.closeMapVote(); },
   resetPoints() { hub.games.resetPoints(); },
+  adjustPoints(b) { hub.games.adjustPoints(b.user, b.delta); },
+  removePlayer(b) { hub.games.removePlayer(b.user); },
   demo(b) { hub.demoControl?.(b); },
 };
 

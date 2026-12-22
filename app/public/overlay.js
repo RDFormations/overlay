@@ -165,7 +165,7 @@ function renderScene(s) {
     <div class="title">${esc(title)}</div>
     ${sub ? `<div class="sub">${esc(sub)}</div>` : ''}
     ${prive ? '' : '<div class="away"><span class="cap">Parti depuis</span><span class="clock" id="clock"></span></div>'}
-    <div class="cmds"><span class="cap">Dans le chat</span> !rank · !last · !crosshair · !q ta question</div>`);
+    <div class="cmds"><span class="cap">Dans le chat</span> !rank · !last · !points · !q ta question</div>`);
   tick();
 }
 function tick() {
@@ -235,6 +235,11 @@ function bars(entries, total) {
   }).join('');
 }
 
+// Ligne de gains sous un résultat de prono : « +3 pts · 2 séries »
+function gain(r) {
+  if (!r.winners || !r.pts) return '';
+  return `<div class="row"><span class="cap">Gagné</span><span class="val" style="color:var(--acc)">+${r.pts} pt${r.pts > 1 ? 's' : ''}${r.streaks ? ` · ${r.streaks} série${r.streaks > 1 ? 's' : ''} bonus` : ''}</span></div>`;
+}
 function renderProno(s, screen, liveRound) {
   const G = s.games || {};
   let html = '';
@@ -243,11 +248,11 @@ function renderProno(s, screen, liveRound) {
     if (G.mapProno?.result) {
       const r = G.mapProno.result;
       key = 'mapres';
-      html = `<div class="row"><span class="tag">Prono de map</span></div><div class="val">${r.outcome === 'win' ? 'Victoire' : 'Défaite'} · ${r.winners}/${r.total} ont vu juste</div>`;
+      html = `<div class="row"><span class="tag">Prono de map</span></div><div class="val">${r.outcome === 'win' ? 'Victoire' : 'Défaite'} · ${r.winners}/${r.total} ont vu juste</div>${gain(r)}`;
     } else if (G.roundProno?.result) {
       const r = G.roundProno.result;
       key = 'roundres';
-      html = `<div class="row"><span class="tag">Prono round</span></div><div class="val">${r.kills === 3 ? '3+' : r.kills} kill${r.kills > 1 ? 's' : ''} · ${r.winners}/${r.total} ont vu juste</div>`;
+      html = `<div class="row"><span class="tag">Prono round</span></div><div class="val">${r.kills === 3 ? '3+' : r.kills} kill${r.kills > 1 ? 's' : ''} · ${r.winners}/${r.total} ont vu juste</div>${gain(r)}`;
     } else if (G.mvp?.open) {
       key = 'mvp';
       const entries = Object.entries(G.mvp.counts).sort((a, b) => b[1] - a[1]).slice(0, 3);

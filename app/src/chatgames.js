@@ -4,6 +4,8 @@
 import { EventEmitter } from 'node:events';
 
 const MIXED = { crosshair: 8000, form: 8000, session: 8000, last: 8000, scoreboard: 12000, top: 8000 };
+// Valeurs par défaut, réglables dans le panneau (settings.chatGames.pointsRules).
+export const RULES = { map: 3, round: 1, participation: 0, streakEvery: 3, streakBonus: 2 };
 const COOLDOWN = { crosshair: 15000, form: 15000, session: 10000, last: 15000, scoreboard: 30000, top: 30000 };
 
 export class ChatGames extends EventEmitter {
@@ -23,6 +25,7 @@ export class ChatGames extends EventEmitter {
     this.rain = null;      // { emotes:[{id,code}], until }
     this.recentEmotes = [];
     this.lastTrigger = {};
+    this.names = new Map(); // login → pseudo affiché, vu dans le chat
 
     gsi.on('warmup', () => this.openMapProno());
     gsi.on('freezetime', (g) => {
@@ -56,17 +59,44 @@ export class ChatGames extends EventEmitter {
     this.mapProno = { open: true, votes: new Map(), result: null, locked: false };
     this.emit('change');
   }
-  addPoints(users) {
-    const pts = this.cfg.points;
-    for (const u of users) pts[u] = (pts[u] || 0) + 1;
+  get rules() {
+    return { ...RULES, ...(this.cfg.pointsRules || {}) };
+  }
+  // Points des pronos. `points` garde le total par pseudo (en minuscules) ;
+  // `players` garde le reste : pseudo affiché, pronos justes / joués, série en cours.
+  player(login) {
+    const P = (this.cfg.players ||= {});
+    return (P[login] ||= { name: login, right: 0, played: 0, streak: 0, best: 0 });
+  }
+  // Règle les pronos d'une manche. `votes` : Map(login → vote). Renvoie le détail des gains.
+  settle(votes, isRight, base) {
+    const r = this.rules;
+    const pts = (this.cfg.points ||= {});
+    let winners = 0;
+    let streaks = 0;
+    for (const [login, v] of votes) {
+      const p = this.player(login);
+      if (this.names.has(login)) p.name = this.names.get(login);
+      p.played++;
+      let gain = r.participation;
+      if (isRight(v)) {
+        winners++;
+        p.right++;
+        p.streak++;
+        p.best = Math.max(p.best, p.streak);
+        gain += base;
+        if (r.streakEvery > 0 && r.streakBonus > 0 && p.streak % r.streakEvery === 0) { gain += r.streakBonus; streaks++; }
+      } else p.streak = 0;
+      if (gain) pts[login] = (pts[login] || 0) + gain;
+    }
     this.settings.save();
+    return { winners, total: votes.size, pts: base, streaks };
   }
   onRoundOver(kills) {
     if (this.roundProno.votes.size) {
       const right = Math.min(kills ?? 0, 3);
-      const winners = [...this.roundProno.votes].filter(([, v]) => v === right).map(([u]) => u);
-      this.addPoints(winners);
-      this.roundProno.result = { kills: right, winners: winners.length, total: this.roundProno.votes.size, until: Date.now() + 3000 };
+      const res = this.settle(this.roundProno.votes, (v) => v === right, this.rules.round);
+      this.roundProno.result = { kills: right, ...res, until: Date.now() + 3000 };
     }
     this.roundProno.open = false;
     if (this.cfg.emoteRain && kills >= 4) {
@@ -84,9 +114,8 @@ export class ChatGames extends EventEmitter {
     const res = this.gsi.mapResult();
     if (this.mapProno.votes.size && res && res !== 'tie') {
       const want = res === 'win' ? 'w' : 'l';
-      const winners = [...this.mapProno.votes].filter(([, v]) => v === want).map(([u]) => u);
-      this.addPoints(winners);
-      this.mapProno.result = { outcome: res, winners: winners.length, total: this.mapProno.votes.size, until: Date.now() + 8000 };
+      const r = this.settle(this.mapProno.votes, (v) => v === want, this.rules.map);
+      this.mapProno.result = { outcome: res, ...r, until: Date.now() + 8000 };
     }
     this.mapProno.open = false;
     this.emit('change');
@@ -128,6 +157,7 @@ export class ChatGames extends EventEmitter {
   }
   onMessage(msg) {
     const user = msg.user.toLowerCase();
+    if (msg.displayName) { this.names.set(user, msg.displayName); if (this.names.size > 5000) this.names.delete(this.names.keys().next().value); }
     if (msg.emotes?.length) {
       const at = Date.now();
       for (const e of msg.emotes) this.recentEmotes.push({ ...e, at });
@@ -182,11 +212,40 @@ export class ChatGames extends EventEmitter {
   }
   resetPoints() {
     this.cfg.points = {};
+    this.cfg.players = {};
     this.settings.save();
     this.emit('change');
   }
+  adjustPoints(user, delta) {
+    const login = String(user || '').trim().toLowerCase().replace(/^@/, '').slice(0, 40);
+    const d = Math.round(Number(delta));
+    if (!login || !Number.isFinite(d) || !d) return;
+    const pts = (this.cfg.points ||= {});
+    pts[login] = Math.max(0, (pts[login] || 0) + d);
+    this.player(login);
+    this.settings.save();
+    this.emit('change');
+  }
+  removePlayer(user) {
+    const login = String(user || '').toLowerCase();
+    delete this.cfg.points[login];
+    if (this.cfg.players) delete this.cfg.players[login];
+    this.settings.save();
+    this.emit('change');
+  }
+  // Classement complet : points décroissants, puis plus de pronos justes, puis ordre alphabétique.
+  leaderboard() {
+    const P = this.cfg.players || {};
+    return Object.entries(this.cfg.points || {})
+      .map(([login, pts]) => {
+        const p = P[login] || {};
+        return { login, user: p.name || login, pts, right: p.right || 0, played: p.played || 0, streak: p.streak || 0, best: p.best || 0 };
+      })
+      .sort((a, b) => b.pts - a.pts || b.right - a.right || a.login.localeCompare(b.login))
+      .map((x, i) => ({ rank: i + 1, ...x }));
+  }
   top(n = 5) {
-    return Object.entries(this.cfg.points).sort((a, b) => b[1] - a[1]).slice(0, n).map(([user, pts]) => ({ user, pts }));
+    return this.leaderboard().slice(0, n).map(({ user, pts }) => ({ user, pts }));
   }
   snapshot() {
     const count = (votes, keys) => {
@@ -200,6 +259,8 @@ export class ChatGames extends EventEmitter {
       mvp: { open: this.mvp.open, until: this.mvp.until, counts: count(this.mvp.votes, this.mvp.names), names: this.mvp.display || [] },
       vote: { open: this.vote.open, until: this.vote.until, counts: count(this.vote.votes, this.cfg.mapPool), total: this.vote.votes.size },
       top: this.top(),
+      board: this.leaderboard().slice(0, 50),
+      players: Object.keys(this.cfg.points || {}).length,
       question: this.shownQuestion,
       defi: this.activeDefi,
       questions: this.questions,

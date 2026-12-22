@@ -70,6 +70,13 @@ export function startDemo(hub) {
     sensitivity: 1.1, zoomRatio: 1, viewmodel: { fov: 68, x: 2.5, y: 0, z: -1.5, preset: 0 },
     video: { width: 1280, height: 960, hz: 240, fullscreen: true },
   };
+  // Classement d'exemple (pseudos inventés) pour voir les points de prono en démo.
+  const cg = s.chatGames;
+  if (!Object.keys(cg.points || {}).length) {
+    const ex = [['Mila', 14, 6, 8, 2], ['Kyo', 11, 5, 9, 0], ['theo_', 9, 4, 7, 3], ['Lou', 6, 3, 6, 1], ['pab', 4, 2, 5, 0], ['dune', 1, 1, 4, 0]];
+    cg.points = Object.fromEntries(ex.map(([n, p]) => [n.toLowerCase(), p]));
+    cg.players = Object.fromEntries(ex.map(([n, , right, played, streak]) => [n.toLowerCase(), { name: n, right, played, streak, best: Math.max(streak, 2) }]));
+  }
   hub.chatStatus = true;
   hub.fg.available = true;
   hub.fg.app = 'cs2';
@@ -98,6 +105,7 @@ export function startDemo(hub) {
       hub.gsi.handle(payload({ kills, roundKills: 1 }));
     } else if (sc === 'round3k') {
       hub.gsi.handle(payload({ kills, roundPhase: 'freezetime' }));
+      [['Mila', '!3'], ['Kyo', '!1'], ['theo_', '!3'], ['Lou', '!2']].forEach(([n, t]) => say(['viewer', n, t]));
       hub.gsi.handle(payload({ kills, roundPhase: 'live' }));
       kills += 3;
       hub.gsi.handle(payload({ kills, roundKills: 3 }));
