@@ -140,3 +140,8 @@ input[type=range] { accent-color: var(--acc); padding: 0; }
 .updBar { flex-wrap: wrap; margin: 12px 16px 0; }
 .updBar[hidden] { display: none; }
 .updBar span { flex: 1 1 260px; }
+
+.nbBtns { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; }
+.nbBtns button { margin-left: 0; }
+
+#toast { z-index: 22; }

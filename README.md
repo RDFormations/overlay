@@ -211,7 +211,11 @@ Tout se règle dans la page Configuration, étape 6. Chaque étape a son bouton 
 - **Adresse temporaire** : sans compte, pour tester. L'adresse change à chaque lancement.
 - **cloudflared** : le bouton **Installer cloudflared** l'installe avec winget.
 
-Ensuite, dans le panneau, section **Commandes Nightbot** : l'état du tunnel s'affiche, et **Tester depuis Internet** vérifie que Nightbot pourra joindre l'appli. Clique **Copier** sur chaque commande et colle-la dans ton chat Twitch : Nightbot doit être modérateur de ta chaîne. Ne crée pas `!w`, `!l`, `!0`…`!3`, `!mvp` ni `!vote` dans Nightbot : l'overlay les lit directement dans le chat.
+Ensuite, dans le panneau, section **Commandes Nightbot** : l'état du tunnel s'affiche, et **Tester depuis Internet** vérifie que Nightbot pourra joindre l'appli. Deux façons d'ajouter chaque commande :
+- **Pour le chat** : colle-la dans ton chat Twitch, une par message. Nightbot doit être sur ta chaîne et modérateur.
+- **Pour nightbot.tv** : sur [nightbot.tv/commands/custom](https://nightbot.tv/commands/custom), clique **Add Command**, écris le nom (`!rank`) et colle le reste dans « Message ».
+
+ Ne crée pas `!w`, `!l`, `!0`…`!3`, `!mvp` ni `!vote` dans Nightbot : l'overlay les lit directement dans le chat.
 
 ### Mode streamer
 

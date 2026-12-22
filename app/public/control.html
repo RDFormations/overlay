@@ -235,7 +235,11 @@
     <h2 id="h-nb">Commandes Nightbot</h2>
     <div id="tunnelBox" class="tunnel"><span id="tunnelDot" class="dot"></span><span id="tunnelTxt">Tunnel : …</span><button id="tunnelCheck" type="button">Tester depuis Internet</button></div>
     <label class="field">Adresse publique HTTPS du relais (sans / à la fin)<input id="publicHost" placeholder="https://nightbot.ton-domaine.fr"></label>
-    <p class="hint">Nightbot tourne dans le cloud et ne voit pas 127.0.0.1. Le tunnel lancé par l'appli met en ligne le port 4178, qui ne sert que les réponses Nightbot. Avec un tunnel actif, l'adresse se remplit toute seule. Clique « Copier » puis colle dans le chat Twitch.</p>
+    <p class="hint">Nightbot tourne dans le cloud et ne voit pas 127.0.0.1. Le tunnel lancé par l'appli met en ligne le port 4178, qui ne sert que les réponses Nightbot. Avec un tunnel actif, l'adresse se remplit toute seule.</p>
+    <p class="warn" id="nbNoHost" role="status" hidden>Il manque l'adresse publique : Nightbot ne pourra pas répondre. Lance un tunnel dans la page <a href="/setup.html#nightbot">Configuration, étape 6</a>, puis reviens ici.</p>
+    <p class="hint"><b>Pour le chat</b> : colle la commande dans ton chat Twitch, une par message, depuis ton compte de streamer. Nightbot doit être sur ta chaîne et modérateur.<br>
+    <b>Pour nightbot.tv</b>, si le chat ne marche pas : ouvre <a href="https://nightbot.tv/commands/custom" target="_blank" rel="noopener">Nightbot → Commands → Custom</a>, clique <b>Add Command</b>, écris le nom (<b>!rank</b>) dans « Command » et colle dans « Message ».<br>
+    N'ajoute pas les votes (!w, !l, !0 à !3, !mvp, !vote) : l'overlay les lit directement.</p>
     <div id="nbList" class="nb"></div>
   </section>
 </main>

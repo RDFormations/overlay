@@ -255,16 +255,24 @@ function renderTunnel(t) {
   if (tunnelUrl !== prev) renderNightbot();
 }
 
+// Deux façons d'ajouter une commande : la coller dans le chat, ou remplir le formulaire de nightbot.tv
+const nbMessage = (text) => text.replace(/^!addcom (?:-\S+ )*!\S+ /, '');
+const nbButtons = (text, name = '') => `<span class="nbBtns"><button data-copy="${esc(text)}">Pour le chat${name}</button><button data-copy="${esc(nbMessage(text))}" data-site>Pour nightbot.tv${name}</button></span>`;
 async function renderNightbot() {
   const host = tunnelUrl || localStorage.getItem('publicHost') || '';
   $('publicHost').value = host;
+  $('nbNoHost').hidden = !!host;
   const items = [];
   for (const [cmd, cd, arg] of NB) {
     const reply = await fetch(`/nightbot/${cmd}`).then((r) => r.text()).catch(() => '');
-    items.push(`<div class="cmd"><div class="r"><b>!${cmd}</b><span class="hint">cooldown ${cd} s</span><button data-copy="${esc(nbText(cmd, cd, arg, host))}">Copier</button></div><code>${esc(nbText(cmd, cd, arg, host))}</code><div class="reply hint">Réponse actuelle : ${esc(reply)}</div></div>`);
+    const text = nbText(cmd, cd, arg, host);
+    items.push(`<div class="cmd"><div class="r"><b>!${cmd}</b><span class="hint">cooldown ${cd} s</span>${nbButtons(text)}</div><code>${esc(text)}</code><div class="reply hint">Réponse actuelle : ${esc(reply)}</div></div>`);
   }
-  for (const [cmd, text] of STATIC) items.push(`<div class="cmd"><div class="r"><b>!${cmd}</b><span class="hint">statique</span><button data-copy="${esc(text)}">Copier</button></div><code>${esc(text)}</code></div>`);
-  items.push(`<div class="cmd"><div class="r"><b>!main / !smurf</b><button data-copy="${esc(`!addcom -cd=15 !main $(urlfetch ${host || 'https://PUBLIC_HOST'}/nightbot/rank?acc=main)`)}">Copier !main</button><button data-copy="${esc(`!addcom -cd=15 !smurf $(urlfetch ${host || 'https://PUBLIC_HOST'}/nightbot/rank?acc=smurf)`)}">Copier !smurf</button></div><span class="hint">Les votes (!w, !l, !0…, !mvp, !vote) ne doivent PAS exister dans Nightbot : l'overlay les lit directement.</span></div>`);
+  for (const [cmd, text] of STATIC) items.push(`<div class="cmd"><div class="r"><b>!${cmd}</b><span class="hint">texte fixe</span>${nbButtons(text)}</div><code>${esc(text)}</code></div>`);
+  for (const acc of ['main', 'smurf']) {
+    const text = `!addcom -cd=15 !${acc} $(urlfetch ${host || 'https://PUBLIC_HOST'}/nightbot/rank?acc=${acc})`;
+    items.push(`<div class="cmd"><div class="r"><b>!${acc}</b><span class="hint">cooldown 15 s</span>${nbButtons(text)}</div><code>${esc(text)}</code></div>`);
+  }
   $('nbList').innerHTML = items.join('');
 }
 
@@ -279,7 +287,11 @@ document.addEventListener('click', async (e) => {
     else if (b.dataset.scene) await api('regie', { scene: b.dataset.scene });
     else if (b.dataset.mod) await api('moderate', { kind: b.dataset.mod, id: b.dataset.id, action: b.dataset.act });
     else if (b.dataset.clear) await api('clearShown', { kind: b.dataset.clear });
-    else if (b.dataset.copy) { await navigator.clipboard.writeText(b.dataset.copy); toast(b.closest('#sceneList') ? 'Adresse copiée' : 'Copié, colle-le dans le chat Twitch'); }
+    else if (b.dataset.copy) {
+      if (b.dataset.copy.includes('PUBLIC_HOST')) { $('nbNoHost').scrollIntoView({ block: 'center' }); return toast('Rien copié : il manque l’adresse publique'); }
+      await navigator.clipboard.writeText(b.dataset.copy);
+      toast(b.closest('#sceneList') ? 'Adresse copiée' : b.hasAttribute('data-site') ? 'Copié : colle-le dans « Message » sur nightbot.tv' : 'Copié : colle-le dans ton chat Twitch');
+    }
     else if (b.dataset.demo) await api('demo', { screen: b.dataset.demo });
     else if (b.hasAttribute('data-rm')) { b.closest('tr').remove(); $('accounts').dataset.dirty = '1'; }
     else if (b.id === 'sessionBtn') await api(S?.faceit?.session?.open ? 'sessionClose' : 'sessionOpen');
