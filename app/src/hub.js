@@ -6,6 +6,7 @@ import { Faceit, normalizePlayer, sessionCount, faceitScoreboard, historyOutcome
 import { Cs2Config } from './cs2config.js';
 import { TwitchChat } from './twitch.js';
 import { ChatGames } from './chatgames.js';
+import { Spotify } from './spotify.js';
 import { LiveShow } from './liveshow.js';
 import { StreamDelay } from './delay.js';
 import { themeId } from '../shared/themes.js';
@@ -28,6 +29,9 @@ export class Hub extends EventEmitter {
     this.cs2 = new Cs2Config(demo ? '' : config.cs2CfgDir);
     this.games = new ChatGames({ settings, gsi: this.gsi });
     this.fg = new Foreground();
+    this.spotify = new Spotify();
+    this.spotify.on('change', () => this.changed());
+    if (!demo) this.spotify.set(settings.data.modules.spotify !== false);
     this.regie = new Regie({ settings, foreground: this.fg, gsi: this.gsi, obs: new Obs(config.obs), streamlabs: new Streamlabs(config.streamlabs) });
     this.delay = new StreamDelay({
       settings,
@@ -309,6 +313,7 @@ export class Hub extends EventEmitter {
       toast: this.toast && this.toast.until > now ? this.toast : null,
       games: this.games.snapshot(),
       modules: s.modules,
+      spotify: s.modules.spotify === false ? null : this.spotify.snapshot(),
       banner: s.banner,
       transition: { style: s.transition, ...this.regie.transition },
       scenes: s.scenes,

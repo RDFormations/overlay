@@ -99,6 +99,14 @@
       </label>
       <p class="hint">Rail, chat et cadre cam s'estompent quand un round est en cours et que tu es en vie. Ils reviennent pleins au freezetime, en fin de round, à ta mort, en fin de map et au menu.</p>
     </div>
+    <div class="sub">
+      <h3>Spotify</h3>
+      <label class="tog"><input type="checkbox" data-module="spotify"> Afficher la musique en cours, au-dessus de la cam</label>
+      <label class="field">Elle reste à l'écran
+        <select id="spotifySeconds"><option value="0">Pendant tout le morceau</option><option value="10">10 secondes à chaque nouveau titre</option><option value="20">20 secondes à chaque nouveau titre</option><option value="30">30 secondes à chaque nouveau titre</option></select></label>
+      <p class="hint" id="songTxt"></p>
+      <p class="hint">Rien à connecter : l'appli lit le titre dans Windows. Il faut l'application Spotify sur ce PC (pas le site web, ni ton téléphone). En pause, le module se cache.</p>
+    </div>
     <div class="sub" id="bannerBox">
       <h3>Bandeau sous la cam</h3>
       <label class="tog"><input type="checkbox" data-banner="on"> Afficher le bandeau</label>

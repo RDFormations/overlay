@@ -148,6 +148,11 @@ const H = {
     }
     return t;
   },
+  song(s) {
+    const t = s.spotify;
+    if (!t?.playing) return 'Pas de musique en ce moment.';
+    return `En ce moment : ${t.title}${t.artist ? ` · ${t.artist}` : ''}`;
+  },
   fiche(s) {
     const f = s.fiche;
     if (!f) return "Pas encore de fiche. Leetify met quelques minutes après la fin d'une game.";

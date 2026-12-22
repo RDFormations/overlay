@@ -77,6 +77,8 @@ function renderState(s) {
     else if (el.tagName === 'SELECT') { if (document.activeElement !== el) el.value = String(v); }
     else fill(el, v);
   }
+  if (document.activeElement !== $('spotifySeconds')) $('spotifySeconds').value = String(s.modules?.spotifySeconds || 0);
+  $('songTxt').textContent = s.modules?.spotify === false ? 'Coupé' : s.spotify ? `${s.spotify.playing ? 'En lecture' : 'En pause'} : ${s.spotify.title}${s.spotify.artist ? ' · ' + s.spotify.artist : ''}` : 'Rien en lecture dans Spotify';
   if (document.activeElement !== $('chatSeconds')) $('chatSeconds').value = String(s.modules?.chatSeconds || 0);
   const op = Math.round((s.modules?.liveOpacity ?? 0.5) * 100);
   fill($('liveOp'), op);
@@ -209,7 +211,7 @@ function renderRegie(r) {
 // ---------- Nightbot ----------
 const NB = [
   ['crosshair', 15], ['res', 15], ['sens', 15], ['dpi', 15], ['viewmodel', 15], ['config', 30],
-  ['rank', 10, 'acc'], ['elo', 10], ['leetify', 15, 'acc'], ['last', 15], ['fiche', 30], ['form', 15, 'acc'], ['session', 10],
+  ['rank', 10, 'acc'], ['elo', 10], ['leetify', 15, 'acc'], ['last', 15], ['fiche', 30], ['song', 10], ['form', 15, 'acc'], ['session', 10],
   ['map', 10], ['kda', 10], ['scoreboard', 30], ['queue', 10],
   ['aim', 20], ['edpi', 20], ['winrate', 30], ['mapstats', 20, 'map'],
   ['points', 5, 'user'], ['top', 30],
@@ -385,6 +387,7 @@ document.addEventListener('change', async (e) => {
       toast('Bandeau mis à jour');
     }
     else if (el.id === 'transition') { await api('settings', { transition: el.value }); el.blur(); toast('Animation mise à jour'); }
+    else if (el.id === 'spotifySeconds') { await api('settings', { modules: { spotifySeconds: Number(el.value) } }); el.blur(); toast('Affichage de la musique mis à jour'); }
     else if (el.id === 'chatSeconds') { await api('settings', { modules: { chatSeconds: Number(el.value) } }); el.blur(); toast('Durée des messages mise à jour'); }
     else if (el.id === 'liveOp') { await api('settings', { modules: { liveOpacity: Number(el.value) / 100 } }); clean(el); }
     else if (el.dataset.game) await api('settings', { chatGames: { [el.dataset.game]: el.checked } });

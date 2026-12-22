@@ -120,6 +120,7 @@ function render(s) {
   $('camAcc').textContent = faceit ? 'Faceit' : s.activeAccount?.label || '';
 
   renderBanner(s);
+  renderSong(s);
 
   // ----- bandeaux discrets
   show('mismatch', !AWAY && screen === 'live' && s.accountCheck?.matchesActive === false && !g?.spectating);
@@ -208,7 +209,59 @@ function renderBanner(s) {
   put('bannerIn', `<div class="t">${esc(b.title)}</div><div class="c"><span>Tape</span><span class="key">${letters}<u></u></span><span>dans le chat</span></div><div class="tape"></div><div class="shine"></div>`);
   show('banner', !!on);
 }
-setInterval(() => { if (prev) renderBanner(prev); }, 1000);
+setInterval(() => { if (prev) { renderBanner(prev); renderSong(prev); } }, 1000);
+
+// ---------- Spotify : au-dessus de la cam, seulement pendant la lecture ----------
+function renderSong(s) {
+  const t = s.spotify;
+  const sec = s.modules?.spotifySeconds || 0;
+  const on = !!t?.playing && (!sec || Date.now() - t.since < sec * 1000);
+  show('song', on);
+  if (!on) return;
+  const key = `${t.title}|${t.artist}`;
+  if (cache.song !== key) {
+    cache.song = key;
+    cache.cover = undefined;
+    put('songIn', `<div class="art"><canvas id="art" width="104" height="104" hidden></canvas><span class="eq"><i></i><i></i><i></i><i></i></span></div>
+      <div class="tx"><div class="ti"><span>${esc(t.title)}</span></div><div class="ar">${esc(t.artist)}</div></div><div class="pr"><b id="songBar"></b></div>`, key);
+    // Titre trop long : il défile
+    const box = $('songIn').querySelector('.ti');
+    const over = box.firstChild.offsetWidth - box.clientWidth;
+    if (over > 2) { box.classList.add('long'); box.style.setProperty('--shift', `${-over}px`); box.style.setProperty('--t', `${6 + over / 25}s`); }
+  }
+  if (cache.cover !== t.cover) { cache.cover = t.cover; drawCover(t.cover); }
+  // Position connue seulement si Spotify la donne à Windows
+  const known = t.duration && t.position != null && t.at;
+  $('songBar').parentElement.hidden = !known;
+  if (known) $('songBar').style.transform = `scaleX(${Math.max(0, Math.min(1, (t.position + Date.now() - t.at) / t.duration))})`;
+}
+// Windows reçoit parfois la pochette posée sur une image plus grande, avec le logo Spotify dessous :
+// si les bords gauche et droit sont unis, on garde seulement la pochette.
+function drawCover(id) {
+  const cv = $('art');
+  cv.hidden = true;
+  if (!id) return;
+  const img = new Image();
+  img.onload = () => {
+    if (cache.cover !== id) return;
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    let crop = [0, 0, w, h];
+    if (w === h && w >= 100) {
+      const tmp = document.createElement('canvas');
+      tmp.width = w; tmp.height = h;
+      const x = tmp.getContext('2d', { willReadFrequently: true });
+      x.drawImage(img, 0, 0);
+      const plain = (px) => { const d = x.getImageData(px, 0, 1, h).data; for (let i = 4; i < d.length; i++) if (Math.abs(d[i] - d[i % 4]) > 6) return false; return true; };
+      if (plain(Math.round(w * 0.03)) && plain(Math.round(w * 0.97)) && plain(Math.round(w * 0.09)) && plain(Math.round(w * 0.91))) crop = [w * 0.11, 0, w * 0.78, h * 0.78];
+    }
+    const g = cv.getContext('2d');
+    g.clearRect(0, 0, 104, 104);
+    g.drawImage(img, ...crop, 0, 0, 104, 104);
+    cv.hidden = false;
+  };
+  img.src = `/spotify/cover?v=${encodeURIComponent(id)}`;
+}
 
 function renderBadge(s, faceit) {
   let html;

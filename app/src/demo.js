@@ -85,6 +85,7 @@ export function startDemo(hub) {
   }
   hub.chatStatus = true;
   hub.fg.available = true;
+  hub.spotify.track = { key: 'x', title: 'Titre de la chanson (exemple)', artist: 'Artiste (exemple)', album: '', playing: true, since: Date.now(), duration: 214000, position: 0, at: Date.now() };
   hub.fg.app = 'cs2';
 
   let kills = 14;

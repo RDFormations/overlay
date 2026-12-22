@@ -254,6 +254,17 @@ Elle reste 15 secondes à l'écran. En Premier, elle s'affiche toute seule aprè
 
 Il faut que Leetify ait analysé la game (quelques minutes). Pour couper l'affichage automatique : panneau → **Modules à l'écran**.
 
+### Musique Spotify
+
+![Spotify au-dessus de la cam](docs/screenshots/28-spotify.jpg)
+
+Le titre, l'artiste et la pochette de ce que tu écoutes, au-dessus de la cam. **Rien à connecter** : ni compte, ni clé. L'appli lit la session multimédia de Windows, et seulement celle de Spotify.
+
+- Il faut **l'application Spotify** sur le PC du stream. Le site web et le téléphone ne sont pas lus.
+- En pause, le module se cache. Panneau → **Spotify** : tout le morceau, ou quelques secondes à chaque nouveau titre.
+- `!song` dans le chat donne le titre (commande à ajouter dans Nightbot, comme les autres).
+- Si Windows ne donne pas la session, l'appli lit le titre de la fenêtre Spotify : titre et artiste, sans pochette.
+
 ### Bandeau « Tape !discord »
 
 ![Bandeau sous la cam](docs/screenshots/24-bandeau-discord.jpg)
