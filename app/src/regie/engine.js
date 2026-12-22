@@ -21,6 +21,13 @@ export function decideSituation({ app, primary, idleSec, game, regie }) {
   return 'private'; // privée OU inconnue : on ne montre rien par défaut
 }
 
+// Transition : l'overlay couvre l'écran, la scène change dessous, puis il la découvre.
+// L'overlay est couvert entre 600 et 1050 ms (voir #trans dans overlay.css).
+export const COVER_MS = 700;
+export const TRANSITIONS = ['bandes', 'volets', 'aucune'];
+const LOOK = { game: 'jeu', endmap: 'jeu', menu: 'jeu' }; // même écran : pas de transition entre elles
+const look = (id) => LOOK[id] || id;
+
 export class Regie extends EventEmitter {
   constructor({ settings, foreground, gsi, obs, streamlabs }) {
     super();
@@ -32,7 +39,11 @@ export class Regie extends EventEmitter {
     this.since = 0;
     this.applied = null;
     this.lastSet = { obs: null, streamlabs: null };
+    this.seen = { obs: false, streamlabs: false };
     this.log = [];
+    this.transition = null; // { id, at, to, cut }
+    this.shown = null;
+    this.seq = 0;
     this.syncTargets();
     for (const [k, t] of Object.entries(this.targets)) {
       t.on('sceneChanged', (name) => this.onExternalScene(k, name));
@@ -61,8 +72,26 @@ export class Regie extends EventEmitter {
     this.log.length = Math.min(this.log.length, 40);
     this.emit('change');
   }
+  // Scène tenue à la main (Prélive, Fin) déjà affichée quand le logiciel se connecte :
+  // l'auto attend, sinon elle la quitterait à la première fenêtre ouverte.
+  checkManualScene(k) {
+    const t = this.targets[k];
+    const name = k === 'obs' ? t.current : t.currentName;
+    if (!t.connected) { this.seen[k] = false; return; }
+    if (this.seen[k] || !name) return;
+    this.seen[k] = true;
+    if (this.lastSet[k]) return; // simple reconnexion
+    const rule = this.manualRule(k, name);
+    if (!rule) return;
+    this.applied = this.shown = rule.id;
+    if (this.r.enabled && !this.r.manualHold) { this.r.manualHold = true; this.settings.save(); this.addLog(`Scène ${name} affichée : auto en pause`); }
+    this.emit('scene', rule.id);
+  }
+  manualRule(k, name) { return this.r.rules.find((x) => x.manual && x[k] === name); }
   tick() {
     const r = this.r;
+    this.checkManualScene('obs');
+    this.checkManualScene('streamlabs');
     if (r.pausedUntil && Date.parse(r.pausedUntil) <= Date.now()) {
       r.pausedUntil = null;
       this.settings.save();
@@ -81,8 +110,33 @@ export class Regie extends EventEmitter {
     if (Date.now() - this.since < delay) return;
     this.apply(rule, `auto · ${this.fg.app || '—'}`);
   }
+  // Lance l'animation. cut : l'écran est couvert d'un coup (la scène change tout de suite).
+  startTransition(to, cut = false) {
+    this.transition = { id: `${Date.now()}-${++this.seq}`, at: Date.now(), to, cut };
+    this.emit('transition');
+  }
+  changesScene(rule) {
+    if (this.settings.data.transition === 'aucune' || look(this.shown) === look(rule.id)) return false;
+    return ['obs', 'streamlabs'].some((k) => {
+      const t = this.targets[k];
+      return this.r[k] && t.connected && rule[k] && (k === 'obs' ? t.current : t.currentName) !== rule[k];
+    });
+  }
   async apply(rule, why) {
     this.applied = rule.id;
+    this.seq++;
+    if (this.changesScene(rule)) {
+      // Vers Privé, jamais d'attente : ton écran doit disparaître tout de suite.
+      const cut = rule.id === 'private';
+      this.startTransition(rule.id, cut);
+      const mine = this.seq;
+      if (!cut) {
+        await new Promise((r) => setTimeout(r, COVER_MS));
+        if (this.seq !== mine) return; // une autre scène a été demandée entre-temps
+      }
+    }
+    this.shown = rule.id;
+    if (rule.manual) this.emit('scene', rule.id);
     const names = [];
     for (const k of ['obs', 'streamlabs']) {
       if (!this.r[k]) continue;
@@ -104,6 +158,10 @@ export class Regie extends EventEmitter {
   onExternalScene(k, name) {
     const mine = this.lastSet[k];
     if (mine && mine.name === name && Date.now() - mine.at < 3000) return;
+    this.seq++; // annule un changement automatique en attente
+    this.shown = this.r.rules.find((x) => x[k] === name)?.id || null;
+    const manual = this.manualRule(k, name);
+    if (manual) { this.applied = manual.id; this.emit('scene', manual.id); }
     if (!this.r.enabled || this.r.manualHold) return;
     this.r.manualHold = true;
     this.settings.save();

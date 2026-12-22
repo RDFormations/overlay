@@ -6,7 +6,7 @@
 //                  tu repasses dessus quand tu veux (menu des collections de scènes de Streamlabs).
 //  - "completer" : dans la collection actuelle, sans rien écraser. Les scènes absentes sont créées complètes,
 //                  les scènes existantes reçoivent seulement la source « Overlay CS2 · … » (au-dessus).
-//  - "ecraser"   : dans la collection actuelle, les 5 scènes de l'overlay sont refaites de zéro
+//  - "ecraser"   : dans la collection actuelle, les 7 scènes de l'overlay sont refaites de zéro
 //                  (les autres scènes ne sont pas touchées).
 import { Streamlabs } from './streamlabs.js';
 import { backupStreamlabs } from './streamlabs-backup.js';
@@ -27,6 +27,8 @@ export function sceneNames(settings) {
     bureau: pick('desktop', 'Bureau'),
     prive: pick('private', 'Privé'),
     brb: pick('brb', 'BRB'),
+    prelive: pick('prelive', 'Prélive'),
+    fin: pick('fin', 'Fin'),
   };
 }
 
@@ -123,6 +125,8 @@ export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer' }
     { key: 'bureau', capture: ['Écran principal', 'monitor_capture', SCREEN], overlay: 'Overlay CS2 · Bureau', overlayScene: 'bureau', cam: 'jeu' },
     { key: 'prive', capture: null, overlay: 'Overlay CS2 · Privé', overlayScene: 'prive', cam: 'prive' },
     { key: 'brb', capture: null, overlay: 'Overlay CS2 · BRB', overlayScene: 'brb', cam: null },
+    { key: 'prelive', capture: null, overlay: 'Overlay CS2 · Prélive', overlayScene: 'prelive', cam: null },
+    { key: 'fin', capture: null, overlay: 'Overlay CS2 · Fin', overlayScene: 'fin', cam: null },
   ];
 
   // Ordre de bas en haut : capture, overlay, webcam (le cadre de la cam est autour, pas dessus)

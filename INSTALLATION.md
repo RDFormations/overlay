@@ -35,7 +35,7 @@ Dans la page **Configuration** :
 
 ![La connexion à Streamlabs dans la page Configuration](docs/screenshots/21-connexion-streamlabs.jpg)
 
-Tes scènes actuelles ne sont pas touchées : les 5 nouvelles arrivent dans une collection à part, « Overlay CS2 ».
+Tes scènes actuelles ne sont pas touchées : les 7 nouvelles arrivent dans une collection à part, « Overlay CS2 ».
 
 ## 5. Régler le panneau
 

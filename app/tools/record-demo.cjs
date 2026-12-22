@@ -85,7 +85,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // Écrans des autres scènes (hors vidéo)
   const sc = await b.newPage({ viewport: { width: 1920, height: 1080 } });
-  for (const [scene, name] of [['bureau', '12-scene-bureau'], ['prive', '13-scene-prive'], ['brb', '14-scene-brb']]) {
+  for (const [scene, name] of [['bureau', '12-scene-bureau'], ['prive', '13-scene-prive'], ['brb', '14-scene-brb'], ['prelive', '25-scene-prelive'], ['fin', '26-scene-fin']]) {
     await sc.goto('http://127.0.0.1:4177/preview.html?scene=' + scene); await sleep(2200);
     await sc.screenshot({ path: OUT + 'shots/' + name + '.png' });
   }

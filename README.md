@@ -37,7 +37,8 @@ Toutes les valeurs sont **fictives (exemple)**. Le fond est une capture de CS2 a
 | | |
 |---|---|
 | ![Scène Bureau](docs/screenshots/12-scene-bureau.jpg) **Bureau** : overlay léger sur la capture d'écran (cam, badge du rating, chat). | ![Scène Privé](docs/screenshots/13-scene-prive.jpg) **Privé** : écran opaque, rien de ton écran ne passe. Le cadre a un trou pour ta webcam ; dans cette démo, il laisse voir la capture du fond. |
-| ![Scène BRB](docs/screenshots/14-scene-brb.jpg) **BRB** : « Je reviens », chrono « parti depuis », stats et chat. | |
+| ![Scène BRB](docs/screenshots/14-scene-brb.jpg) **BRB** : « Je reviens », chrono « parti depuis », stats et chat. | ![Scène Prélive](docs/screenshots/25-scene-prelive.jpg) **Prélive** : compte à rebours avant le live, tes stats et le chat. |
+| ![Scène Fin](docs/screenshots/26-scene-fin.jpg) **Fin** : résumé des games du live, prochain live, merci aux viewers qui ont parlé. | |
 
 ### L'application
 
@@ -116,10 +117,33 @@ L'overlay a **un écran par scène**. Chaque scène de Streamlabs ou OBS reçoit
 | **Bureau** | `…/overlay.html?scene=bureau` | cadre cam, petit badge du rating, chat en bas à droite. Ni rail ni K/D/A. | Capture de l'écran principal → overlay → webcam | x 24, y 600, 312 × 186 |
 | **Privé** | `…/overlay.html?scene=prive` | écran **opaque** « Écran masqué » avec stats, pronos et chat. Rien de ton écran ne passe. | overlay → webcam (**aucune capture d'écran**) | x 96, y 400, 640 × 360 |
 | **BRB** | `…/overlay.html?scene=brb` | écran **opaque** « Je reviens », avec un chrono « parti depuis », les stats et le chat | overlay seul | aucune |
+| **Prélive** | `…/overlay.html?scene=prelive` | écran **opaque** « Ça commence bientôt », compte à rebours, stats et chat | overlay seul | aucune |
+| **Fin** | `…/overlay.html?scene=fin` | écran **opaque** « Merci d'avoir regardé », résumé du live, prochain live, générique des viewers | overlay seul | aucune |
 
 Captures de ces écrans : voir [Captures](#captures), en haut de page.
 
-Les titres des écrans Privé et BRB se changent dans le panneau, section « Scènes ». Sur la source BRB, coche **« Actualiser le navigateur quand la scène devient active »** : c'est ce qui remet le chrono à zéro. Le script ci-dessous la règle tout seul.
+Les titres des écrans Privé, BRB, Prélive et Fin se changent dans le panneau, section « Scènes ». Sur la source BRB, coche **« Actualiser le navigateur quand la scène devient active »** : c'est ce qui remet le chrono à zéro. Le script ci-dessous la règle tout seul.
+
+#### Animation entre les scènes
+
+L'overlay couvre l'écran, la scène change dessous, puis il découvre la nouvelle, aux couleurs du thème. Panneau → **Thème de l'overlay** → **Animation entre les scènes** : Bandes, Volets ou Aucune.
+
+![Animation entre les scènes](docs/screenshots/27-transition.jpg)
+
+- Dans OBS ou Streamlabs, mets la transition sur **Coupure** (Cut).
+- **Vers Privé**, la scène change tout de suite et l'animation vient après : ton écran n'attend jamais.
+- **Régie ou boutons du panneau** : animation complète. **Scène changée dans OBS ou Streamlabs** : seulement la deuxième moitié, car l'appli n'est pas prévenue avant.
+- La webcam est au-dessus de l'overlay : elle reste visible pendant l'animation.
+
+#### Prélive et Fin
+
+- **Prélive** : lance la scène avec le bouton **Prélive** du panneau, ou dans ton logiciel de stream. Le compte à rebours (10 minutes par défaut) part tout seul. Panneau → « Scènes » : durée, **+ 5 min**, **Retirer**.
+- **Fin** : bouton **Fin**. L'écran montre les games finies pendant ce live, une fois analysées par Leetify, et remercie les viewers qui ont écrit (sans les bots ni les bannis).
+- **Début du live** : c'est l'affichage de Prélive. Sans Prélive, c'est le lancement de l'appli.
+- **Régie automatique** : elle ne lance jamais ces deux écrans, et elle attend tant que tu y es. Quand le live démarre, clique **Reprendre l'auto**.
+- Si tu changes de scène dans OBS ou Streamlabs, l'appli ne le voit que si **Piloter** est coché. Sinon, utilise **Lancer le compte à rebours**.
+
+Tu as déjà les autres scènes ? Page Configuration → étape 4 → **Compléter mes scènes, sans écraser** ajoute Prélive et Fin.
 
 #### Automatiquement dans Streamlabs (conseillé)
 
@@ -147,9 +171,9 @@ Ensuite, à la même étape (ou avec **`Configurer-Streamlabs.bat`**), choisis c
 
 | Choix | Ce qui se passe | Tes scènes actuelles |
 |---|---|---|
-| **Nouvelle collection de scènes** (conseillé) | crée une collection « Overlay CS2 » avec les 5 scènes complètes : capture, overlay et webcam (recopiée avec ses réglages) | **intactes** : tu repasses sur ta collection depuis le menu des collections de scènes de Streamlabs |
+| **Nouvelle collection de scènes** (conseillé) | crée une collection « Overlay CS2 » avec les 7 scènes complètes : capture, overlay et webcam (recopiée avec ses réglages) | **intactes** : tu repasses sur ta collection depuis le menu des collections de scènes de Streamlabs |
 | **Compléter, sans écraser** | dans ta collection actuelle, crée les scènes qui manquent ; celles qui existent reçoivent seulement l'overlay, au-dessus | rien n'est supprimé ni déplacé |
-| **Écraser** | dans ta collection actuelle, refait les 5 scènes de l'overlay de zéro (confirmation demandée) | les 5 scènes sont remplacées ; tes autres scènes ne sont pas touchées |
+| **Écraser** | dans ta collection actuelle, refait les 7 scènes de l'overlay de zéro (confirmation demandée) | les 7 scènes sont remplacées ; tes autres scènes ne sont pas touchées |
 
 - **Sauvegarde automatique** : avant chaque action, tes scènes sont sauvegardées dans `app\data\backups\`. Si la sauvegarde échoue, rien n'est modifié. Le bouton **Sauvegarder seulement** en fait une à la demande.
 - **Restaurer** : ferme complètement Streamlabs, clique **Restaurer** sur une sauvegarde dans la page Configuration, puis rouvre Streamlabs. L'état d'avant la restauration est lui-même sauvegardé.

@@ -8,13 +8,15 @@ const signed = (x) => { const v = x == null ? null : Math.round(Number(x) * 10) 
 const mapName = (m) => (m ? m.replace(/^de_|^cs_/, '').replace(/^./, (c) => c.toUpperCase()) : '—');
 const params = new URLSearchParams(location.search);
 
-// Une source Navigateur par scène : overlay.html?scene=jeu|finmap|bureau|prive|brb
+// Une source Navigateur par scène : overlay.html?scene=jeu|finmap|bureau|prive|brb|prelive|fin
 // jeu et finmap : overlay de jeu. bureau : léger, sur capture d'écran.
 // prive et brb : écran plein cadre opaque (rien de ce qui est dessous ne se voit, sauf la webcam en privé).
-const SCENES = { jeu: 'jeu', game: 'jeu', finmap: 'jeu', 'fin-de-map': 'jeu', bureau: 'bureau', desktop: 'bureau', prive: 'prive', private: 'prive', brb: 'brb', pause: 'brb' };
+const SCENES = { jeu: 'jeu', game: 'jeu', finmap: 'jeu', 'fin-de-map': 'jeu', bureau: 'bureau', desktop: 'bureau', prive: 'prive', private: 'prive', brb: 'brb', pause: 'brb', prelive: 'prelive', debut: 'prelive', starting: 'prelive', fin: 'fin', end: 'fin' };
 const SCENE = SCENES[(params.get('scene') || 'jeu').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')] || 'jeu';
 const AWAY = SCENE !== 'jeu';
+const OPEN = ['brb', 'prelive', 'fin'].includes(SCENE); // plein cadre sans webcam : même base que BRB
 document.body.classList.add(`sc-${SCENE}`);
+if (OPEN) document.body.classList.add('sc-brb');
 // BRB : chrono depuis l'affichage de la scène (coche « Actualiser quand la scène devient active »)
 let sceneSince = Date.now();
 addEventListener('obsSourceActiveChanged', (e) => { if (e.detail?.active) sceneSince = Date.now(); });
@@ -49,7 +51,51 @@ function screenOf(s) {
   return 'menu';
 }
 
+// ---------- transition entre les scènes ----------
+// Toutes les sources Navigateur la jouent en même temps : celle qui part se couvre, celle qui arrive se découvre.
+const TRANS_MS = 1700;
+const COVERED = 760; // moment où l'écran est entièrement couvert
+const LABELS = { game: 'Jeu', endmap: 'Fin de map', menu: 'Jeu', desktop: 'Bureau', private: 'Privé', brb: 'Pause', prelive: 'Bientôt', fin: 'Fin' };
+const HERE = { jeu: 'Jeu', bureau: 'Bureau', prive: 'Privé', brb: 'Pause', prelive: 'Bientôt', fin: 'Fin' }[SCENE];
+let trans = null; // { id, start }
+let transStyle = 'aucune';
+function playTransition(elapsed, label) {
+  if (elapsed >= TRANS_MS) return;
+  const el = $('trans');
+  el.className = '';
+  void el.offsetWidth;
+  el.style.setProperty('--e', `${-elapsed}ms`);
+  el.querySelector('b').textContent = label;
+  el.className = transStyle;
+}
+$('trans').addEventListener('animationend', (e) => { if (Date.now() - (trans?.start ?? 0) >= TRANS_MS - 50 && e.target.tagName === 'I') $('trans').className = ''; });
+function onTransition(t) {
+  transStyle = t?.style || 'aucune';
+  const first = trans === null;
+  const id = t?.id ?? '';
+  if (!first && id === trans.id) return;
+  const elapsed = (first ? Date.now() - t?.at : 0) + (t?.cut ? COVERED : 0);
+  // Source rechargée à l'affichage (BRB) : on découvre l'écran
+  const reload = first && SCENE === 'brb' && window.obsstudio && !(elapsed < TRANS_MS);
+  trans = { id, start: Date.now() - (elapsed || 0), label: LABELS[t?.to] || HERE };
+  if (transStyle === 'aucune') return;
+  if (reload) return reveal();
+  if (id) playTransition(elapsed, trans.label);
+}
+function reveal() {
+  trans = { ...trans, start: Date.now() - COVERED };
+  playTransition(COVERED, HERE);
+}
+// La source devient visible : on reprend l'animation en cours. Scène changée à la main : on découvre.
+addEventListener('obsSourceActiveChanged', (e) => {
+  if (!e.detail?.active || !trans || transStyle === 'aucune') return;
+  const elapsed = Date.now() - trans.start;
+  if (elapsed < TRANS_MS) playTransition(elapsed, trans.label);
+  else reveal();
+});
+
 function render(s) {
+  onTransition(s.transition);
   const screen = screenOf(s);
   const g = s.game;
   const faceit = s.queue === 'faceit';
@@ -67,7 +113,7 @@ function render(s) {
   if (screen === 'gameover' && prev && screenOf(prev) !== 'gameover') gameoverAt = Date.now();
 
   // ----- cam
-  const camOn = mods.cam && params.get('cam') !== '0' && SCENE !== 'brb';
+  const camOn = mods.cam && params.get('cam') !== '0' && !OPEN;
   show('cam', camOn);
   document.body.classList.toggle('nocam', !camOn);
   $('camName').textContent = s.streamerName || '';
@@ -103,7 +149,7 @@ function render(s) {
 
   // ----- chat
   show('chat', mods.chat);
-  const chatMax = { bureau: 4, prive: 9, brb: 11 }[SCENE] ?? (screen === 'menu' ? 6 : column.extra > 0 ? 3 : 5);
+  const chatMax = { bureau: 4, prive: 9, brb: 11, prelive: 11, fin: 11 }[SCENE] ?? (screen === 'menu' ? 6 : column.extra > 0 ? 3 : 5);
   renderChat(liveMessages(s.chat || [], mods.chatSeconds), chatMax);
   fitChat(screen, column.y);
 
@@ -117,13 +163,13 @@ function render(s) {
   if (screen === 'gameover' && !boardOn) setTimeout(() => show('pending', false), 4100);
 
   // ----- fiche de la dernière game (jamais en plein round, jamais par-dessus le tableau)
-  const ficheOn = trig?.module === 'fiche' && !!s.fiche && !liveRound && !boardOn;
+  const ficheOn = !['prelive', 'fin'].includes(SCENE) && trig?.module === 'fiche' && !!s.fiche && !liveRound && !boardOn;
   show('fiche', ficheOn);
   document.body.classList.toggle('fiche', ficheOn);
   if (ficheOn) renderFiche(s, trig.until);
 
   // ----- menu
-  const menuOn = mods.stats && !ficheOn && (SCENE === 'prive' || SCENE === 'brb' || (SCENE === 'jeu' && screen === 'menu' && !boardOn));
+  const menuOn = mods.stats && !ficheOn && (SCENE === 'prive' || SCENE === 'brb' || SCENE === 'prelive' || (SCENE === 'jeu' && screen === 'menu' && !boardOn));
   show('menu', menuOn);
   if (menuOn) renderMenu(s, faceit);
 
@@ -132,10 +178,11 @@ function render(s) {
   if (SCENE === 'bureau' && mods.stats) renderBadge(s, faceit);
 
   // ----- écran plein cadre (Privé, BRB)
-  if (SCENE === 'prive' || SCENE === 'brb') renderScene(s);
+  if (SCENE === 'prive' || OPEN) renderScene(s);
+  if (SCENE === 'fin') { show('prono', false); renderCredits(s); }
 
   // ----- modules à la demande
-  const popOn = !!trig && !['scoreboard', 'fiche', 'banner'].includes(trig.module) && !liveRound && !boardOn; // jamais par-dessus le tableau
+  const popOn = SCENE !== 'fin' && !!trig && !['scoreboard', 'fiche', 'banner'].includes(trig.module) && !liveRound && !boardOn; // jamais par-dessus le tableau
   document.body.classList.toggle('pop', popOn);
   show('pop', popOn);
   if (popOn) renderPop(s, trig.module);
@@ -156,7 +203,7 @@ function renderBanner(s) {
   if (!b) return;
   const now = Date.now();
   const forced = s.games?.trigger?.module === 'banner' && s.games.trigger.until > now;
-  const on = forced || (b.on && (!b.every || now % (b.every * 60_000) < b.seconds * 1000));
+  const on = forced || (b.on && (SCENE === 'prelive' || SCENE === 'fin')) || (b.on && (!b.every || now % (b.every * 60_000) < b.seconds * 1000));
   const letters = [...b.command].map((c, i) => `<i style="--i:${i}">${esc(c)}</i>`).join('');
   put('bannerIn', `<div class="t">${esc(b.title)}</div><div class="c"><span>Tape</span><span class="key">${letters}<u></u></span><span>dans le chat</span></div><div class="tape"></div><div class="shine"></div>`);
   show('banner', !!on);
@@ -182,22 +229,80 @@ const clock = (ms) => {
 };
 function renderScene(s) {
   const sc = s.scenes || {};
-  const prive = SCENE === 'prive';
-  const title = prive ? sc.priveTitle ?? 'Écran masqué' : sc.brbTitle ?? 'Je reviens';
-  const sub = prive ? sc.priveSub ?? '' : sc.brbSub ?? '';
-  const tag = prive ? 'Privé' : 'Pause';
+  live = s.live;
+  const title = sc[`${SCENE}Title`] ?? '';
+  const sub = sc[`${SCENE}Sub`] ?? '';
+  const tag = { prive: 'Privé', brb: 'Pause', prelive: 'Bientôt en live', fin: 'Fin du live' }[SCENE];
+  const body = {
+    prive: () => '',
+    brb: () => '<div class="away"><span class="cap">Parti depuis</span><span class="clock" id="clock"></span></div>',
+    prelive: () => '<div class="count"><span class="cap" id="countCap"></span><span class="clock" id="clock"></span><div class="track"><b id="countBar"></b></div></div>',
+    fin: () => recapHtml(s),
+  }[SCENE]();
   put('sceneIn', `<div class="head"><span class="tag">${tag}</span>${s.streamerName ? `<span class="tag ghost">${esc(s.streamerName)}</span>` : ''}</div>
     <div class="title">${esc(title)}</div>
     ${sub ? `<div class="sub">${esc(sub)}</div>` : ''}
-    ${prive ? '' : '<div class="away"><span class="cap">Parti depuis</span><span class="clock" id="clock"></span></div>'}
-    <div class="cmds"><span class="cap">Dans le chat</span> !rank · !last · !points · !q ta question</div>`);
+    ${body}
+    ${SCENE === 'fin' ? '' : '<div class="cmds"><span class="cap">Dans le chat</span> !rank · !last · !points · !q ta question</div>'}`);
   tick();
 }
+// Écran de fin : ce qui s'est passé depuis le début du live
+function recapHtml(s) {
+  const l = s.live || {};
+  const p = l.premier || { games: [] };
+  const fc = l.faceit || {};
+  const cards = [];
+  if (p.wins || p.losses) cards.push(`<div><span class="cap">Premier</span><span class="n">${p.wins}-${p.losses}</span>${p.leetifyAvg != null ? `<span class="x">Leetify moy. ${signed(p.leetifyAvg)}</span>` : ''}</div>`);
+  if (fc.wins || fc.losses) cards.push(`<div><span class="cap">Faceit</span><span class="n">${fc.wins}-${fc.losses}</span>${s.faceit?.elo != null ? `<span class="x">${fmt(s.faceit.elo)} ELO</span>` : ''}</div>`);
+  const best = s.games?.top?.[0];
+  if (best) cards.push(`<div><span class="cap">Meilleur prono</span><span class="n name">${esc(best.user)}</span><span class="x">${best.pts} points</span></div>`);
+  const next = s.scenes?.finNext;
+  const rows = p.games.map((m, i) => `<div class="g ${m.outcome === 'win' ? 'w' : m.outcome === 'loss' ? 'l' : ''}" style="--d:${i * 90 + 300}ms"><b>${m.outcome === 'win' ? 'W' : m.outcome === 'loss' ? 'L' : 'N'}</b><span class="m">${esc(mapName(m.map))}</span><span>${m.score ? m.score.join('–') : ''}</span><span>${m.kda ? m.kda.join('/') : ''}</span><span>${m.leetify != null ? signed(m.leetify) : ''}</span></div>`).join('');
+  return `${next ? `<div class="next"><span class="cap">Prochain live</span><b>${esc(next)}</b></div>` : ''}
+    <div class="recap">${cards.length ? `<div class="cards">${cards.join('')}</div>` : ''}${rows ? `<div class="gs"><div class="g hd"><b></b><span class="m">${l.by === 'prelive' ? 'Pendant ce live' : 'Cette session'}</span><span>Score</span><span>K/D/A</span><span>Leetify</span></div>${rows}</div>` : ''}</div>`;
+}
+// Générique des viewers. Redessiné seulement en fin de boucle pour ne pas sauter.
+let credits = null;
+function renderCredits(s) {
+  const names = s.live?.chatters || [];
+  show('credits', names.length > 0);
+  if (credits?.length) { credits = names; return; }
+  credits = names;
+  drawCredits();
+}
+function drawCredits() {
+  const list = credits.map((n) => `<li>${esc(n)}</li>`).join('');
+  const roll = credits.length > 14; // moins : tout tient à l'écran, pas de défilement
+  $('creditsIn').innerHTML = `<ul>${list}</ul>${roll ? `<ul aria-hidden="true">${list}</ul>` : ''}`;
+  $('creditsIn').classList.toggle('roll', roll);
+  $('creditsIn').style.setProperty('--t', `${credits.length * 1.4}s`);
+  $('creditsIn').dataset.n = credits.join('|');
+}
+const refreshCredits = () => { if (credits && $('creditsIn').dataset.n !== credits.join('|')) drawCredits(); };
+if (SCENE === 'fin') {
+  $('creditsIn').addEventListener('animationiteration', refreshCredits);
+  setInterval(() => { if (!$('creditsIn').classList.contains('roll')) refreshCredits(); }, 5000);
+}
+
+let live = null;
+function tickPrelive() {
+  const c = document.getElementById('clock');
+  const l = live;
+  if (!c || !l) return;
+  const left = l.preliveAt ? Date.parse(l.preliveAt) - Date.now() : null;
+  const mode = left == null ? 'none' : left > 0 ? 'run' : 'go';
+  document.getElementById('countCap').textContent = mode === 'run' ? 'Début dans' : '';
+  const html = mode === 'run' ? clock(Math.ceil(left / 1000) * 1000) : mode === 'go' ? 'On arrive' : '<i></i><i></i><i></i>';
+  if (c.dataset.h !== html) { c.innerHTML = html; c.dataset.h = html; }
+  c.parentElement.dataset.mode = mode;
+  document.getElementById('countBar').style.transform = `scaleX(${mode === 'run' && l.preliveMs ? Math.min(1, 1 - left / l.preliveMs) : mode === 'go' ? 1 : 0})`;
+}
 function tick() {
+  if (SCENE === 'prelive') return tickPrelive();
   const c = document.getElementById('clock');
   if (c) c.textContent = clock(Date.now() - sceneSince);
 }
-if (SCENE === 'brb') setInterval(tick, 1000);
+if (SCENE === 'brb' || SCENE === 'prelive') setInterval(tick, SCENE === 'brb' ? 1000 : 250);
 
 function renderRail(s, faceit) {
   const g = s.game;
@@ -348,10 +453,10 @@ function renderChat(list, max) {
 // Le chat grandit vers le haut : on cache les plus vieux messages dès qu'ils toucheraient
 // le rail, les pronos ou le haut de l'écran. Hauteurs = `bottom` de #chat dans overlay.css.
 function fitChat(screen, columnY) {
-  const bottom = { bureau: 72, prive: 96, brb: 96 }[SCENE] ?? (screen === 'menu' ? 120 : 262);
+  const bottom = { bureau: 72, prive: 96, brb: 96, prelive: 96, fin: 96 }[SCENE] ?? (screen === 'menu' ? 120 : 262);
   let top = columnY;
   if (SCENE === 'bureau') top = $('prono').classList.contains('off') ? 40 : 96 + $('prono').offsetHeight + 10;
-  else if (AWAY) top = SCENE === 'prive' && !$('prono').classList.contains('off') ? 80 + $('prono').offsetHeight + 10 : SCENE === 'brb' && !$('banner').classList.contains('off') ? 190 : 80;
+  else if (AWAY) top = SCENE === 'prive' && !$('prono').classList.contains('off') ? 80 + $('prono').offsetHeight + 10 : OPEN && !$('banner').classList.contains('off') ? 190 : 80;
   let room = 1080 - bottom - top;
   const msgs = [...$('chat').querySelectorAll('.msg')].reverse();
   for (const el of msgs) el.hidden = false;

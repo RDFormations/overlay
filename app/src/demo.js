@@ -14,7 +14,8 @@ const premierExample = {
     { map: 'de_mirage', outcome: 'W', leetify: 4.6 }, { map: 'de_ancient', outcome: 'L', leetify: -1.2 },
     { map: 'de_inferno', outcome: 'W', leetify: 6.0 }, { map: 'de_nuke', outcome: 'W', leetify: 2.1 },
   ],
-  matchesForMaps: [],
+  matchesForMaps: [['de_ancient', [9, 13], 'loss', [15, 17, 5], -1.2], ['de_inferno', [13, 7], 'win', [24, 12, 6], 6.0], ['de_mirage', [13, 9], 'win', [22, 14, 4], 4.6]]
+    .map(([map, score, outcome, [kills, deaths, assists], leetifyRating], i) => ({ id: `exemple${i}`, finishedAt: new Date(Date.now() + 3600_000 + i).toISOString(), map, score, outcome, me: { kills, deaths, assists, leetifyRating } })),
 };
 // Match et moyennes FICTIFS (exemple), au format Leetify : ils passent par le vrai calcul de la fiche
 premierExample.fiche = matchFiche({ stats: [{ steam64_id: ME, preaim: 8.9, reaction_time: 0.541, accuracy_enemy_spotted: 0.42, accuracy_head: 0.23, spray_accuracy: 0.45, counter_strafing_shots_good_ratio: 0.78, he_foes_damage_avg: 11.4, flashbang_hit_foe_avg_duration: 2.6, utility_on_death_avg: 118, flashbang_thrown: 12, flashbang_hit_foe: 9, flashbang_leading_to_kill: 2, smoke_thrown: 11, molotov_thrown: 7, he_thrown: 6, multi2k: 5, multi3k: 2, multi4k: 1, multi5k: 0 }] }, ME, premierExample.lastMatch,

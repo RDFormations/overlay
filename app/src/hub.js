@@ -6,6 +6,7 @@ import { Faceit, normalizePlayer, sessionCount, faceitScoreboard, historyOutcome
 import { Cs2Config } from './cs2config.js';
 import { TwitchChat } from './twitch.js';
 import { ChatGames } from './chatgames.js';
+import { LiveShow } from './liveshow.js';
 import { StreamDelay } from './delay.js';
 import { themeId } from '../shared/themes.js';
 import { Foreground } from './regie/foreground.js';
@@ -45,6 +46,7 @@ export class Hub extends EventEmitter {
     this.toast = null;
     this.errors = {};
     this.chatStatus = false;
+    this.live = new LiveShow(this);
 
     if (!demo && config.twitchChannel) {
       this.twitch = new TwitchChat(config.twitchChannel);
@@ -62,6 +64,8 @@ export class Hub extends EventEmitter {
     this.cs2.on('change', () => this.changed());
     this.games.on('change', () => this.changed());
     this.games.on('mixed', (cmd) => this.onMixed(cmd));
+    this.regie.on('transition', () => this.emit('change')); // tout de suite : la scène change 0,7 s après
+    this.regie.on('scene', (id) => this.live.onScene(id));
     this.regie.on('change', () => this.changed('regie'));
 
     if (!demo) {
@@ -86,6 +90,7 @@ export class Hub extends EventEmitter {
     if (this.chatLog.length > 200) this.chatLog.splice(0, this.chatLog.length - 200);
     this.emit('chatlog', { type: 'msg', m: entry });
     this.games.onMessage(m);
+    this.live.onChat(m);
     this.changed();
   }
   onClear(line) {
@@ -97,6 +102,7 @@ export class Hub extends EventEmitter {
     } else {
       const user = / CLEARCHAT #\S+ :(\S+)/.exec(line)?.[1];
       this.chat = user ? this.chat.filter((m) => m.user.toLowerCase() !== user.toLowerCase()) : [];
+      this.live.forget(user);
       for (const m of this.chatLog) if (!user || m.user.toLowerCase() === user.toLowerCase()) m.deleted = true;
       this.emit('chatlog', { type: 'clear', user: user || null });
     }
@@ -304,7 +310,9 @@ export class Hub extends EventEmitter {
       games: this.games.snapshot(),
       modules: s.modules,
       banner: s.banner,
+      transition: { style: s.transition, ...this.regie.transition },
       scenes: s.scenes,
+      live: this.live.snapshot(),
       twitchChannel: this.config.twitchChannel || '',
       settingsWarning: this.settings.warning || '',
       chatGamesConfig: { mapProno: s.chatGames.mapProno, roundProno: s.chatGames.roundProno, emoteRain: s.chatGames.emoteRain, mixedModules: s.chatGames.mixedModules, mapPool: s.chatGames.mapPool, pointsRules: s.chatGames.pointsRules },

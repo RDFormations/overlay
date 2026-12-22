@@ -48,6 +48,10 @@
     <div class="sub">
       <h3>Thème de l'overlay</h3>
       <div id="themes" class="themes" role="group" aria-label="Thème de l'overlay"></div>
+      <label class="field">Animation entre les scènes
+        <select id="transition"><option value="bandes">Bandes</option><option value="volets">Volets</option><option value="aucune">Aucune</option></select></label>
+      <div class="btns"><button id="transTest">Voir l'animation</button></div>
+      <p class="hint">Dans OBS ou Streamlabs, mets la transition sur « Coupure » (Cut) pour qu'elle soit nette. Vers Privé, la scène change tout de suite : ton écran n'attend jamais l'animation.</p>
     </div>
   </section>
 
@@ -189,6 +193,17 @@
       <label class="field">Écran Privé : sous-titre<input data-scene-text="priveSub" maxlength="60"></label>
       <label class="field">Écran BRB : titre<input data-scene-text="brbTitle" maxlength="60"></label>
       <label class="field">Écran BRB : sous-titre<input data-scene-text="brbSub" maxlength="60"></label>
+    </div>
+    <h3>Prélive et fin de live</h3>
+    <p class="hint">Deux écrans que tu lances toi-même : boutons <b>Prélive</b> et <b>Fin</b> de la régie, ou dans OBS / Streamlabs. La régie automatique attend tant que tu y es : clique <b>Reprendre l'auto</b> quand le live démarre.</p>
+    <div class="btns"><button id="countStart" class="primary">Lancer le compte à rebours</button><button id="countAdd">+ 5 min</button><button id="countStop">Retirer</button><span id="countTxt" class="hint"></span></div>
+    <div class="row2">
+      <label class="field">Compte à rebours, en minutes (0 = aucun)<input type="number" min="0" max="180" step="1" data-scene-text="preliveMinutes"></label>
+      <label class="field">Prochain live (vide = pas affiché)<input data-scene-text="finNext" maxlength="60" placeholder="exemple : demain 21 h"></label>
+      <label class="field">Écran Prélive : titre<input data-scene-text="preliveTitle" maxlength="60"></label>
+      <label class="field">Écran Prélive : sous-titre<input data-scene-text="preliveSub" maxlength="60"></label>
+      <label class="field">Écran Fin : titre<input data-scene-text="finTitle" maxlength="60"></label>
+      <label class="field">Écran Fin : sous-titre<input data-scene-text="finSub" maxlength="60"></label>
     </div>
   </section>
 

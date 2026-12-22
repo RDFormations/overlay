@@ -7,11 +7,12 @@
 <link rel="stylesheet" href="themes.css">
 </head>
 <body>
-<!-- Écran plein cadre des scènes Privé et BRB (?scene=prive / ?scene=brb) -->
+<!-- Écran plein cadre des scènes Privé, BRB, Prélive et Fin (?scene=prive|brb|prelive|fin) -->
 <div id="scene" aria-hidden="true">
   <div class="stripes top"></div><div class="stripes bottom"></div>
   <div id="sceneIn"></div>
 </div>
+<div id="credits" class="mod off"><span class="tag">Merci à vous</span><div class="win"><div id="creditsIn"></div></div></div>
 <div id="dim"></div>
 
 <div id="cam" class="mod off">
@@ -38,6 +39,7 @@
 <div id="badge" class="mod off"><div class="panel cut-r inner" id="badgeIn"></div></div>
 <div id="demo" class="mod off"><span class="tag ghost cut-r">Démo · valeurs exemple</span></div>
 <div id="rain"></div>
+<div id="trans" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
 
 <script src="overlay.js" type="module"></script>
 </body>

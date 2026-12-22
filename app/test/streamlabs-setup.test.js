@@ -37,10 +37,10 @@ const names = sceneNames(defaultSettings());
 const srcName = (st, id) => st.sources.find((s) => s.id === id)?.name;
 const layers = (st, name) => st.scenes.find((s) => s.name === name).items.map((i) => srcName(st, i.sourceId));
 
-test('Streamlabs vide : crée les 5 scènes, dans le bon ordre', async () => {
+test('Streamlabs vide : crée les 7 scènes, dans le bon ordre', async () => {
   const st = fakeStreamlabs({ sources: [{ id: 'cam', name: 'Webcam', type: 'dshow_input', width: 1280, height: 720 }] });
   const out = await setupStreamlabs(st, { baseUrl: 'http://127.0.0.1:4177', names, mode: 'completer' });
-  assert.deepEqual(st.scenes.map((s) => s.name), ['Jeu', 'Fin de map', 'Bureau', 'Privé', 'BRB']);
+  assert.deepEqual(st.scenes.map((s) => s.name), ['Jeu', 'Fin de map', 'Bureau', 'Privé', 'BRB', 'Prélive', 'Fin']);
   assert.deepEqual(layers(st, 'Jeu'), ['Capture CS2', 'Overlay CS2 · Jeu', 'Webcam']);
   assert.deepEqual(layers(st, 'Fin de map'), ['Capture CS2', 'Overlay CS2 · Jeu', 'Webcam']); // sources partagées
   assert.deepEqual(layers(st, 'Bureau'), ['Écran principal', 'Overlay CS2 · Bureau', 'Webcam']);
@@ -86,7 +86,7 @@ test('mode nouvelle collection : l’ancienne n’est pas touchée, la webcam es
   const out = await setupStreamlabs(st, { baseUrl: 'http://127.0.0.1:4177', names, mode: 'nouvelle' });
   assert.equal(JSON.stringify(st.oldScenes), before);
   assert.equal(st.collection, 'Overlay CS2');
-  assert.deepEqual(st.scenes.map((s) => s.name), ['Jeu', 'Fin de map', 'Bureau', 'Privé', 'BRB']);
+  assert.deepEqual(st.scenes.map((s) => s.name), ['Jeu', 'Fin de map', 'Bureau', 'Privé', 'BRB', 'Prélive', 'Fin']);
   assert.equal(st.sources.find((s) => s.name === 'Webcam').settings.video_device_id, 'Ma cam');
   assert.match(out.report[0], /Collection/);
 });

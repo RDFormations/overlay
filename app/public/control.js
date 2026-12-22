@@ -68,6 +68,9 @@ function renderState(s) {
 
   for (const el of document.querySelectorAll('[data-module]')) el.checked = s.modules?.[el.dataset.module] !== false;
   for (const el of document.querySelectorAll('[data-scene-text]')) fill(el, s.scenes?.[el.dataset.sceneText]);
+  if (document.activeElement !== $('transition')) $('transition').value = s.transition?.style || 'bandes';
+  const left = s.live?.preliveAt ? Date.parse(s.live.preliveAt) - Date.now() : 0;
+  $('countTxt').textContent = left > 0 ? `Début prévu à ${new Date(s.live.preliveAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'Pas de compte à rebours en cours';
   for (const el of document.querySelectorAll('[data-banner]')) {
     const v = s.banner?.[el.dataset.banner];
     if (el.type === 'checkbox') el.checked = !!v;
@@ -163,7 +166,7 @@ const accRow = (label, id, steam, faceit) => `<tr>
   <td><button data-rm>Retirer</button></td></tr>`;
 
 // ---------- Régie ----------
-const RULE_TXT = { game: 'Jeu', endmap: 'Fin de map', menu: 'Menu CS2', desktop: 'Bureau', private: 'Privé', brb: 'BRB' };
+const RULE_TXT = { game: 'Jeu', endmap: 'Fin de map', menu: 'Menu CS2', desktop: 'Bureau', private: 'Privé', brb: 'BRB', prelive: 'Prélive', fin: 'Fin' };
 function renderRegie(r) {
   R = r;
   $('regieOn').checked = r.enabled;
@@ -184,17 +187,17 @@ function renderRegie(r) {
   $('now').textContent = r.applied ? RULE_TXT[r.applied] : '—';
   $('nowSub').textContent = `${fg.available ? `Fenêtre au premier plan : ${fg.app || '—'}${fg.primary ? '' : ' (autre écran)'}` : 'Détection des fenêtres : Windows seulement'} · voulu : ${r.desired ? RULE_TXT[r.desired] : 'rien'} · ${r.active ? 'auto active' : 'auto en pause ou coupée'}`;
 
-  const sb = r.rules.map((x) => `<button data-scene="${x.id}" aria-pressed="${r.applied === x.id}">${RULE_TXT[x.id]}</button>`).join('');
+  const sb = [...r.rules.filter((x) => x.id === 'prelive'), ...r.rules.filter((x) => x.id !== 'prelive')].map((x) => `<button data-scene="${x.id}" aria-pressed="${r.applied === x.id}">${RULE_TXT[x.id]}</button>`).join('');
   if ($('sceneBtns').dataset.html !== sb) { $('sceneBtns').innerHTML = sb; $('sceneBtns').dataset.html = sb; }
 
   const tb = $('rules');
   if (!tb.contains(document.activeElement)) {
     const rows = r.rules.map((x) => `<tr class="${x.enabled ? '' : 'off'}" data-rule="${x.id}">
-      <td><input type="checkbox" aria-label="Activer : ${esc(x.label)}" data-k="enabled" ${x.enabled ? 'checked' : ''}></td>
+      <td>${x.manual ? '—' : `<input type="checkbox" aria-label="Activer : ${esc(x.label)}" data-k="enabled" ${x.enabled ? 'checked' : ''}>`}</td>
       <td>${esc(x.label)}</td>
       <td><input list="obsScenes" aria-label="Scène OBS pour ${esc(x.label)}" data-k="obs" value="${esc(x.obs)}"></td>
       <td><input list="slScenes" aria-label="Scène Streamlabs pour ${esc(x.label)}" data-k="streamlabs" value="${esc(x.streamlabs)}"></td>
-      <td><input type="number" min="0" step="0.5" aria-label="Délai en secondes" data-k="delayMs" value="${x.delayMs / 1000}"></td></tr>`).join('');
+      <td>${x.manual ? '—' : `<input type="number" min="0" step="0.5" aria-label="Délai en secondes" data-k="delayMs" value="${x.delayMs / 1000}">`}</td></tr>`).join('');
     if (tb.dataset.html !== rows) { tb.innerHTML = rows; tb.dataset.html = rows; }
   }
   fill($('whitelist'), r.whitelist.join(', '));
@@ -230,6 +233,8 @@ const SCENE_URLS = [
   ['Bureau', 'bureau', 'au-dessus de la capture d’écran'],
   ['Privé', 'prive', 'écran opaque, webcam dans le cadre'],
   ['BRB', 'brb', 'écran opaque, pas de webcam'],
+  ['Prélive', 'prelive', 'écran opaque avec compte à rebours'],
+  ['Fin', 'fin', 'écran opaque avec résumé du live et remerciements'],
 ];
 function renderScenes() {
   const base = `${location.origin}/overlay.html`;
@@ -292,6 +297,14 @@ document.addEventListener('click', async (e) => {
     else if (b.dataset.queue) await api('settings', { queue: b.dataset.queue });
     else if (b.dataset.show) { if (b.dataset.show === 'fiche' && !S?.fiche) return toast('Pas encore de fiche : Leetify n’a pas de game récente');
       await api('showModule', { module: b.dataset.show }); toast(b.dataset.show === 'banner' ? 'Bandeau affiché 8 s' : `Affiché ${b.dataset.show === 'fiche' ? 15 : 8} s (sauf en plein round)`); }
+    else if (b.id === 'transTest') { if (S?.transition?.style === 'aucune') return toast('Choisis d’abord Bandes ou Volets'); await api('testTransition'); toast('Animation lancée sur l’overlay'); }
+    else if (b.id === 'countStart') {
+      const m = Number($('countStart').closest('section').querySelector('[data-scene-text=preliveMinutes]').value);
+      if (!m) return toast('Mets d’abord un nombre de minutes');
+      await api('prelive', { minutes: m }); toast(`Compte à rebours : ${m} min`);
+    }
+    else if (b.id === 'countAdd') { const l = S?.live?.preliveAt ? Math.max(0, Date.parse(S.live.preliveAt) - Date.now()) : 0; await api('prelive', { minutes: l / 60_000 + 5 }); toast('5 minutes de plus'); }
+    else if (b.id === 'countStop') { await api('prelive', { minutes: 0 }); toast('Compte à rebours retiré'); }
     else if (b.id === 'bannerCmd') {
       const { link, command } = S?.banner || {};
       if (!link) return toast('Mets d’abord ton lien d’invitation Discord');
@@ -371,6 +384,7 @@ document.addEventListener('change', async (e) => {
       if (el.type !== 'checkbox') { clean(el); el.blur(); }
       toast('Bandeau mis à jour');
     }
+    else if (el.id === 'transition') { await api('settings', { transition: el.value }); el.blur(); toast('Animation mise à jour'); }
     else if (el.id === 'chatSeconds') { await api('settings', { modules: { chatSeconds: Number(el.value) } }); el.blur(); toast('Durée des messages mise à jour'); }
     else if (el.id === 'liveOp') { await api('settings', { modules: { liveOpacity: Number(el.value) / 100 } }); clean(el); }
     else if (el.dataset.game) await api('settings', { chatGames: { [el.dataset.game]: el.checked } });

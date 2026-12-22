@@ -26,7 +26,7 @@ test('parcours complet : régie, tests, création, changements de scène avec un
     sl.start();
     await until(() => sl.connected && sl.scenes[0]?.id);
     const out = await runStreamlabsSetup({ config: { port: 4177, streamlabs: conn(f) }, settings: defaultSettings(), client: sl, mode: 'completer' });
-    assert.equal(out.report.length, 5);
+    assert.equal(out.report.length, 7);
     for (const s of ['BRB', 'Bureau', 'Jeu', 'Privé']) { await sl.setScene(s); assert.equal(sl.currentName, s); }
     assert.equal(count(f, 'getScenes'), 1);
   } finally { sl.stop(); f.close(); }
@@ -56,8 +56,8 @@ test('limite atteinte : « nouvelle collection » marche quand même si les fich
   writeFileSync(join(dir, 'slobs-client', 'SceneCollections', 'manifest.json'), '{}');
   try {
     const out = await runStreamlabsSetup({ config: { port: 4177, streamlabs: conn(f) }, settings: defaultSettings(), mode: 'nouvelle' });
-    assert.equal(out.report.length, 6);
-    assert.deepEqual(f.st.scenes.map((s) => s.name), ['Jeu', 'Fin de map', 'Bureau', 'Privé', 'BRB']);
+    assert.equal(out.report.length, 8);
+    assert.deepEqual(f.st.scenes.map((s) => s.name), ['Jeu', 'Fin de map', 'Bureau', 'Privé', 'BRB', 'Prélive', 'Fin']);
     assert.equal(f.st.scenes.find((s) => s.id === f.st.active).name, 'Jeu');
   } finally { process.env.APPDATA = ''; f.close(); }
 });

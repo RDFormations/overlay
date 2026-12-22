@@ -178,7 +178,7 @@ $('slTest').addEventListener('click', (e) => busy(e.currentTarget, async () => {
   } catch (err) { out('slTestOut', err.message, true); }
 }));
 function renderSlUrls() {
-  $('slUrls').innerHTML = [['Jeu', 'jeu'], ['Fin de map', 'finmap'], ['Bureau', 'bureau'], ['Privé', 'prive'], ['BRB', 'brb']].map(([n, id]) => {
+  $('slUrls').innerHTML = [['Jeu', 'jeu'], ['Fin de map', 'finmap'], ['Bureau', 'bureau'], ['Privé', 'prive'], ['BRB', 'brb'], ['Prélive', 'prelive'], ['Fin', 'fin']].map(([n, id]) => {
     const url = `http://127.0.0.1:${C.port}/overlay.html?scene=${id}`;
     return `<li><b>${n}</b><code>${url}</code><button type="button" data-copy-url="${url}">Copier</button></li>`;
   }).join('');
@@ -235,7 +235,7 @@ function connSaved(c) {
 $('slRun').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   const mode = document.querySelector('input[name=slMode]:checked')?.value || 'nouvelle';
-  if (mode === 'ecraser' && !confirm('Écraser les scènes Jeu, Fin de map, Bureau, Privé et BRB de ta collection actuelle ?\n\nUne sauvegarde est faite juste avant, et tu peux la restaurer plus bas.')) return;
+  if (mode === 'ecraser' && !confirm('Écraser les scènes Jeu, Fin de map, Bureau, Privé, BRB, Prélive et Fin de ta collection actuelle ?\n\nUne sauvegarde est faite juste avant, et tu peux la restaurer plus bas.')) return;
   const conn = await askStreamlabs('Une sauvegarde de tes scènes est faite avant. Streamlabs doit être ouvert.');
   if (!conn) return;
   return busy(btn, async () => {

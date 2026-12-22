@@ -12,6 +12,7 @@ import { THEMES } from '../shared/themes.js';
 import { Tunnel } from './tunnel.js';
 import { splitStreamlabsUrl } from './regie/streamlabs-url.js';
 import { resolveConnection, testConnection } from './regie/streamlabs-connect.js';
+import { TRANSITIONS } from './regie/engine.js';
 import { runStreamlabsSetup, withStreamlabs, MODES } from './regie/streamlabs-setup.js';
 import { backupStreamlabs, listBackups, restoreStreamlabs } from './regie/streamlabs-backup.js';
 import { publicConfig, saveConfig, detectCs2, writeGsi, installCloudflared } from './setup.js';
@@ -187,6 +188,7 @@ const actions = {
     // Patch des champs que control.html a le droit de changer
     const s = settings.data;
     if (THEMES.some((t) => t.id === b.theme)) s.theme = b.theme;
+    if (TRANSITIONS.includes(b.transition)) s.transition = b.transition;
     if (typeof b.streamerMode === 'boolean') s.streamerMode = b.streamerMode;
     if (b.queue === 'premier' || b.queue === 'faceit') s.queue = b.queue;
     if (b.activeAccountId && s.accounts.some((a) => a.id === b.activeAccountId)) s.activeAccountId = b.activeAccountId;
@@ -200,7 +202,8 @@ const actions = {
       if (!s.accounts.some((a) => a.id === s.activeAccountId)) s.activeAccountId = s.accounts[0]?.id;
     }
     if (b.modules) for (const k of ['chat', 'cam', 'stats', 'fiche', 'liveFade']) if (k in b.modules) s.modules[k] = !!b.modules[k];
-    if (b.scenes) for (const k of ['priveTitle', 'priveSub', 'brbTitle', 'brbSub']) if (k in b.scenes) s.scenes[k] = String(b.scenes[k] ?? '').slice(0, 60);
+    if (b.scenes) for (const k of ['priveTitle', 'priveSub', 'brbTitle', 'brbSub', 'preliveTitle', 'preliveSub', 'finTitle', 'finSub', 'finNext']) if (k in b.scenes) s.scenes[k] = String(b.scenes[k] ?? '').slice(0, 60);
+    if (b.scenes && 'preliveMinutes' in b.scenes) s.scenes.preliveMinutes = Math.max(0, Math.min(180, Math.round(Number(b.scenes.preliveMinutes) || 0)));
     if (b.banner && typeof b.banner === 'object') {
       const n = b.banner;
       const int = (v, min, max) => Math.max(min, Math.min(max, Math.round(Number(v) || 0)));
@@ -240,6 +243,8 @@ const actions = {
     hub.changed();
   },
   async setDelay(b) { await hub.delay.set(b.seconds); return { delay: hub.delay.status() }; },
+  testTransition() { hub.regie.startTransition('game'); },
+  prelive(b) { hub.live.countdown(b.minutes); }, // 0 = retirer le compte à rebours
   restartStream() { hub.delay.restart(); },
   async refresh() { await hub.refreshAll(); },
   async sessionOpen() { await hub.openSession(); },

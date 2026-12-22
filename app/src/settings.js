@@ -12,12 +12,16 @@ export const DEFAULT_RULES = [
   { id: 'desktop', label: 'App de la liste blanche au premier plan', obs: 'Bureau',   streamlabs: 'Bureau',     delayMs: 1500, enabled: true },
   { id: 'private', label: 'App privée ou inconnue au premier plan', obs: 'Privé',     streamlabs: 'Privé',      delayMs: 0,    enabled: true },
   { id: 'brb',     label: 'Aucune activité clavier/souris',        obs: 'BRB',        streamlabs: 'BRB',        delayMs: 300000, enabled: false },
+  // manual : jamais choisies par l'auto. La régie attend tant que le streamer y est.
+  { id: 'prelive', label: 'Avant le live (à la main)',             obs: 'Prélive',    streamlabs: 'Prélive',    delayMs: 0, enabled: true, manual: true },
+  { id: 'fin',     label: 'Fin du live (à la main)',               obs: 'Fin',        streamlabs: 'Fin',        delayMs: 0, enabled: true, manual: true },
 ];
 
 export function defaultSettings() {
   return {
     queue: 'premier',
     theme: 'tactique',
+    transition: 'bandes', // entre les scènes : bandes, volets ou aucune
     streamerMode: false, // panneau et Configuration : valeurs cachées
     delay: { seconds: 0, preset: 30 }, // délai du stream, en secondes (0 = aucun)
     activeAccountId: 'main',
@@ -36,7 +40,15 @@ export function defaultSettings() {
       priveSub: 'Le jeu reprend dans un instant',
       brbTitle: 'Je reviens',
       brbSub: 'Pause rapide, ne bouge pas',
+      preliveTitle: 'Ça commence bientôt',
+      preliveSub: 'Installe-toi, dis bonjour dans le chat',
+      preliveMinutes: 10, // compte à rebours lancé avec la scène (0 = aucun)
+      finTitle: 'Merci d’avoir regardé',
+      finSub: 'À la prochaine',
+      finNext: '', // prochain live, vide = pas affiché
     },
+    // Live en cours (src/liveshow.js)
+    live: { startedAt: null, endedAt: null, by: 'app', preliveAt: null, preliveMs: 0, chatters: {} },
     regie: {
       enabled: false,
       pausedUntil: null,
