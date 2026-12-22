@@ -148,11 +148,11 @@
       <ol>
         <li>Crée un compte Cloudflare et ajoute ton domaine (Cloudflare gère alors son DNS).
           <div class="btns"><a class="btn" href="https://dash.cloudflare.com/sign-up" target="_blank" rel="noopener">Créer un compte Cloudflare ↗</a><a class="btn" href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Ouvrir Cloudflare ↗</a></div></li>
-        <li>Ouvre <b>Zero Trust</b> → <b>Réseaux</b> → <b>Tunnels</b> (parfois « Connecteurs »). Clique <b>Créer un tunnel</b> → <b>Cloudflared</b>, et nomme-le par exemple <code>overlay</code>.
-          <div class="btns"><a class="btn" href="https://one.dash.cloudflare.com/" target="_blank" rel="noopener">Ouvrir Cloudflare Zero Trust ↗</a></div></li>
+        <li>Dans Cloudflare, ouvre <b>Networking</b> (Réseau) → <b>Tunnels</b> → <b>Create a tunnel</b> (Créer un tunnel), et nomme-le par exemple <code>overlay</code>. Ancien menu : Zero Trust → Réseaux → Tunnels ou Connecteurs.
+          <div class="btns"><a class="btn" href="https://dash.cloudflare.com/" target="_blank" rel="noopener">Ouvrir le tableau de bord Cloudflare ↗</a></div></li>
         <li>Cloudflare affiche une commande d'installation avec un long token commençant par <code>eyJ</code>. <b>Copie-la sans la lancer</b>, puis colle-la ici : seul le token est gardé.
           <label class="field">Token du tunnel <span class="set" data-set="tunnel.token"></span><input id="tToken" type="password" autocomplete="off" placeholder="colle la commande ou le token eyJ…"></label></li>
-        <li>Dans <b>Nom d'hôte public</b> (Public hostname) : sous-domaine <code>nightbot</code>, ton domaine, service <b>HTTP</b>, URL <code>127.0.0.1:4178</code>. Enregistre côté Cloudflare, puis écris l'adresse ici :
+        <li>Ouvre ton tunnel → onglet <b>Routes</b> → <b>Add route</b> → <b>Published application</b> (l'ancien « Nom d'hôte public »). Subdomain : <code>nightbot</code>. Domain : ton domaine. Service URL : <code>http://127.0.0.1:4178</code>. Valide avec <b>Add route</b>, puis écris l'adresse ici :
           <label class="field">Adresse publique<input id="tUrl" autocomplete="off" placeholder="nightbot.ton-domaine.fr"></label></li>
       </ol>
     </div>

@@ -207,7 +207,7 @@ Tout se règle dans la page Configuration, étape 6. Chaque étape a son bouton 
 - **Adresse fixe (conseillé)** : il faut un nom de domaine géré par Cloudflare.
   1. Crée un tunnel dans **Cloudflare Zero Trust** → **Réseaux** → **Tunnels**.
   2. Colle la commande affichée (seul le token `eyJ…` est gardé).
-  3. Côté Cloudflare, ajoute le nom d'hôte public `nightbot.ton-domaine.fr` → HTTP `127.0.0.1:4178`, puis écris cette adresse dans la page.
+  3. Côté Cloudflare, ouvre le tunnel → onglet **Routes** → **Add route** → **Published application** (l'ancien « Nom d'hôte public ») : `nightbot.ton-domaine.fr` → `http://127.0.0.1:4178`, puis écris cette adresse dans la page.
 - **Adresse temporaire** : sans compte, pour tester. L'adresse change à chaque lancement.
 - **cloudflared** : le bouton **Installer cloudflared** l'installe avec winget.
 
