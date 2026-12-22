@@ -54,7 +54,7 @@ async function connection() {
     try {
       const host = await a.ask(`Adresse (URL ou IP) [${conn.host}] : `);
       // adresse complète collée : le port est déjà dedans
-      const full = !isIPv6(host) && /:\d{1,5}(\/|$)/.test(host);
+      const full = !isIPv6(host) && !host.includes(',') && /:\d{1,5}(\/|$)/.test(host);
       const port = full ? '' : await a.ask(`Port [${conn.port}] : `);
       const token = await a.ask(conn.token ? 'Jeton (caché) [déjà enregistré] : ' : 'Jeton (caché quand tu le colles) : ', true);
       conn = resolveConnection({ host, port, token }, conn);

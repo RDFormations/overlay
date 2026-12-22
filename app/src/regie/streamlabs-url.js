@@ -1,5 +1,5 @@
 // Adresse de l'API « Contrôle à distance » de Streamlabs Desktop : hôte + port.
-import { isIPv6 } from 'node:net';
+import { isIPv4, isIPv6 } from 'node:net';
 import { networkInterfaces } from 'node:os';
 
 export const SL_HOST = '127.0.0.1';
@@ -20,6 +20,11 @@ export function splitStreamlabsUrl(url) {
 // Accepte « 192.168.1.20 », « 192.168.1.20:59650 » ou une adresse complète collée. Le port écrit dans l'adresse gagne.
 export function buildStreamlabsUrl(host, port) {
   let raw = String(host ?? '').trim().slice(0, 300) || SL_HOST;
+  // Streamlabs affiche toutes les adresses du PC, séparées par des virgules : on prend l'IPv4, sinon la première
+  if (raw.includes(',')) {
+    const all = raw.split(',').map((x) => x.trim()).filter(Boolean);
+    raw = all.find((x) => isIPv4(x)) || all[0] || SL_HOST;
+  }
   if (/^(?:[a-z]+:\/\/)?\[?fe[89ab][0-9a-f]:[^\]/]*%/i.test(raw)) throw new Error('Adresse de Streamlabs invalide : une adresse IPv6 locale avec « % » ne marche pas ici. Prends 127.0.0.1 si Streamlabs est sur ce PC, sinon son adresse IPv4.');
   if (isIPv6(raw)) raw = `[${raw}]`;
   const hasScheme = /^[a-z]+:\/\//i.test(raw);

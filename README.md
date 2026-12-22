@@ -137,6 +137,8 @@ D'abord la connexion, dans la page Configuration, étape 4 :
 
 Overlay et Streamlabs sur le même PC : mets `127.0.0.1`. Si ça ne répond pas, mets l'adresse affichée dans Streamlabs. Elle peut changer quand la box ou le PC redémarre : il faut alors la recopier.
 
+Streamlabs peut afficher plusieurs adresses à la suite (IPv4 et IPv6) : elles désignent toutes ton PC. Tu peux coller toute la liste, l'appli garde celle en `192.168…`.
+
 L'IPv6 est accepté : `::1` (ce PC) ou `[2001:db8::20]:59650` (exemple). Une adresse en `fe80::…%12` ne l'est pas.
 
 Chaque action sur Streamlabs **redemande l'adresse, le port et le jeton**, dans la page comme dans `Configurer-Streamlabs.bat`. Ce qui est déjà enregistré est proposé : il suffit de valider. La connexion est testée d'abord : si elle échoue, rien n'est modifié ; si elle marche, elle est enregistrée. Le jeton ne s'affiche jamais à l'écran.
