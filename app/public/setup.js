@@ -152,13 +152,17 @@ $('writeGsi').addEventListener('click', (e) => busy(e.currentTarget, async () =>
 
 // ---------- Streamlabs ----------
 function showRemote() {
-  const h = $('slHost').value.trim().replace(/^[a-z]+:\/\//i, '').replace(/[:/].*$/, '').toLowerCase();
-  $('slRemote').hidden = !h || h === '127.0.0.1' || h === 'localhost';
+  const raw = $('slHost').value.trim().replace(/^[a-z]+:\/\//i, '');
+  let h = '';
+  try { h = new URL(`http://${(raw.match(/:/g) || []).length > 1 && !raw.startsWith('[') ? `[${raw}]` : raw}`).hostname; } catch {}
+  const own = (C?.ownAddresses || []).includes(h); // l'adresse de ce PC sur le réseau (192.168…)
+  $('slOwn').hidden = !own;
+  $('slRemote').hidden = !h || own || ['127.0.0.1', 'localhost', '[::1]'].includes(h);
 }
 $('slHost').addEventListener('input', showRemote);
 // Adresse complète collée (ws://hôte:port/… ou hôte:port) : on range l'hôte et le port dans leur case
 $('slHost').addEventListener('change', () => {
-  const m = /^(?:(?:ws|http):\/\/)?([^:/\s]+):(\d{1,5})(?:\/(?:api\/websocket\/?)?)?$/i.exec($('slHost').value.trim());
+  const m = /^(?:(?:ws|http):\/\/)?(\[[^\]\s]+\]|[^:/\s]+):(\d{1,5})(?:\/(?:api\/websocket\/?)?)?$/i.exec($('slHost').value.trim());
   if (m) { $('slHost').value = m[1]; $('slPort').value = m[2]; }
   showRemote();
 });

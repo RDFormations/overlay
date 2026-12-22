@@ -68,9 +68,12 @@ export async function listBackups() {
 }
 
 // Streamlabs écoute-t-il encore ? (il réécrirait ses fichiers en se fermant)
-export function streamlabsRunning(port = 59650) {
+export async function streamlabsRunning(port = 59650) {
+  return (await Promise.all(['127.0.0.1', '::1'].map((h) => answers(h, port)))).some(Boolean);
+}
+function answers(host, port) {
   return new Promise((resolve) => {
-    const s = net.connect({ host: '127.0.0.1', port });
+    const s = net.connect({ host, port });
     s.once('connect', () => { s.destroy(); resolve(true); });
     s.once('error', () => resolve(false));
     s.setTimeout(1500, () => { s.destroy(); resolve(false); });

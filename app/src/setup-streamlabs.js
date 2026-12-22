@@ -3,6 +3,7 @@
 //   node src/setup-streamlabs.js --mode nouvelle|completer|ecraser|sauvegarde [--sans-question]
 // Même code que les boutons de la page Configuration.
 import { createInterface } from 'node:readline';
+import { isIPv6 } from 'node:net';
 import { loadConfig } from './config.js';
 import { Settings } from './settings.js';
 import { CONFIG_FILE, saveConfig } from './setup.js';
@@ -46,13 +47,14 @@ async function connection() {
   let conn = resolveConnection({}, config.streamlabs);
   if (process.argv.includes('--sans-question')) { await testConnection(conn); return conn; }
   console.log('Connexion à Streamlabs. Les infos sont dans Streamlabs : Paramètres → Contrôle à distance → Afficher les détails.');
+  console.log('Streamlabs affiche souvent 192.168… : c’est ce PC vu du réseau. S’il est sur ce PC, 127.0.0.1 suffit.');
   console.log('Appuie sur Entrée pour garder la valeur entre crochets.\n');
   const a = asker();
   for (;;) {
     try {
       const host = await a.ask(`Adresse (URL ou IP) [${conn.host}] : `);
       // adresse complète collée : le port est déjà dedans
-      const full = /:\d{1,5}(\/|$)/.test(host);
+      const full = !isIPv6(host) && /:\d{1,5}(\/|$)/.test(host);
       const port = full ? '' : await a.ask(`Port [${conn.port}] : `);
       const token = await a.ask(conn.token ? 'Jeton (caché) [déjà enregistré] : ' : 'Jeton (caché quand tu le colles) : ', true);
       conn = resolveConnection({ host, port, token }, conn);

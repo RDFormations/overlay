@@ -82,6 +82,7 @@
       <label class="field">Port<input id="slPort" type="number" min="1" max="65535" placeholder="59650"></label>
     </div>
     <p class="hint">Streamlabs sur ce PC : garde <b>127.0.0.1</b> et <b>59650</b>. Sinon, recopie l'adresse et le port affichés dans Streamlabs, au même endroit que le jeton.</p>
+    <p class="hint" id="slOwn" hidden>C'est bien ce PC, vu depuis ton réseau. Ça marche, mais ta box peut changer cette adresse : <b>127.0.0.1</b> ne change jamais.</p>
     <p class="warn" id="slRemote" hidden>Streamlabs est sur un autre PC : le changement de scène peut marcher, mais pas l'overlay. Sa page ne s'ouvre que sur ce PC, et les sauvegardes de scènes ne copient pas les fichiers de l'autre PC.</p>
     <label class="field">Jeton « Contrôle à distance » <span class="set" data-set="streamlabs.token"></span>
       <input id="slToken" type="password" autocomplete="off" placeholder="colle le jeton ici"></label>

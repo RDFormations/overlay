@@ -1,5 +1,5 @@
 // Vérifie adresse + port + jeton AVANT toute action sur Streamlabs. Ne modifie rien.
-import { buildStreamlabsUrl, splitStreamlabsUrl } from './streamlabs-url.js';
+import { buildStreamlabsUrl, splitStreamlabsUrl, isLocal } from './streamlabs-url.js';
 import { withStreamlabs } from './streamlabs-setup.js';
 
 // saved = config.streamlabs : un champ laissé vide reprend la valeur enregistrée.
@@ -21,6 +21,6 @@ export async function testConnection(conn) {
   } catch (e) {
     throw new Error(/\(jeton \?\)/.test(e.message)
       ? `Streamlabs répond sur ${host}:${port}, mais refuse la connexion : vérifie le jeton.`
-      : `Rien ne répond sur ${host}:${port}. Vérifie que Streamlabs est ouvert, que le contrôle à distance est activé, et que l’adresse et le port sont les mêmes que dans Streamlabs.`);
+      : `Rien ne répond sur ${host}:${port}. Vérifie que Streamlabs est ouvert, que le contrôle à distance est activé, et que l’adresse et le port sont les mêmes que dans Streamlabs.${isLocal(host) ? '' : ' Si Streamlabs est sur ce PC, essaie 127.0.0.1.'}`);
   }
 }

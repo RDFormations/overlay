@@ -130,6 +130,15 @@ D'abord la connexion, dans la page Configuration, étape 4 :
 
 ![Connexion à Streamlabs](docs/screenshots/21-connexion-streamlabs.jpg)
 
+##### Pourquoi Streamlabs affiche 192.168
+
+- `127.0.0.1` veut dire « ce PC ». Cette adresse ne marche que depuis le PC lui-même et ne change jamais.
+- `192.168.…` est l'adresse de ce même PC **sur ton réseau**, donnée par ta box. Les connexions tierces servent aussi à un téléphone ou à un autre PC, qui ont besoin de cette adresse-là.
+
+Overlay et Streamlabs sur le même PC : mets `127.0.0.1`. Si ça ne répond pas, mets l'adresse affichée dans Streamlabs. Elle peut changer quand la box ou le PC redémarre : il faut alors la recopier.
+
+L'IPv6 est accepté : `::1` (ce PC) ou `[2001:db8::20]:59650` (exemple). Une adresse en `fe80::…%12` ne l'est pas.
+
 Chaque action sur Streamlabs **redemande l'adresse, le port et le jeton**, dans la page comme dans `Configurer-Streamlabs.bat`. Ce qui est déjà enregistré est proposé : il suffit de valider. La connexion est testée d'abord : si elle échoue, rien n'est modifié ; si elle marche, elle est enregistrée. Le jeton ne s'affiche jamais à l'écran.
 
 Ensuite, à la même étape (ou avec **`Configurer-Streamlabs.bat`**), choisis ce qu'il faut faire de tes scènes actuelles :

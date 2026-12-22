@@ -81,7 +81,7 @@ function sameOrigin(req) {
   if (!o) return true;
   try {
     const u = new URL(o);
-    return (u.hostname === '127.0.0.1' || u.hostname === 'localhost') && Number(u.port) === config.port;
+    return ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname) && Number(u.port) === config.port;
   } catch {
     return false;
   }
@@ -251,7 +251,7 @@ const actions = {
   demo(b) { hub.demoControl?.(b); },
 };
 
-const main = createServer(async (req, res) => {
+const onMain = async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
   try {
     if (req.method === 'POST' && url.pathname === '/gsi') {
@@ -298,13 +298,15 @@ const main = createServer(async (req, res) => {
     console.error(`[http] ${req.method} ${url.pathname} : ${e.message}`);
     send(res, 500, 'erreur');
   }
-});
+};
+const main = createServer(onMain);
 
-const pub = createServer((req, res) => {
+const onPub = (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
   if (req.method === 'GET' && url.pathname.startsWith('/nightbot/')) return nightbot(res, url);
   send(res, 404, 'Rien ici.');
-});
+};
+const pub = createServer(onPub);
 
 main.listen(config.port, '127.0.0.1', () => {
   console.log(`Overlay  : http://127.0.0.1:${config.port}/overlay.html`);
@@ -322,6 +324,13 @@ for (const [srv, port] of [[main, config.port], [pub, config.publicPort]]) {
     else console.error(e);
     process.exit(1);
   });
+}
+
+// Même chose en IPv6, toujours sur ce PC seulement. Facultatif : sans IPv6, l'appli tourne quand même.
+for (const [fn, port] of [[onMain, config.port], [onPub, config.publicPort]]) {
+  const v6 = createServer(fn);
+  v6.on('error', (e) => { if (!['EADDRNOTAVAIL', 'EAFNOSUPPORT'].includes(e.code)) console.warn(`IPv6 indisponible sur le port ${port} (${e.code}) : utilise 127.0.0.1.`); });
+  v6.listen({ port, host: '::1', ipv6Only: true });
 }
 
 process.on('SIGINT', () => { hub.fg.close(); tunnel.stop(); process.exit(0); });

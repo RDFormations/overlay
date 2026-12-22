@@ -31,7 +31,7 @@ Dans la page **Configuration** :
 
 1. Ouvre Streamlabs Desktop, puis **Paramètres** → **Contrôle à distance** → **Afficher les détails**. Garde cette fenêtre sous les yeux.
 2. Dans la page Configuration, étape 4, laisse **Nouvelle collection de scènes** et clique **Sauvegarder puis créer les scènes**.
-3. Recopie l'**adresse**, le **port** et le **jeton**, puis clique **Continuer**. Si Streamlabs est sur ce PC : `127.0.0.1` et `59650`.
+3. Recopie l'**adresse**, le **port** et le **jeton**, puis clique **Continuer**. Si Streamlabs est sur ce PC, écris `127.0.0.1` même s'il affiche une adresse en `192.168…` ([pourquoi](README.md#pourquoi-streamlabs-affiche-192168)). Le port est `59650` par défaut.
 
 ![La connexion à Streamlabs dans la page Configuration](docs/screenshots/21-connexion-streamlabs.jpg)
 

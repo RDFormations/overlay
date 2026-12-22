@@ -1,4 +1,7 @@
 // Adresse de l'API « Contrôle à distance » de Streamlabs Desktop : hôte + port.
+import { isIPv6 } from 'node:net';
+import { networkInterfaces } from 'node:os';
+
 export const SL_HOST = '127.0.0.1';
 export const SL_PORT = 59650;
 const PATH = '/api/websocket';
@@ -13,9 +16,12 @@ export function splitStreamlabsUrl(url) {
   }
 }
 
+// Accepte aussi l'IPv6, avec ou sans crochets : « ::1 », « [::1]:59650 ».
 // Accepte « 192.168.1.20 », « 192.168.1.20:59650 » ou une adresse complète collée. Le port écrit dans l'adresse gagne.
 export function buildStreamlabsUrl(host, port) {
-  const raw = String(host ?? '').trim().slice(0, 300) || SL_HOST;
+  let raw = String(host ?? '').trim().slice(0, 300) || SL_HOST;
+  if (/^(?:[a-z]+:\/\/)?\[?fe[89ab][0-9a-f]:[^\]/]*%/i.test(raw)) throw new Error('Adresse de Streamlabs invalide : une adresse IPv6 locale avec « % » ne marche pas ici. Prends 127.0.0.1 si Streamlabs est sur ce PC, sinon son adresse IPv4.');
+  if (isIPv6(raw)) raw = `[${raw}]`;
   const hasScheme = /^[a-z]+:\/\//i.test(raw);
   let u;
   try { u = new URL((hasScheme ? raw : `ws://${raw}`).replace(/^http/i, 'ws')); } catch { throw new Error(`Adresse de Streamlabs invalide : ${raw}. Exemple : 127.0.0.1`); }
@@ -28,3 +34,7 @@ export function buildStreamlabsUrl(host, port) {
   return `${u.protocol}//${u.host}${u.pathname === '/' ? PATH : u.pathname}`;
 }
 export const isLocal = (host) => ['127.0.0.1', 'localhost', '[::1]'].includes(host);
+// Adresses de CE PC sur le réseau (192.168.…, IPv6), écrites comme dans une URL
+export const ownAddresses = (ifs = networkInterfaces()) => Object.values(ifs).flat()
+  .filter((a) => a && !a.internal)
+  .map((a) => new URL(`ws://${isIPv6(a.address) ? `[${a.address.split('%')[0]}]` : a.address}`).hostname);

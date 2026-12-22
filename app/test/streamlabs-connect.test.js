@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fakeStreamlabsWs } from './fixtures/fake-streamlabs-ws.js';
 import { resolveConnection, testConnection } from '../src/regie/streamlabs-connect.js';
+import { streamlabsRunning } from '../src/regie/streamlabs-backup.js';
 import { Streamlabs } from '../src/regie/streamlabs.js';
 
 const APP = fileURLToPath(new URL('..', import.meta.url));
@@ -48,6 +49,24 @@ test('script : Entrée garde tout ; annuler ne change rien', async () => {
     assert.match(stop.out, /Annulé/);
     assert.deepEqual(stop.read(), start);
     assert.ok(!existsSync(join(stop.dir, 'bk')));
+  } finally { f.close(); }
+});
+
+test('script : « ::1 » est une adresse, le port est bien demandé', async () => {
+  const r = await cli('::1\n1\nx\n', {});
+  assert.match(r.out, /Port \[59650\]/);
+  assert.match(r.out, /Rien ne répond sur \[::1\]:1\./);
+  assert.ok(!/essaie 127/.test(r.out));
+});
+
+test('script et test de connexion en IPv6', async (t) => {
+  let f;
+  try { f = await fakeStreamlabsWs({ host: '::1' }); } catch { return t.skip('pas d’IPv6 sur cette machine'); }
+  try {
+    const r = await cli(`::1\n${f.port}\nbon\n`, {});
+    assert.equal(r.code, 0, r.out);
+    assert.equal(r.read().streamlabs.url, `ws://[::1]:${f.port}/api/websocket`);
+    assert.equal(await streamlabsRunning(f.port), true);
   } finally { f.close(); }
 });
 

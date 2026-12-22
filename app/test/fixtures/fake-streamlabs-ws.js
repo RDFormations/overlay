@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 
-export async function fakeStreamlabsWs({ token = 'bon', port = 0 } = {}) {
+export async function fakeStreamlabsWs({ token = 'bon', port = 0, host = '127.0.0.1' } = {}) {
   const calls = [];
   const socks = new Set();
   const answer = (method, resource) => {
@@ -37,6 +37,6 @@ export async function fakeStreamlabsWs({ token = 'bon', port = 0 } = {}) {
       }
     });
   });
-  await new Promise((r) => s.listen(port, '127.0.0.1', r));
+  await new Promise((r, ko) => { s.once('error', ko); s.listen(port, host, r); });
   return { port: s.address().port, calls, close: () => { for (const k of socks) k.destroy(); s.close(); } };
 }
