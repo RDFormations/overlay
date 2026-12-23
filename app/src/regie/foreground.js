@@ -63,7 +63,7 @@ export class Foreground extends EventEmitter {
     });
     ps.on('exit', () => setTimeout(() => this.spawn(), 3000).unref());
   }
-  // Pour tester sans Windows (control.html → « Simuler une fenêtre »).
+  // Pour tester sans Windows (Réglages → Régie automatique → « Simuler une fenêtre »).
   simulate(app, primary = true) {
     this.app = app;
     this.primary = primary;

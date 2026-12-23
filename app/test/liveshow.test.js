@@ -5,7 +5,7 @@ import { Regie, COVER_MS } from '../src/regie/engine.js';
 import { defaultSettings } from '../src/settings.js';
 import { EventEmitter } from 'node:events';
 
-const fakeHub = () => ({ settings: { data: defaultSettings(), save() {} }, changed() {}, refreshAll() {}, premierByAccount: {}, faceit: null });
+const fakeHub = () => ({ settings: { data: defaultSettings(), save() {} }, changed() {}, emit() {}, refreshAll() {}, premierByAccount: {}, faceit: null });
 const T = Date.parse('2026-01-10T20:00:00Z');
 const iso = (min) => new Date(T + min * 60_000).toISOString();
 

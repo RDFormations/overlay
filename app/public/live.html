@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr" class="streamer">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live · Overlay CS2</title>
+<link rel="stylesheet" href="control.css">
+<link rel="stylesheet" href="streamer.css">
+<link rel="stylesheet" href="chatpanel.css">
+<link rel="stylesheet" href="live.css">
+</head>
+<body class="live">
+<header class="top">
+  <nav class="pages" aria-label="Pages">
+    <a href="/live.html" aria-current="page">Live</a><a href="/control.html">Réglages</a><a href="/setup.html">Configuration</a>
+  </nav>
+  <div id="sources" class="chips" aria-label="État des sources"></div>
+  <nav class="links" aria-label="Autres fenêtres">
+    <a href="/chat.html" target="_blank" rel="noopener">Chat seul</a>
+    <a href="/preview.html" target="_blank" rel="noopener">Voir l'overlay</a>
+  </nav>
+</header>
+<div id="setWarn" class="card demo warn" role="alert" hidden></div>
+<details id="demoBar" class="demoLine" hidden><summary>Démo : valeurs fictives (exemple)</summary><div class="btns" id="demoBtns"></div></details>
+
+<div class="strip" aria-label="En ce moment">
+  <div><span>Scène</span><b id="nowScene"></b></div>
+  <div><span id="nowMapT">Game</span><b id="nowMap"></b></div>
+  <div><span>K / D / A</span><b id="nowKda"></b></div>
+  <div><span id="nowTimeT">Live</span><b id="nowTime"></b></div>
+  <div class="wide"><span>Musique</span><b id="nowSong"></b></div>
+</div>
+
+<main class="deck">
+  <div class="side" id="left">
+    <section class="card" aria-labelledby="h-scene">
+      <div class="head"><h2 id="h-scene">Scènes</h2><label class="switch"><input type="checkbox" id="regieOn"><span>Auto</span></label></div>
+      <p id="holdBanner" class="hold" hidden>Auto en pause : scène choisie à la main. <button id="resumeBtn" class="primary">Reprendre l'auto</button></p>
+      <div class="scenes2" id="sceneBtns"></div>
+      <button id="pauseBtn" class="quiet">Pause 15 min</button>
+      <p id="sceneWarn" class="hint" hidden></p>
+      <div id="countBox" hidden>
+        <h3>Compte à rebours</h3>
+        <p class="big" id="countTxt"></p>
+        <div class="btns"><button id="countStart">Relancer</button><button id="countAdd">+ 5 min</button><button id="countStop">Retirer</button></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-show">
+      <h2 id="h-show">Afficher</h2>
+      <div class="scenes2">
+        <button data-show="fiche">Fiche de la game</button><button data-show="last">Dernière game</button>
+        <button data-show="form">Forme</button><button data-show="crosshair">Viseur</button>
+        <button data-show="session">Session</button><button data-show="top">Top pronos</button>
+        <button id="showBoard">Tableau</button><button data-show="banner">Bandeau</button>
+      </div>
+    </section>
+
+    <details class="card fold" id="modeBox">
+      <summary><h2>Mode de jeu</h2><span id="modeSum" class="sum"></span></summary>
+      <div class="seg" role="group" aria-label="Mode"><button data-queue="premier">Premier</button><button data-queue="faceit">Faceit</button></div>
+      <label class="field">Compte affiché<select id="account"></select></label>
+      <h3>Session Faceit</h3>
+      <p id="sessionTxt" class="big"></p>
+      <div class="btns"><button id="sessionBtn" class="primary"></button><button id="refreshBtn">Recharger les stats</button></div>
+    </details>
+    <p id="mismatch" class="warn" hidden></p>
+
+    <details class="card fold" id="delayBox">
+      <summary><h2>Délai</h2><span id="delayTxt" class="sum" aria-live="polite"></span></summary>
+      <div class="scenes2 three3" role="group" aria-label="Durée du délai"><button data-delay="15">15 s</button><button data-delay="30">30 s</button><button data-delay="60">1 min</button><button data-delay="120">2 min</button><button data-delay="300">5 min</button></div>
+      <label class="field">Durée en secondes<input id="delaySec" type="number" min="1" max="900" step="5"></label>
+      <div class="btns"><button id="delayOn" class="primary">Ajouter le délai</button><button id="delayOff">Retirer le délai</button></div>
+      <p id="delayErr" class="warn" role="alert" hidden></p>
+      <div id="delayRestart" hidden>
+        <p class="hint">OBS n'applique le délai qu'au démarrage d'un live. Ton live actuel n'a pas encore changé.</p>
+        <button id="restartStream" class="danger">Couper et relancer le live</button>
+      </div>
+      <p id="delayObs" class="hint"></p>
+      <p id="delaySl" class="hint" hidden></p>
+      <p class="hint">Avec un délai, Nightbot répond avec le même retard que la vidéo, les votes restent ouverts plus longtemps, et le prono de round se met en pause.</p>
+    </details>
+  </div>
+
+  <section id="chat" class="card" aria-label="Chat en direct"></section>
+
+  <div class="side" id="right">
+    <section class="card feed" aria-labelledby="h-feed">
+      <div class="head"><h2 id="h-feed">Événements</h2><span id="feedN" class="count" hidden></span><button id="feedAll" class="quiet" hidden>Tout marquer vu</button></div>
+      <div class="filters" role="group" aria-label="Filtrer les événements"><button data-feed="all">Tout</button><button data-feed="todo">À remercier</button><button data-feed="game">Games</button></div>
+      <ol id="feed" class="feedList" aria-live="polite"></ol>
+    </section>
+
+    <section class="card" aria-labelledby="h-ask">
+      <div class="head"><h2 id="h-ask">Questions et défis</h2><span id="askN" class="count" hidden></span></div>
+      <div id="shownQ"></div>
+      <div id="shownD"></div>
+      <ul id="asks" class="queue"></ul>
+    </section>
+
+    <details class="card fold">
+      <summary><h2>Vote de map</h2><span id="voteSum" class="sum"></span></summary>
+      <p id="voteTxt" class="hint"></p>
+      <div class="btns"><button id="voteOpen">Ouvrir 60 s</button><button id="voteClose">Fermer</button></div>
+    </details>
+  </div>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="live.js" type="module"></script>
+</body>
+</html>

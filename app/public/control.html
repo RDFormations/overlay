@@ -3,112 +3,78 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Régie · panneau streamer</title>
+<title>Réglages · Overlay CS2</title>
 <link rel="stylesheet" href="control.css">
 <link rel="stylesheet" href="streamer.css">
-<link rel="stylesheet" href="chatpanel.css">
 </head>
 <body>
 <header class="top">
-  <h1>Régie</h1>
+  <nav class="pages" aria-label="Pages">
+    <a href="/live.html">Live</a><a href="/control.html" aria-current="page">Réglages</a><a href="/setup.html">Configuration</a>
+  </nav>
   <div id="sources" class="chips" aria-label="État des sources"></div>
-  <nav class="links">
-    <a href="/setup.html">Configuration</a>
-    <a href="/chat.html" target="_blank" rel="noopener">Chat seul</a>
-    <a href="/overlay.html" target="_blank" rel="noopener">Overlay</a>
-    <a href="/preview.html" target="_blank" rel="noopener">Aperçu sur CS2</a>
+  <nav class="links" aria-label="Autres fenêtres">
+    <a href="/preview.html" target="_blank" rel="noopener">Voir l'overlay</a>
     <a href="/state.json" target="_blank" rel="noopener">state.json</a>
   </nav>
 </header>
-
 <div id="setWarn" class="card demo warn" role="alert" hidden></div>
-<div id="demoBar" class="card demo" hidden>
-  <h2>Démo <span class="hint">valeurs fictives (exemple), aucune API appelée</span></h2>
-  <div class="btns" id="demoBtns"></div>
-</div>
+<details id="demoBar" class="demoLine" hidden><summary>Démo : valeurs fictives (exemple)</summary><div class="btns" id="demoBtns"></div></details>
 
-<main class="grid">
-  <div class="col">
-  <section class="card" aria-labelledby="h-delay">
-    <h2 id="h-delay">Délai du stream</h2>
-    <p id="delayTxt" class="big" aria-live="polite"></p>
-    <div class="btns" role="group" aria-label="Durée du délai">
-      <button data-delay="15">15 s</button><button data-delay="30">30 s</button><button data-delay="60">1 min</button><button data-delay="120">2 min</button><button data-delay="300">5 min</button>
-    </div>
-    <label class="field">Durée en secondes<input id="delaySec" type="number" min="1" max="900" step="5"></label>
-    <div class="btns"><button id="delayOn" class="primary">Ajouter le délai</button><button id="delayOff">Retirer le délai</button></div>
-    <p id="delayErr" class="warn" role="alert" hidden></p>
-    <div id="delayRestart" class="sub" hidden>
-      <p class="hint">OBS n'applique le délai qu'au démarrage d'un live. Ton live actuel n'a pas encore changé.</p>
-      <button id="restartStream">Couper et relancer le live</button>
-    </div>
-    <p id="delayObs" class="hint"></p>
-    <p id="delaySl" class="hint" hidden></p>
-    <p class="hint">Avec un délai, Nightbot répond avec le même retard que la vidéo, les votes restent ouverts plus longtemps, et le prono de round se met en pause.</p>
-    <div class="sub">
-      <h3>Thème de l'overlay</h3>
-      <div id="themes" class="themes" role="group" aria-label="Thème de l'overlay"></div>
-      <label class="field">Animation entre les scènes
-        <select id="transition"><option value="bandes">Bandes</option><option value="volets">Volets</option><option value="aucune">Aucune</option></select></label>
-      <div class="btns"><button id="transTest">Voir l'animation</button></div>
-      <p class="hint">Dans OBS ou Streamlabs, mets la transition sur « Coupure » (Cut) pour qu'elle soit nette. Vers Privé, la scène change tout de suite : ton écran n'attend jamais l'animation.</p>
-    </div>
-  </section>
-
-  <section class="card" aria-labelledby="h-manual">
-    <h2 id="h-manual">Saisies manuelles</h2>
-    <p class="hint">CS2 ne stocke pas ces infos. Elles servent à !dpi, !sens, !res, !crosshair.</p>
-    <form id="manualForm">
-      <label class="field">DPI de la souris<input id="dpi" type="number" min="100" max="64000" step="50"></label>
-      <label class="field">Image (ex. 4:3 stretched, 16:9 native)<input id="aspect"></label>
-      <label class="field">Écran<input id="monitor"></label>
-      <label class="field">Code crosshair à partager (CS…, 44 caractères)<input id="shareCode" maxlength="44"></label>
-      <button class="primary">Enregistrer</button>
-    </form>
-    <div class="sub" id="cfgInfo"></div>
-  </section>
-  </div>
-
-  <!-- Colonne 1 -->
-  <section class="card" aria-labelledby="h-mode">
-    <h2 id="h-mode">Ce qui passe à l'écran</h2>
-    <div class="seg" role="group" aria-label="Mode">
-      <button data-queue="premier">Premier</button>
-      <button data-queue="faceit">Faceit</button>
-    </div>
-    <label class="field">Compte affiché
-      <select id="account"></select>
-    </label>
-    <p id="mismatch" class="warn" hidden></p>
-    <div class="sub">
-      <h3>Session Faceit</h3>
-      <p id="sessionTxt" class="big"></p>
-      <div class="btns"><button id="sessionBtn" class="primary"></button><button id="refreshBtn">Recharger les stats</button></div>
-    </div>
-    <div class="sub">
-      <h3>Modules à l'écran</h3>
-      <label class="tog"><input type="checkbox" data-module="stats"> Stats (rail, menu)</label>
-      <label class="tog"><input type="checkbox" data-module="cam"> Cadre cam</label>
-      <label class="tog"><input type="checkbox" data-module="chat"> Chat</label>
+<div class="layout">
+  <nav id="tabs" class="tabs" aria-label="Réglages"></nav>
+  <main>
+    <section id="ecran" data-tab="À l'écran" data-note="Ce que l'overlay montre">
+      <h1>À l'écran</h1>
+      <div class="card">
+        <h2>Modules</h2>
+        <label class="tog"><input type="checkbox" data-module="stats"> Stats</label>
+        <label class="tog"><input type="checkbox" data-module="cam"> Cadre de la cam</label>
+        <label class="tog"><input type="checkbox" data-module="chat"> Chat</label>
+        <label class="tog"><input type="checkbox" data-module="fiche"> Fiche de la game après le tableau de fin de map</label>
+      </div>
+      <div class="card">
+        <h2>Messages du chat</h2>
       <label class="field">Les messages du chat restent à l'écran
         <select id="chatSeconds"><option value="0">Toujours (les nouveaux poussent les anciens)</option><option value="5">5 secondes</option><option value="10">10 secondes</option><option value="15">15 secondes</option><option value="20">20 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></label>
-      <label class="tog"><input type="checkbox" data-module="fiche"> Fiche de la game après le tableau de fin de map</label>
-      <label class="tog"><input type="checkbox" data-module="liveFade"> Transparence pendant que je joue</label>
-      <label class="field">Opacité en plein round : <output id="liveOpOut"></output>
-        <input type="range" id="liveOp" min="15" max="100" step="5">
-      </label>
-      <p class="hint">Rail, chat et cadre cam s'estompent quand un round est en cours et que tu es en vie. Ils reviennent pleins au freezetime, en fin de round, à ta mort, en fin de map et au menu.</p>
-    </div>
-    <div class="sub">
-      <h3>Spotify</h3>
-      <label class="tog"><input type="checkbox" data-module="spotify"> Afficher la musique en cours, au-dessus de la cam</label>
-      <label class="field">Elle reste à l'écran
-        <select id="spotifySeconds"><option value="0">Pendant tout le morceau</option><option value="10">10 secondes à chaque nouveau titre</option><option value="20">20 secondes à chaque nouveau titre</option><option value="30">30 secondes à chaque nouveau titre</option></select></label>
-      <p class="hint" id="songTxt"></p>
-      <p class="hint">Rien à connecter : l'appli lit le titre dans Windows. Il faut l'application Spotify sur ce PC (pas le site web, ni ton téléphone). En pause, le module se cache.</p>
-    </div>
-    <div class="sub" id="bannerBox">
-      <h3>Bandeau sous la cam</h3>
+      </div>
+      <div class="card">
+        <h2>Pendant que je joue</h2>
+        <label class="tog"><input type="checkbox" data-module="liveFade"> Overlay transparent en plein round</label>
+        <label class="field"><span>Opacité : <output id="liveOpOut"></output></span><input type="range" id="liveOp" min="15" max="100" step="5"></label>
+        <p class="hint">Il redevient plein au freezetime, à ta mort, en fin de map et au menu.</p>
+      </div>
+      <div class="card">
+        <h2>Message test</h2>
+      <form id="testForm" class="row">
+        <label class="sr" for="testText">Message</label>
+        <input id="testText" placeholder="Écris un message pour le chat de l'overlay" maxlength="200">
+        <label class="sr" for="testRole">Rôle</label>
+        <select id="testRole"><option>viewer</option><option>sub</option><option>vip</option><option>mod</option><option>streamer</option></select>
+        <button class="primary">Envoyer</button>
+      </form>
+      <p class="hint">Seulement dans l'overlay. Rien n'est envoyé sur Twitch.</p>
+      </div>
+    </section>
+
+    <section id="theme" data-tab="Thème" data-note="Couleurs et animations">
+      <h1>Thème</h1>
+      <div class="card">
+        <h2>Thème de l'overlay</h2>
+        <div id="themes" class="themes" role="group" aria-label="Thème de l'overlay"></div>
+      </div>
+      <div class="card">
+        <h2>Animation entre les scènes</h2>
+        <label class="field">Style<select id="transition"><option value="bandes">Bandes</option><option value="volets">Volets</option><option value="aucune">Aucune</option></select></label>
+        <div class="btns"><button id="transTest">Voir l'animation</button></div>
+        <p class="hint">Dans OBS ou Streamlabs, mets la transition sur « Coupure » (Cut). Vers Privé, la scène change tout de suite : ton écran n'attend jamais l'animation.</p>
+      </div>
+    </section>
+
+    <section id="habillage" data-tab="Bandeau et musique" data-note="Autour de la cam">
+      <h1>Bandeau et musique</h1>
+      <div class="card" id="bannerBox">
+        <h2>Bandeau sous la cam</h2>
       <label class="tog"><input type="checkbox" data-banner="on"> Afficher le bandeau</label>
       <label class="field">Texte du haut<input data-banner="title" maxlength="28"></label>
       <label class="field">Commande à taper<input data-banner="command" maxlength="17"></label>
@@ -119,46 +85,74 @@
       <label class="field">Ton lien d'invitation Discord<input data-banner="link" placeholder="https://discord.gg/…" autocomplete="off"></label>
       <p class="hint">Le lien sert à préparer la commande pour Nightbot. Prends une invitation qui n'expire jamais.</p>
       <div class="btns"><button data-show="banner">Voir le bandeau</button><button id="bannerCmd">Copier la commande Nightbot</button></div>
-    </div>
-    <div class="sub">
-      <h3>Afficher maintenant</h3>
-      <p class="hint">Même effet qu'une commande du chat, sans cooldown. Ignoré pendant un round live.</p>
-      <div class="btns">
-        <button data-show="crosshair">Viseur</button><button data-show="form">Forme</button><button data-show="last">Dernière</button><button data-show="fiche">Fiche</button>
-        <button data-show="session">Session</button><button data-show="top">Top pronos</button><button id="showBoard">Tableau 12 s</button>
       </div>
-    </div>
-    <div class="sub">
-      <h3>Message test</h3>
-      <form id="testForm" class="row">
-        <label class="sr" for="testText">Message</label>
-        <input id="testText" placeholder="Écris un message pour le chat de l'overlay" maxlength="200">
-        <label class="sr" for="testRole">Rôle</label>
-        <select id="testRole"><option>viewer</option><option>sub</option><option>vip</option><option>mod</option><option>streamer</option></select>
-        <button class="primary">Envoyer</button>
-      </form>
-      <p class="hint">Seulement dans l'overlay. Rien n'est envoyé sur Twitch.</p>
-    </div>
-  </section>
+      <div class="card">
+        <h2>Spotify</h2>
+      <label class="tog"><input type="checkbox" data-module="spotify"> Afficher la musique en cours, au-dessus de la cam</label>
+      <label class="field">Elle reste à l'écran
+        <select id="spotifySeconds"><option value="0">Pendant tout le morceau</option><option value="10">10 secondes à chaque nouveau titre</option><option value="20">20 secondes à chaque nouveau titre</option><option value="30">30 secondes à chaque nouveau titre</option></select></label>
+      <p class="hint" id="songTxt"></p>
+      <p class="hint">Rien à connecter : l'appli lit le titre dans Windows. Il faut l'application Spotify sur ce PC (pas le site web, ni ton téléphone). En pause, le module se cache.</p>
+      </div>
+    </section>
 
-  <!-- Colonne 2 : régie -->
-  <section class="card wide" aria-labelledby="h-regie">
-    <div class="head">
-      <h2 id="h-regie">Régie automatique</h2>
-      <label class="switch"><input type="checkbox" id="regieOn"><span>Active</span></label>
-      <button id="pauseBtn">Pause 15 min</button>
-      <span class="hint">Ctrl+Alt+R sur cette page</span>
-    </div>
-    <p id="holdBanner" class="banner" hidden>La scène a été changée à la main : l'auto est en pause. <button id="resumeBtn" class="primary">Reprendre l'auto</button></p>
-    <div class="two">
-      <div class="soft">
-        <h3>Logiciels pilotés</h3>
+    <section id="textes" data-tab="Écrans" data-note="Prélive, BRB, Privé, Fin">
+      <h1>Écrans</h1>
+      <div class="card">
+        <h2>Prélive</h2>
+        <div class="row2"><label class="field">Titre<input data-scene-text="preliveTitle" maxlength="60"></label><label class="field">Sous-titre<input data-scene-text="preliveSub" maxlength="60"></label><label class="field">Compte à rebours, en minutes (0 = aucun)<input type="number" min="0" max="180" step="1" data-scene-text="preliveMinutes"></label></div>
+      </div>
+      <div class="card">
+        <h2>BRB</h2>
+        <div class="row2"><label class="field">Titre<input data-scene-text="brbTitle" maxlength="60"></label><label class="field">Sous-titre<input data-scene-text="brbSub" maxlength="60"></label></div>
+      </div>
+      <div class="card">
+        <h2>Privé</h2>
+        <div class="row2"><label class="field">Titre<input data-scene-text="priveTitle" maxlength="60"></label><label class="field">Sous-titre<input data-scene-text="priveSub" maxlength="60"></label></div>
+      </div>
+      <div class="card">
+        <h2>Fin</h2>
+        <div class="row2"><label class="field">Titre<input data-scene-text="finTitle" maxlength="60"></label><label class="field">Sous-titre<input data-scene-text="finSub" maxlength="60"></label><label class="field">Prochain live (vide = pas affiché)<input data-scene-text="finNext" maxlength="60" placeholder="exemple : demain 21 h"></label></div>
+      </div>
+      <div class="card">
+        <h2>Adresses des scènes</h2>
+        <p class="hint">Une source Navigateur 1920 × 1080 par scène. Pour tout créer en un clic : <a href="/setup.html#streamlabs">Configuration → Streamlabs</a>.</p>
+        <table class="scenes"><thead><tr><th>Scène</th><th>Adresse</th><th></th></tr></thead><tbody id="sceneList"></tbody></table>
+      </div>
+    </section>
+
+    <section id="regie" data-tab="Régie automatique" data-note="Quelle scène, à quel moment">
+      <h1>Régie automatique</h1>
+      <div class="card">
+        <h2>Logiciels pilotés</h2>
+        <label class="switch"><input type="checkbox" id="regieOn"><span>Régie active</span></label>
         <div class="target" id="t-obs"></div>
         <div class="target" id="t-streamlabs"></div>
         <label class="tog"><input type="checkbox" id="primaryOnly"> Ne suivre que l'écran principal</label>
+        <p class="hint">Les boutons de scène et la pause sont sur la page <a href="/live.html">Live</a>. Raccourci : Ctrl+Alt+R.</p>
       </div>
-      <div class="soft">
-        <h3>Maintenant</h3>
+      <div class="card">
+        <h2>Règles</h2>
+        <p class="hint">De haut en bas. Chaque règle se coupe seule. Nom vide = ce logiciel ne change pas de scène.</p>
+<datalist id="obsScenes"></datalist>
+    <datalist id="slScenes"></datalist>
+    <table class="rules">
+      <thead><tr><th scope="col">Active</th><th scope="col">Quand</th><th scope="col">Scène OBS</th><th scope="col">Scène Streamlabs</th><th scope="col">Délai (s)</th></tr></thead>
+      <tbody id="rules"></tbody>
+    </table>
+      </div>
+      <div class="card">
+        <h2>Applications</h2>
+    <div class="three">
+      <label class="field">Apps montrées en grand (scène Bureau)<textarea id="whitelist" rows="3"></textarea></label>
+      <label class="field">Apps privées (scène Privé)<textarea id="privateApps" rows="3"></textarea></label>
+      <label class="field">Apps ignorées (pas de changement)<textarea id="ignoreApps" rows="3"></textarea></label>
+    </div>
+    <p class="hint">Noms de processus sans .exe, séparés par des virgules. Toute app inconnue va en Privé.</p>
+    <div class="btns"><button id="addFg">Ajouter la fenêtre active aux apps montrées</button><button id="saveLists" class="primary">Enregistrer les listes</button></div>
+      </div>
+      <div class="card">
+        <h2>Tester</h2>
         <p id="now" class="big"></p>
         <p id="nowSub" class="hint"></p>
         <form id="simForm" class="row">
@@ -167,82 +161,32 @@
           <button>Simuler</button>
         </form>
       </div>
-    </div>
-    <h3>Scènes à la main</h3>
-    <div class="btns" id="sceneBtns"></div>
-    <h3>Règles <span class="hint">de haut en bas · chaque règle se coupe seule · vide = ce logiciel ne change pas</span></h3>
-    <datalist id="obsScenes"></datalist>
-    <datalist id="slScenes"></datalist>
-    <table class="rules">
-      <thead><tr><th scope="col">Active</th><th scope="col">Quand</th><th scope="col">Scène OBS</th><th scope="col">Scène Streamlabs</th><th scope="col">Délai (s)</th></tr></thead>
-      <tbody id="rules"></tbody>
-    </table>
-    <div class="three">
-      <label class="field">Apps montrées en grand (scène Bureau)<textarea id="whitelist" rows="3"></textarea></label>
-      <label class="field">Apps privées (scène Privé)<textarea id="privateApps" rows="3"></textarea></label>
-      <label class="field">Apps ignorées (pas de changement)<textarea id="ignoreApps" rows="3"></textarea></label>
-    </div>
-    <p class="hint">Noms de processus sans .exe, séparés par des virgules. Toute app inconnue va en Privé.</p>
-    <div class="btns"><button id="addFg">Ajouter la fenêtre active aux apps montrées</button><button id="saveLists" class="primary">Enregistrer les listes</button></div>
-    <h3>Journal</h3>
-    <ol id="log" class="log"></ol>
-  </section>
+      <div class="card">
+        <h2>Journal</h2>
+        <ol id="log" class="log"></ol>
+      </div>
+    </section>
 
-  <section class="card wide" aria-labelledby="h-scenes">
-    <h2 id="h-scenes">Scènes : une source Navigateur par scène</h2>
-    <p class="hint">Dans chaque scène de Streamlabs ou OBS, ajoute une source Navigateur 1920×1080 avec l'adresse ci-dessous. Le guide complet (ordre des sources, place de la webcam) est dans le README, section « Paramétrer les scènes ».</p>
-    <p><a href="/setup.html#streamlabs">Créer les scènes dans Streamlabs automatiquement (avec sauvegarde) →</a></p>
-    <table class="scenes">
-      <thead><tr><th>Scène</th><th>Adresse de la source Navigateur</th><th></th></tr></thead>
-      <tbody id="sceneList"></tbody>
-    </table>
-    <div class="row2">
-      <label class="field">Écran Privé : titre<input data-scene-text="priveTitle" maxlength="60"></label>
-      <label class="field">Écran Privé : sous-titre<input data-scene-text="priveSub" maxlength="60"></label>
-      <label class="field">Écran BRB : titre<input data-scene-text="brbTitle" maxlength="60"></label>
-      <label class="field">Écran BRB : sous-titre<input data-scene-text="brbSub" maxlength="60"></label>
-    </div>
-    <h3>Prélive et fin de live</h3>
-    <p class="hint">Deux écrans que tu lances toi-même : boutons <b>Prélive</b> et <b>Fin</b> de la régie, ou dans OBS / Streamlabs. La régie automatique attend tant que tu y es : clique <b>Reprendre l'auto</b> quand le live démarre.</p>
-    <div class="btns"><button id="countStart" class="primary">Lancer le compte à rebours</button><button id="countAdd">+ 5 min</button><button id="countStop">Retirer</button><span id="countTxt" class="hint"></span></div>
-    <div class="row2">
-      <label class="field">Compte à rebours, en minutes (0 = aucun)<input type="number" min="0" max="180" step="1" data-scene-text="preliveMinutes"></label>
-      <label class="field">Prochain live (vide = pas affiché)<input data-scene-text="finNext" maxlength="60" placeholder="exemple : demain 21 h"></label>
-      <label class="field">Écran Prélive : titre<input data-scene-text="preliveTitle" maxlength="60"></label>
-      <label class="field">Écran Prélive : sous-titre<input data-scene-text="preliveSub" maxlength="60"></label>
-      <label class="field">Écran Fin : titre<input data-scene-text="finTitle" maxlength="60"></label>
-      <label class="field">Écran Fin : sous-titre<input data-scene-text="finSub" maxlength="60"></label>
-    </div>
-  </section>
-
-  <!-- Colonne 3 : chat -->
-  <section class="card" aria-labelledby="h-chat">
-    <h2 id="h-chat">Jeux du chat</h2>
+    <section id="jeux" data-tab="Jeux du chat" data-note="Pronos, votes, commandes">
+      <h1>Jeux du chat</h1>
+      <div class="card">
+        <h2>Jeux actifs</h2>
     <label class="tog"><input type="checkbox" data-game="mapProno"> Prono de map (!w / !l)</label>
     <label class="tog"><input type="checkbox" data-game="roundProno"> Prono de round (!0 à !3)</label>
     <label class="tog"><input type="checkbox" data-game="emoteRain"> Pluie d'emotes sur 4K / ace</label>
     <label class="tog"><input type="checkbox" data-game="mixedModules"> Commandes qui affichent un module (!crosshair, !form…)</label>
-    <div class="sub">
-      <h3>Conseil de map (!vote)</h3>
-      <div class="btns"><button id="voteOpen">Ouvrir 60 s</button><button id="voteClose">Fermer</button></div>
-      <label class="field">Map pool<input id="mapPool"></label>
-    </div>
-    <div class="sub">
-      <h3>Questions (!q)</h3>
-      <div id="shownQ"></div>
-      <ul id="questions" class="queue"></ul>
-    </div>
-    <div class="sub">
-      <h3>Défis (!defi)</h3>
-      <div id="shownD"></div>
-      <ul id="defis" class="queue"></ul>
-    </div>
-  </section>
+      </div>
+      <div class="card">
+        <h2>Vote de map</h2>
+        <label class="field">Maps proposées<input id="mapPool"></label>
+        <p class="hint">Le vote s'ouvre depuis la page Live.</p>
+      </div>
+    </section>
 
-  <section class="card" aria-labelledby="h-pts">
-    <div>
-      <h2 id="h-pts">Points de prono</h2>
-      <p class="hint">Chaque bon prono rapporte des points. Les viewers voient les leurs avec <b>!points</b>, le classement avec <b>!top</b> (commandes Nightbot plus bas). Le top 3 passe au menu, en BRB et entre deux games.</p>
+    <section id="points" data-tab="Points" data-note="Barème et classement">
+      <h1>Points</h1>
+      <div class="card">
+        <h2>Barème</h2>
       <div class="ptsRules">
         <label class="field">Prono de map juste<input type="number" min="0" max="100" data-rule="map"></label>
         <label class="field">Prono de round juste<input type="number" min="0" max="100" data-rule="round"></label>
@@ -251,27 +195,20 @@
         <label class="field">Série : tous les<input type="number" min="0" max="20" data-rule="streakEvery"></label>
       </div>
       <p class="hint">Série : bonus tous les N bons pronos d'affilée (map ou round). Un prono raté remet la série à zéro. 0 = pas de bonus.</p>
-      <h3>Classement <span id="boardCount" class="hint"></span></h3>
+      </div>
+      <div class="card">
+        <h2>Classement <span id="boardCount" class="hint"></span></h2>
       <input id="boardFilter" type="search" placeholder="Chercher un pseudo" aria-label="Chercher un pseudo dans le classement">
       <div class="boardWrap"><table class="board"><thead><tr><th>#</th><th>Pseudo</th><th>Pts</th><th>Justes</th><th></th></tr></thead><tbody id="board"></tbody></table></div>
       <form class="give" onsubmit="return false"><input id="giveUser" placeholder="Pseudo" aria-label="Pseudo à créditer"><input id="giveDelta" type="number" value="5" aria-label="Points à donner (négatif pour retirer)"><button id="giveBtn" type="submit">Donner</button></form>
       <button id="resetPts" class="danger">Remettre les points à zéro</button>
-    </div>
-  </section>
+      </div>
+    </section>
 
-  <!-- Réglages -->
-
-  <section class="card wide" aria-labelledby="h-acc">
-    <h2 id="h-acc">Comptes</h2>
-    <table class="rules">
-      <thead><tr><th scope="col">Nom affiché</th><th scope="col">Id (pour !rank id)</th><th scope="col">Steam64 (17 chiffres)</th><th scope="col">Pseudo Faceit</th><th scope="col"><span class="sr">Retirer</span></th></tr></thead>
-      <tbody id="accounts"></tbody>
-    </table>
-    <div class="btns"><button id="addAcc">Ajouter un compte</button><button id="saveAcc" class="primary">Enregistrer les comptes</button></div>
-  </section>
-
-  <section class="card wide" aria-labelledby="h-nb">
-    <h2 id="h-nb">Commandes Nightbot</h2>
+    <section id="nightbot" data-tab="Commandes Nightbot" data-note="À copier dans ton chat">
+      <h1>Commandes Nightbot</h1>
+      <div class="card">
+        <h2>Adresse publique et commandes</h2>
     <div id="tunnelBox" class="tunnel"><span id="tunnelDot" class="dot"></span><span id="tunnelTxt">Tunnel : …</span><button id="tunnelCheck" type="button">Tester depuis Internet</button></div>
     <label class="field">Adresse publique HTTPS du relais (sans / à la fin)<input id="publicHost" placeholder="https://nightbot.ton-domaine.fr"></label>
     <p class="hint">Nightbot tourne dans le cloud et ne voit pas 127.0.0.1. Le tunnel lancé par l'appli met en ligne le port 4178, qui ne sert que les réponses Nightbot. Avec un tunnel actif, l'adresse se remplit toute seule.</p>
@@ -280,10 +217,35 @@
     <b>Pour nightbot.tv</b>, si le chat ne marche pas : ouvre <a href="https://nightbot.tv/commands/custom" target="_blank" rel="noopener">Nightbot → Commands → Custom</a>, clique <b>Add Command</b>, écris le nom (<b>!rank</b>) dans « Command » et colle dans « Message ».<br>
     N'ajoute pas les votes (!w, !l, !0 à !3, !mvp, !vote) : l'overlay les lit directement.</p>
     <div id="nbList" class="nb"></div>
-  </section>
-</main>
-<button type="button" class="chat-tab" id="chatTab" aria-controls="chatSide" aria-expanded="false">CHAT <span class="n" id="chatTabN"></span></button>
-<aside class="chat-side" id="chatSide" aria-label="Chat en direct"></aside>
+      </div>
+    </section>
+
+    <section id="comptes" data-tab="Comptes et CS2" data-note="Steam64, Faceit, souris">
+      <h1>Comptes et CS2</h1>
+      <div class="card">
+        <h2>Comptes</h2>
+    <table class="rules">
+      <thead><tr><th scope="col">Nom affiché</th><th scope="col">Id (pour !rank id)</th><th scope="col">Steam64 (17 chiffres)</th><th scope="col">Pseudo Faceit</th><th scope="col"><span class="sr">Retirer</span></th></tr></thead>
+      <tbody id="accounts"></tbody>
+    </table>
+    <div class="btns"><button id="addAcc">Ajouter un compte</button><button id="saveAcc" class="primary">Enregistrer les comptes</button></div>
+      </div>
+      <div class="card">
+        <h2>Souris, écran et viseur</h2>
+        <p class="hint">CS2 ne stocke pas ces infos. Elles servent à !dpi, !sens, !res et !crosshair.</p>
+    <form id="manualForm">
+      <label class="field">DPI de la souris<input id="dpi" type="number" min="100" max="64000" step="50"></label>
+      <label class="field">Image (ex. 4:3 stretched, 16:9 native)<input id="aspect"></label>
+      <label class="field">Écran<input id="monitor"></label>
+      <label class="field">Code crosshair à partager (CS…, 44 caractères)<input id="shareCode" maxlength="44"></label>
+      <button class="primary">Enregistrer</button>
+    </form>
+    <div class="sub" id="cfgInfo"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="control.js" type="module"></script>
 </body>

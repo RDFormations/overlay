@@ -92,6 +92,14 @@ export function startDemo(hub) {
   let i = 0;
   const say = ([role, name, text]) => hub.onChat({ id: `demo-${Date.now()}-${Math.random()}`, user: name.toLowerCase(), displayName: name, color: null, role, badges: [], text, emotes: [], isFirstMessage: false });
   CHAT.slice(0, 5).forEach(say);
+  // Événements FICTIFS (exemple)
+  for (const e of [
+    { type: 'raid', user: 'Nina (exemple)', text: 'lance un raid avec 24 viewers' },
+    { type: 'sub', user: 'Kyo (exemple)', text: 'se réabonne : 7 mois (niveau 1)', message: 'toujours là' },
+    { type: 'gift', user: 'Mila (exemple)', text: 'offre 5 abonnements' },
+    { type: 'bits', user: 'theo_ (exemple)', text: 'envoie 100 bits', message: 'pour le clutch' },
+    { type: 'first', user: 'Ines (exemple)', text: 'écrit pour la première fois', message: 'salut, tu joues sur quelle souris ?' },
+  ]) hub.live.event(e);
   hub.gsi.handle(payload({ kills }));
 
   const chatTimer = setInterval(() => say(CHAT[i++ % CHAT.length]), 4000);

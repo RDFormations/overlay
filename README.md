@@ -3,7 +3,7 @@
 Overlay CS2 pour Twitch, avec :
 
 - l'overlay ;
-- un panneau pour le streamer ;
+- une page **Live** à garder ouverte pendant le stream, et des pages de réglages à part ;
 - une régie qui pilote OBS et Streamlabs ;
 - un relais pour Nightbot ;
 - des jeux du chat.
@@ -42,20 +42,32 @@ Toutes les valeurs sont **fictives (exemple)**. Le fond est une capture de CS2 a
 
 ### L'application
 
-![Panneau avec le chat en direct](docs/screenshots/11-control.jpg)
+Trois pages, avec le même menu en haut :
 
-**Panneau** (`control.html`) : mode, compte, session Faceit, modules, régie OBS et Streamlabs, jeux du chat, commandes Nightbot. L'onglet **Chat en direct** est à droite.
+| Page | Quand | Ce qu'on y fait |
+|---|---|---|
+| **Live** (`live.html`) | pendant le stream | chat, événements, scènes, questions et défis, vote de map, délai |
+| **Réglages** (`control.html`) | entre deux lives | thème, modules, textes, régie, jeux, points, Nightbot, comptes |
+| **Configuration** (`setup.html`) | à l'installation | Twitch, CS2, clés, Streamlabs, OBS, Cloudflare, mises à jour |
+
+![Page Live](docs/screenshots/29-live.jpg)
+
+**Live** : le chat au milieu, les événements à droite, les actions rapides à gauche.
+
+![Page Réglages](docs/screenshots/11-control.jpg)
+
+**Réglages** : un sujet à la fois, avec le menu à gauche. Chaque changement est enregistré tout de suite.
 
 | | |
 |---|---|
 | ![Page Configuration](docs/screenshots/15-configuration.jpg) **Configuration** (`setup.html`) : tout se règle ici, étape par étape, sans ouvrir un fichier. | ![Scènes Streamlabs](docs/screenshots/17-scenes-streamlabs.jpg) **Scènes Streamlabs** : sauvegarde, puis nouvelle collection, compléter ou écraser. |
 
-| <img src="docs/screenshots/18-points.jpg" alt="Points de prono dans le panneau" width="360"> | **Points de prono** : le barème se règle dans le panneau, avec le classement complet. Tu peux chercher un pseudo, ajuster ses points ou le retirer. |
+| <img src="docs/screenshots/18-points.jpg" alt="Points de prono dans les réglages" width="360"> | **Points de prono** : le barème se règle dans **Réglages → Points**, avec le classement complet. Tu peux chercher un pseudo, ajuster ses points ou le retirer. |
 |---|---|
 
-<img src="docs/screenshots/20-delai.jpg" alt="Délai du stream et thèmes dans le panneau" width="360">
+<img src="docs/screenshots/20-delai.jpg" alt="Délai du stream dans la page Live" width="360">
 
-**Délai et thèmes** : ajouter ou retirer le délai du stream, et choisir le look de l'overlay.
+**Délai** : ajouter ou retirer le délai du stream, depuis la page Live.
 
 <img src="docs/screenshots/16-chat.jpg" alt="Chat en direct, page seule" width="300">
 
@@ -91,12 +103,21 @@ Remplis de haut en bas, puis clique **Enregistrer** : l'appli redémarre toute s
 
 Tout se règle depuis cette page : tu n'as jamais besoin d'ouvrir un fichier. Les clés et mots de passe restent dans `app\config.json`, sur ton PC. La page ne les réaffiche jamais : elle indique seulement « rempli » ou « vide ».
 
-**4. Dans le panneau** (`http://127.0.0.1:4177/control.html`)
+**4. Dans Réglages → Comptes et CS2** (`http://127.0.0.1:4177/control.html#comptes`)
 - **Comptes** : pour chaque compte, le Steam64 (l'installateur affiche le tien) et le pseudo Faceit.
-- **Saisies manuelles** : DPI et format d'écran.
+- **Souris, écran et viseur** : DPI et format d'écran.
 - Dans CS2, tape une fois `host_writeconfig` dans la console : `!crosshair`, `!sens` et `!res` pourront lire tes réglages.
 
-**Chat en direct** : le panneau a un onglet **CHAT** sur le côté droit. On y voit :
+### Pendant le stream : la page Live
+
+`http://127.0.0.1:4177/live.html` s'ouvre toute seule au lancement quand ta chaîne est réglée. C'est la seule page à garder ouverte en live.
+
+**Événements** : subs, abonnements offerts, raids, bits, récompenses de la chaîne avec un message, séries de lives et premiers messages. L'appli y ajoute le début et la fin de tes games. Clique **Vu** quand tu as remercié la personne : le compteur dans l'onglet du navigateur indique combien il en reste. La liste repart de zéro à chaque nouveau live.
+**Les follows et les dons n'y sont pas** : Twitch ne les envoie pas dans le chat, et l'appli lit le chat sans se connecter à ton compte.
+
+**Actions** : changer de scène, reprendre la régie auto, compte à rebours du Prélive, afficher un module, mode Premier ou Faceit, session, délai, questions et défis à valider, vote de map.
+
+**Chat en direct**, au milieu. On y voit :
 - l'heure, le rôle (modo, VIP, sub) et les emotes de chaque message, et « 1er message » pour un nouveau viewer ;
 - les questions et défis, et les messages qui te mentionnent, mis en évidence ;
 - les messages supprimés par un modo, barrés.
@@ -122,22 +143,22 @@ L'overlay a **un écran par scène**. Chaque scène de Streamlabs ou OBS reçoit
 
 Captures de ces écrans : voir [Captures](#captures), en haut de page.
 
-Les titres des écrans Privé, BRB, Prélive et Fin se changent dans le panneau, section « Scènes ». Sur la source BRB, coche **« Actualiser le navigateur quand la scène devient active »** : c'est ce qui remet le chrono à zéro. Le script ci-dessous la règle tout seul.
+Les titres des écrans Privé, BRB, Prélive et Fin se changent dans **Réglages → Écrans**. Sur la source BRB, coche **« Actualiser le navigateur quand la scène devient active »** : c'est ce qui remet le chrono à zéro. Le script ci-dessous la règle tout seul.
 
 #### Animation entre les scènes
 
-L'overlay couvre l'écran, la scène change dessous, puis il découvre la nouvelle, aux couleurs du thème. Panneau → **Thème de l'overlay** → **Animation entre les scènes** : Bandes, Volets ou Aucune.
+L'overlay couvre l'écran, la scène change dessous, puis il découvre la nouvelle, aux couleurs du thème. **Réglages → Thème** → **Animation entre les scènes** : Bandes, Volets ou Aucune.
 
 ![Animation entre les scènes](docs/screenshots/27-transition.jpg)
 
 - Dans OBS ou Streamlabs, mets la transition sur **Coupure** (Cut).
 - **Vers Privé**, la scène change tout de suite et l'animation vient après : ton écran n'attend jamais.
-- **Régie ou boutons du panneau** : animation complète. **Scène changée dans OBS ou Streamlabs** : seulement la deuxième moitié, car l'appli n'est pas prévenue avant.
+- **Régie ou boutons de la page Live** : animation complète. **Scène changée dans OBS ou Streamlabs** : seulement la deuxième moitié, car l'appli n'est pas prévenue avant.
 - La webcam est au-dessus de l'overlay : elle reste visible pendant l'animation.
 
 #### Prélive et Fin
 
-- **Prélive** : lance la scène avec le bouton **Prélive** du panneau, ou dans ton logiciel de stream. Le compte à rebours (10 minutes par défaut) part tout seul. Panneau → « Scènes » : durée, **+ 5 min**, **Retirer**.
+- **Prélive** : lance la scène avec le bouton **Prélive** de la page Live, ou dans ton logiciel de stream. Le compte à rebours (10 minutes par défaut) part tout seul. Durée : **Réglages → Écrans**. **+ 5 min** et **Retirer** : page Live.
 - **Fin** : bouton **Fin**. L'écran montre les games finies pendant ce live, une fois analysées par Leetify, et remercie les viewers qui ont écrit (sans les bots ni les bannis).
 - **Début du live** : c'est l'affichage de Prélive. Sans Prélive, c'est le lancement de l'appli.
 - **Régie automatique** : elle ne lance jamais ces deux écrans, et elle attend tant que tu y es. Quand le live démarre, clique **Reprendre l'auto**.
@@ -177,8 +198,8 @@ Ensuite, à la même étape (ou avec **`Configurer-Streamlabs.bat`**), choisis c
 
 - **Sauvegarde automatique** : avant chaque action, tes scènes sont sauvegardées dans `app\data\backups\`. Si la sauvegarde échoue, rien n'est modifié. Le bouton **Sauvegarder seulement** en fait une à la demande.
 - **Restaurer** : ferme complètement Streamlabs, clique **Restaurer** sur une sauvegarde dans la page Configuration, puis rouvre Streamlabs. L'état d'avant la restauration est lui-même sauvegardé.
-- **Noms des scènes** : ce sont ceux du tableau de la régie, dans le panneau. Si tu les y changes, le script suit.
-- **Ensuite** : dans le panneau, coche **Piloter Streamlabs** et **Régie automatique** pour que les scènes changent toutes seules (CS2 → Jeu, Discord → Privé…).
+- **Noms des scènes** : ce sont ceux du tableau **Réglages → Régie automatique**. Si tu les y changes, le script suit.
+- **Ensuite** : dans **Réglages → Régie automatique**, coche **Piloter** à côté de Streamlabs et **Régie active** pour que les scènes changent toutes seules (CS2 → Jeu, Discord → Privé…).
 
 #### À la main (OBS, ou si tu préfères)
 
@@ -186,7 +207,7 @@ Pour chaque scène du tableau ci-dessus :
 1. Ajoute une source **Navigateur** avec l'adresse de la scène, en 1920 × 1080, au-dessus des captures.
 2. Place ta webcam aux coordonnées indiquées : clic droit → Transformer → Modifier la transformation.
 
-Le panneau (section « Scènes ») a un bouton **Copier** pour chaque adresse, et un **Aperçu** de chaque écran.
+**Réglages → Écrans** a un bouton **Copier** pour chaque adresse, et un **Aperçu** de chaque écran.
 
 ### Points de prono
 
@@ -199,33 +220,33 @@ Chaque bon prono rapporte des points au viewer. L'overlay lit les votes directem
 | Série | — | tous les **3** bons pronos d'affilée (map ou round) | **+2** de bonus |
 | Participation | — | à chaque prono, juste ou pas | **0** (désactivé) |
 
-Un prono raté remet la série à zéro. Tout se règle dans le panneau, carte **Points de prono**. Mettre 0 désactive une ligne.
+Un prono raté remet la série à zéro. Tout se règle dans **Réglages → Points**. Mettre 0 désactive une ligne.
 
 - **À l'écran** : après chaque résultat, l'overlay affiche les points gagnés et le nombre de séries bonus. Le top 3 passe au menu de CS2, en BRB et entre deux games. `!top` dans le chat l'affiche aussi.
-- **Dans le chat** : `!points` donne au viewer ses points, son rang, ses pronos justes et sa série. `!points pseudo` donne ceux d'un autre viewer. `!top` donne le top 5. Les réponses viennent de Nightbot : copie les deux commandes dans la section Nightbot du panneau.
+- **Dans le chat** : `!points` donne au viewer ses points, son rang, ses pronos justes et sa série. `!points pseudo` donne ceux d'un autre viewer. `!top` donne le top 5. Les réponses viennent de Nightbot : copie les deux commandes dans **Réglages → Commandes Nightbot**.
 - **Le classement** : cherche un pseudo, puis **+1**, **−1** ou **Retirer**. **Donner** ajoute des points à n'importe qui ; un nombre négatif en retire. Les points ne descendent jamais sous 0.
 - **Sauvegarde** : les points sont dans `app/data/settings.json`. Une mise à jour ne touche jamais ce fichier. **Remettre les points à zéro** demande une confirmation et copie d'abord le classement dans `app\data\backups\reglages\`.
 
 ### Délai du stream
 
-Pour éviter qu'un adversaire regarde ton live. Dans le panneau, carte **Délai du stream** : choisis une durée (15 s à 5 min, ou un nombre jusqu'à 900 s), **Ajouter le délai**, puis **Retirer le délai** quand tu veux.
+Pour éviter qu'un adversaire regarde ton live. Page Live, carte **Délai** : choisis une durée (15 s à 5 min, ou un nombre jusqu'à 900 s), **Ajouter le délai**, puis **Retirer le délai** quand tu veux.
 
 | Logiciel | Ce que fait le bouton |
 |---|---|
-| **OBS** (activé dans la régie) | Règle le « Retard du flux » tout seul. OBS ne l'applique qu'au démarrage d'un live. Si tu es déjà en live, le panneau propose **Couper et relancer le live** et demande confirmation : les viewers voient une coupure. |
-| **Streamlabs** | L'appli ne peut pas régler le délai. Le panneau t'indique quoi mettre dans **Paramètres → Avancé → Délai du stream**. Clique quand même le bouton, pour que Nightbot et les votes suivent. |
+| **OBS** (activé dans la régie) | Règle le « Retard du flux » tout seul. OBS ne l'applique qu'au démarrage d'un live. Si tu es déjà en live, la page Live propose **Couper et relancer le live** et demande confirmation : les viewers voient une coupure. |
+| **Streamlabs** | L'appli ne peut pas régler le délai. La page Live t'indique quoi mettre dans **Paramètres → Avancé → Délai du stream**. Clique quand même le bouton, pour que Nightbot et les votes suivent. |
 
 Tant qu'un délai est actif, Nightbot répond avec les données que les viewers voient, pas celles du direct. Les votes `!w` / `!l`, `!mvp` et `!vote` restent ouverts plus longtemps. Le prono de round est en pause : le round serait déjà fini quand les viewers le voient commencer.
 
 ### Thèmes
 
-Six thèmes au choix, dans la même carte du panneau : **Tactique brut**, **Néon**, **Arctique**, **Désert**, **Rétro**, **Papier**. Les éléments et leur place ne changent pas : seulement les couleurs, les coins et les effets. Le changement est immédiat, rien à refaire dans OBS ou Streamlabs. Chaque thème garde une couleur pour Premier et une pour Faceit.
+Six thèmes au choix, dans **Réglages → Thème** : **Tactique brut**, **Néon**, **Arctique**, **Désert**, **Rétro**, **Papier**. Les éléments et leur place ne changent pas : seulement les couleurs, les coins et les effets. Le changement est immédiat, rien à refaire dans OBS ou Streamlabs. Chaque thème garde une couleur pour Premier et une pour Faceit.
 
 ![Les six thèmes](docs/screenshots/19-themes.jpg)
 
 ### Nightbot : mettre les commandes en ligne
 
-Nightbot tourne sur Internet. Il ne peut pas lire ton PC directement : il lui faut une adresse publique. L'appli s'en occupe avec un tunnel Cloudflare (gratuit), qu'elle lance et arrête toute seule. **Le tunnel n'expose que le port 4178, qui ne sert que les réponses texte de Nightbot.** Le panneau, l'overlay, tes clés et tes fichiers restent invisibles depuis Internet.
+Nightbot tourne sur Internet. Il ne peut pas lire ton PC directement : il lui faut une adresse publique. L'appli s'en occupe avec un tunnel Cloudflare (gratuit), qu'elle lance et arrête toute seule. **Le tunnel n'expose que le port 4178, qui ne sert que les réponses texte de Nightbot.** Les pages de l'appli, l'overlay, tes clés et tes fichiers restent invisibles depuis Internet.
 
 Tout se règle dans la page Configuration, étape 6. Chaque étape a son bouton vers Cloudflare.
 - **Adresse fixe (conseillé)** : il faut un nom de domaine géré par Cloudflare.
@@ -235,7 +256,7 @@ Tout se règle dans la page Configuration, étape 6. Chaque étape a son bouton 
 - **Adresse temporaire** : sans compte, pour tester. L'adresse change à chaque lancement.
 - **cloudflared** : le bouton **Installer cloudflared** l'installe avec winget.
 
-Ensuite, dans le panneau, section **Commandes Nightbot** : l'état du tunnel s'affiche, et **Tester depuis Internet** vérifie que Nightbot pourra joindre l'appli. Deux façons d'ajouter chaque commande :
+Ensuite, dans **Réglages → Commandes Nightbot** : l'état du tunnel s'affiche, et **Tester depuis Internet** vérifie que Nightbot pourra joindre l'appli. Deux façons d'ajouter chaque commande :
 - **Pour le chat** : colle-la dans ton chat Twitch, une par message. Nightbot doit être sur ta chaîne et modérateur.
 - **Pour nightbot.tv** : sur [nightbot.tv/commands/custom](https://nightbot.tv/commands/custom), clique **Add Command**, écris le nom (`!rank`) et colle le reste dans « Message ».
 
@@ -245,14 +266,14 @@ Ensuite, dans le panneau, section **Commandes Nightbot** : l'état du tunnel s'a
 
 ![Fiche de la dernière game](docs/screenshots/23-fiche-game.jpg)
 
-Elle reste 15 secondes à l'écran. En Premier, elle s'affiche toute seule après le tableau de fin de map. Sinon : commande `!fiche` dans le chat (hors game) ou bouton **Fiche** du panneau (hors round en cours).
+Elle reste 15 secondes à l'écran. En Premier, elle s'affiche toute seule après le tableau de fin de map. Sinon : commande `!fiche` dans le chat (hors game) ou bouton **Fiche de la game** de la page Live (hors round en cours).
 
 - **Aim** : placement du viseur, temps de réaction, précision, tête, spray, contre-strafe.
 - **Utility** : dégâts par HE, durée des flashs, utility perdue à la mort, grenades lancées.
 - **Les barres** comparent la game à tes moyennes Leetify : à droite `▲` c'est mieux que d'habitude, à gauche `▼` moins bien.
 - **Notes du profil** : Leetify donne ses notes Aim, Positioning et Utility pour le profil, pas pour un match. Elles sont donc affichées à part.
 
-Il faut que Leetify ait analysé la game (quelques minutes). Pour couper l'affichage automatique : panneau → **Modules à l'écran**.
+Il faut que Leetify ait analysé la game (quelques minutes). Pour couper l'affichage automatique : **Réglages → À l'écran**.
 
 ### Musique Spotify
 
@@ -261,7 +282,7 @@ Il faut que Leetify ait analysé la game (quelques minutes). Pour couper l'affic
 Le titre, l'artiste et la pochette de ce que tu écoutes, au-dessus de la cam. **Rien à connecter** : ni compte, ni clé. L'appli lit la session multimédia de Windows, et seulement celle de Spotify.
 
 - Il faut **l'application Spotify** sur le PC du stream. Le site web et le téléphone ne sont pas lus.
-- En pause, le module se cache. Panneau → **Spotify** : tout le morceau, ou quelques secondes à chaque nouveau titre.
+- En pause, le module se cache. **Réglages → Bandeau et musique** : tout le morceau, ou quelques secondes à chaque nouveau titre.
 - `!song` dans le chat donne le titre (commande à ajouter dans Nightbot, comme les autres).
 - Si Windows ne donne pas la session, l'appli lit le titre de la fenêtre Spotify : titre et artiste, sans pochette.
 
@@ -269,17 +290,17 @@ Le titre, l'artiste et la pochette de ce que tu écoutes, au-dessus de la cam. *
 
 ![Bandeau sous la cam](docs/screenshots/24-bandeau-discord.jpg)
 
-Un bandeau animé juste sous la cam. Par défaut il passe 20 secondes toutes les 5 minutes. Panneau → **Bandeau sous la cam** : texte, commande, fréquence, durée, ou coupé.
+Un bandeau animé juste sous la cam. Par défaut il passe 20 secondes toutes les 5 minutes. **Réglages → Bandeau et musique** : texte, commande, fréquence, durée, ou coupé.
 
 Pour que Nightbot réponde à `!discord` : mets ton lien d'invitation, clique **Copier la commande Nightbot**, colle dans ton chat Twitch. Pas besoin de Cloudflare pour celle-là.
 
 ### Durée des messages du chat
 
-Panneau → **Modules à l'écran** → **Les messages du chat restent à l'écran** : toujours (par défaut), ou de 5 secondes à 5 minutes. Seul l'overlay change : l'onglet Chat en direct garde tout.
+**Réglages → À l'écran** → **Les messages du chat restent à l'écran** : toujours (par défaut), ou de 5 secondes à 5 minutes. Seul l'overlay change : le chat de la page Live garde tout.
 
 ### Mode streamer
 
-Pour montrer le panneau ou la page Configuration en live, clique **Mode streamer** en haut de la page. Le réglage vaut pour les deux pages et reste actif au prochain lancement.
+Pour montrer une de ces pages en live, clique **Mode streamer** en haut de la page. Le réglage vaut pour les trois pages et reste actif au prochain lancement.
 
 ![Page Configuration en mode streamer](docs/screenshots/22-mode-streamer.jpg)
 
@@ -290,7 +311,7 @@ Pour montrer le panneau ou la page Configuration en live, clique **Mode streamer
 
 ### Mettre à jour
 
-Quand une nouvelle version est poussée sur `main`, un **bandeau jaune** apparaît en haut du panneau (vérification au lancement, puis toutes les 2 heures). Clique **Mettre à jour** : l'appli télécharge, installe et redémarre toute seule. Les sources Navigateur de Streamlabs et OBS se rechargent aussi.
+Quand une nouvelle version est poussée sur `main`, un **bandeau jaune** apparaît en haut de la page (vérification au lancement, puis toutes les 2 heures). Clique **Mettre à jour** : l'appli télécharge, installe et redémarre toute seule. Les sources Navigateur de Streamlabs et OBS se rechargent aussi.
 
 | Autre façon | Quand s'en servir |
 |---|---|
@@ -308,7 +329,7 @@ Quand une nouvelle version est poussée sur `main`, un **bandeau jaune** appara�
 - **Installer.bat** : le relancer ne remplace rien non plus. Il complète `config.json` et garde le mot de passe GSI et les dossiers déjà choisis. L'ancien `config.json` est copié avant.
 - **Fichier abîmé** (coupé, mal édité au Bloc-notes) : l'appli ne l'écrase jamais.
   - Un `config.json` illisible n'est pas réécrit : la page Configuration et Installer.bat refusent d'enregistrer et disent quoi faire.
-  - Un `settings.json` illisible est mis de côté. Le panneau affiche un bandeau rouge avec l'emplacement de la copie.
+  - Un `settings.json` illisible est mis de côté. La page Live affiche un bandeau rouge avec l'emplacement de la copie.
 - **Copies automatiques** dans `app\data\backups\reglages\` (les 20 dernières de chaque sorte) :
   - `settings-….json` : tes réglages (comptes, régie, jeux du chat, points), copiés à chaque lancement ;
   - `config-….json` : `config.json`, copié avant chaque changement fait dans la page Configuration ou par Installer.bat ;
@@ -338,7 +359,7 @@ Quand une nouvelle version est poussée sur `main`, un **bandeau jaune** appara�
 
 ## Essayer
 
-Sous Windows : double-clique `Demo.bat`. Sur un autre système : `cd app` puis `npm run demo`, et ouvre http://127.0.0.1:4177/control.html. Le bandeau « Démo » fait défiler tous les états.
+Sous Windows : double-clique `Demo.bat`. Sur un autre système : `cd app` puis `npm run demo`, et ouvre http://127.0.0.1:4177/live.html. Le bandeau « Démo » fait défiler tous les états.
 
 Pour régénérer les captures et la vidéo : `node tools/record-demo.cjs demo-out`, pendant que la démo tourne.
 

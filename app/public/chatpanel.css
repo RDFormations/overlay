@@ -1,4 +1,4 @@
-/* Chat en direct (onglet latéral du panneau + chat.html) */
+/* Chat en direct (page Live et chat.html) */
 .livechat { display: flex; flex-direction: column; min-height: 0; background: var(--card); }
 .lc-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 2px solid var(--line); }
 .lc-head h2 { margin: 0; font-size: 20px; }
@@ -33,17 +33,3 @@
 .lc-test { display: flex; gap: 6px; padding: 10px 14px 14px; border-top: 1px solid var(--line); }
 .lc-test input { min-height: 40px; }
 .lc-test button { min-height: 40px; flex: none; }
-
-/* Onglet latéral du panneau */
-.chat-side { position: fixed; top: 0; right: 0; bottom: 0; width: 400px; z-index: 20; border-left: 2px solid var(--line); transform: translateX(100%); transition: transform .25s cubic-bezier(.7, 0, .2, 1); }
-body.chat-open .chat-side { transform: none; }
-body.chat-open { padding-right: 400px; }
-.chat-tab { position: fixed; right: 0; top: 50%; z-index: 21; transform: translateY(-50%); writing-mode: vertical-rl; min-height: 0; height: auto; padding: 16px 8px; background: var(--acc); color: #0b0b0c; border: 0; font: 800 16px BarlowC, sans-serif; letter-spacing: .12em; display: flex; align-items: center; gap: 8px; }
-.chat-tab .n { writing-mode: horizontal-tb; background: #0b0b0c; color: var(--acc); padding: 1px 6px; font-size: 13px; }
-.chat-tab .n:empty { display: none; }
-body.chat-open .chat-tab { display: none; }
-@media (max-width: 900px) {
-  .chat-side { width: 100%; }
-  body.chat-open { padding-right: 0; overflow: hidden; }
-}
-@media (prefers-reduced-motion: reduce) { .chat-side { transition: none; } }

@@ -1,4 +1,4 @@
-import { watchBuild } from './live.js';
+import { watchBuild } from './updates.js';
 // Overlay : lit /events (SSE) et met à jour des modules toujours présents dans le DOM.
 // Rien ne bouge pendant un round, sauf le chiffre de kills.
 const $ = (id) => document.getElementById(id);

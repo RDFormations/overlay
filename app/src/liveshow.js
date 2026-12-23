@@ -5,10 +5,13 @@ import { sessionCount } from './faceit.js';
 const H = 3_600_000;
 const BOTS = new Set(['nightbot', 'streamelements', 'streamlabs', 'moobot', 'fossabot', 'wizebot', 'sery_bot', 'soundalerts']);
 const MAX_CHATTERS = 300;
+const MAX_EVENTS = 100;
 
 export class LiveShow {
   constructor(hub, now = Date.now()) {
     this.hub = hub;
+    this.gifts = new Set(); // cadeaux groupés déjà annoncés
+    this.n = 0;
     this.begin('app', now);
   }
   get d() { return this.hub.settings.data.live; }
@@ -20,8 +23,11 @@ export class LiveShow {
     const d = this.d;
     const from = Date.parse(d.startedAt) || 0;
     if (from && !d.endedAt && now - from < 12 * H && !(by === 'prelive' && d.by === 'app')) return;
-    Object.assign(d, { startedAt: new Date(now).toISOString(), endedAt: null, by, chatters: {} });
+    // Prélive juste après le lancement de l'appli : ce qui est déjà arrivé reste dans le fil
+    const events = by === 'prelive' && d.by === 'app' && !d.endedAt && now - from < 12 * H ? d.events : [];
+    Object.assign(d, { startedAt: new Date(now).toISOString(), endedAt: null, by, chatters: {}, events });
     this.hub.settings.save();
+    this.hub.emit('feed');
   }
   // Scène affichée par la régie, le panneau ou à la main dans OBS / Streamlabs
   onScene(id) {
@@ -42,7 +48,29 @@ export class LiveShow {
     this.d.preliveMs = m * 60_000;
     this.save();
   }
+  // ---------- Fil des événements (page Live) ----------
+  // thank : à remercier (coche « Vu »). Les événements de game sont seulement informatifs.
+  event({ type, user = '', login = '', text, message = '', thank = true }) {
+    const e = { id: `${Date.now().toString(36)}-${++this.n}`, ts: Date.now(), type, user, login: login.toLowerCase(), text, message: message.slice(0, 300), done: !thank, thank };
+    this.d.events = [...this.d.events, e].slice(-MAX_EVENTS);
+    this.hub.settings.save();
+    this.hub.emit('feed');
+  }
+  onNotice(n) {
+    if (n.giftId) this.gifts.add(n.giftId);
+    if (n.partOf && this.gifts.has(n.partOf)) return; // déjà compté dans « offre 5 abonnements »
+    this.event(n);
+  }
+  markDone(id, done = true) {
+    for (const e of this.d.events) if (e.thank && (id === 'all' || e.id === id)) e.done = !!done;
+    this.hub.settings.save();
+    this.hub.emit('feed');
+  }
   onChat(m) {
+    const who = { user: m.displayName, login: m.user, message: m.text };
+    if (m.bits) this.event({ ...who, type: 'bits', text: `envoie ${m.bits} bit${m.bits > 1 ? 's' : ''}` });
+    else if (m.reward) this.event({ ...who, type: 'reward', text: 'utilise une récompense de la chaîne' });
+    if (m.isFirstMessage && m.role !== 'streamer') this.event({ ...who, type: 'first', text: 'écrit pour la première fois' });
     if (m.role === 'streamer' || BOTS.has(m.user)) return;
     const c = this.d.chatters;
     const known = Object.hasOwn(c, m.user);
@@ -52,7 +80,11 @@ export class LiveShow {
   }
   // Viewer banni, exclu ou chat vidé : pas de remerciement
   forget(user) {
-    if (user) delete this.d.chatters[user.toLowerCase()];
+    if (!user) return;
+    const u = user.toLowerCase();
+    delete this.d.chatters[u];
+    this.d.events = this.d.events.filter((e) => e.login !== u);
+    this.hub.emit('feed');
   }
   snapshot() {
     const d = this.d;

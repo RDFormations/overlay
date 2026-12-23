@@ -1,5 +1,5 @@
-import { watchBuild } from './live.js';
-// Chat en direct pour le streamer : onglet latéral du panneau et page chat.html.
+import { watchBuild } from './updates.js';
+// Chat en direct pour le streamer : page Live et page chat.html.
 // Lecture seule (connexion Twitch anonyme) : pour répondre, bouton « Répondre » → chat Twitch.
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ROLE = { streamer: 'Toi', mod: 'Modo', vip: 'VIP', sub: 'Sub' };
@@ -28,7 +28,7 @@ function emoteHtml(m) {
 }
 const hhmm = (ts) => new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 
-export function mountChat(root, { onClose } = {}) {
+export function mountChat(root) {
   root.classList.add('livechat');
   root.innerHTML = `
     <div class="lc-head">
@@ -36,7 +36,6 @@ export function mountChat(root, { onClose } = {}) {
       <h2>Chat en direct</h2>
       <span class="lc-chan"></span>
       <a class="lc-reply" target="_blank" rel="noopener" hidden>Répondre ↗</a>
-      ${onClose ? '<button type="button" class="lc-close" aria-label="Fermer le chat">✕</button>' : ''}
     </div>
     <div class="lc-filters" role="group" aria-label="Filtrer le chat">${FILTERS.map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${k === 'all'}">${l}</button>`).join('')}</div>
     <ol class="lc-list" aria-live="polite" aria-label="Messages du chat"></ol>
@@ -115,7 +114,6 @@ export function mountChat(root, { onClose } = {}) {
     await fetch('/api/testMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, name: 'Test', role: 'viewer' }) });
     input.value = '';
   });
-  if (onClose) $('.lc-close').addEventListener('click', onClose);
 
   function onState(s) {
     $('.lc-dot').classList.toggle('ok', !!s.sources?.chat);
@@ -141,5 +139,4 @@ export function mountChat(root, { onClose } = {}) {
     es.onerror = () => { es.close(); setTimeout(connect, 2000); };
   }
   connect();
-  return { scrollToBottom: toBottom };
 }

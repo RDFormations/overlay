@@ -10,23 +10,23 @@
 </head>
 <body>
 <header class="top">
-  <h1>Configuration</h1>
-  <div id="sources" class="chips" aria-label="État des sources"></div>
-  <nav class="links">
-    <a href="/control.html">Panneau</a>
-    <a href="/setup.html" aria-current="page">Configuration</a>
-    <a href="/preview.html" target="_blank" rel="noopener">Aperçu</a>
+  <nav class="pages" aria-label="Pages">
+    <a href="/live.html">Live</a><a href="/control.html">Réglages</a><a href="/setup.html" aria-current="page">Configuration</a>
   </nav>
+  <div id="sources" class="chips" aria-label="État des sources"></div>
+  <nav class="links" aria-label="Autres fenêtres"><a href="/preview.html" target="_blank" rel="noopener">Voir l'overlay</a></nav>
 </header>
 
 <div id="notice" class="notice" hidden></div>
 
+<div class="layout">
+<nav id="tabs" class="tabs" aria-label="Étapes de la configuration"></nav>
 <main class="setup">
-  <p class="intro">Remplis ce qui te concerne, de haut en bas, puis clique <b>Enregistrer</b> en bas de page. Tout est facultatif. Les clés et mots de passe restent dans <code>config.json</code> sur ton PC : cette page ne les réaffiche jamais, elle dit seulement s'ils sont remplis.</p>
 
   <!-- 1. Twitch -->
-  <section class="card step" id="twitch" aria-labelledby="h-tw">
+  <section class="card step" data-tab="1. Twitch" data-note="Ta chaîne" id="twitch" aria-labelledby="h-tw">
     <h2 id="h-tw"><span class="n">1</span> Twitch</h2>
+    <p class="intro">Avance étape par étape avec le menu, puis clique <b>Enregistrer</b> en bas. Tout est facultatif. Les clés et mots de passe restent dans <code>config.json</code> sur ton PC : cette page ne les réaffiche jamais, elle dit seulement s'ils sont remplis.</p>
     <div class="two">
       <label class="field">Ta chaîne Twitch (le pseudo)<input id="twitchChannel" autocomplete="off" placeholder="ton_pseudo"></label>
       <label class="field">Nom affiché sur le cadre cam<input id="streamerName" autocomplete="off" placeholder="Ton nom"></label>
@@ -35,7 +35,7 @@
   </section>
 
   <!-- 2. CS2 -->
-  <section class="card step" id="cs2" aria-labelledby="h-cs2">
+  <section class="card step" data-tab="2. CS2" data-note="Liaison avec le jeu" id="cs2" aria-labelledby="h-cs2">
     <h2 id="h-cs2"><span class="n">2</span> CS2 <span id="gsiState" class="state"></span></h2>
     <div class="btns">
       <button type="button" id="detect">Détecter automatiquement</button>
@@ -49,7 +49,7 @@
   </section>
 
   <!-- 3. Stats -->
-  <section class="card step" id="stats" aria-labelledby="h-st">
+  <section class="card step" data-tab="3. Stats" data-note="Faceit et Leetify" id="stats" aria-labelledby="h-st">
     <h2 id="h-st"><span class="n">3</span> Stats Faceit et Leetify</h2>
     <div class="two">
       <div>
@@ -71,11 +71,11 @@
         <p class="hint">Sur Leetify, connecté avec ton compte : la clé de l'API publique se crée dans les paramètres du compte.</p>
       </div>
     </div>
-    <p class="hint">Les comptes (Steam64, pseudo Faceit) se règlent dans le <a href="/control.html#h-acc">panneau</a>.</p>
+    <p class="hint">Les comptes (Steam64, pseudo Faceit) se règlent dans <a href="/control.html#comptes">Réglages → Comptes et CS2</a>.</p>
   </section>
 
   <!-- 4. Streamlabs -->
-  <section class="card step" id="streamlabs" aria-labelledby="h-sl">
+  <section class="card step" data-tab="4. Streamlabs" data-note="Connexion et scènes" id="streamlabs" aria-labelledby="h-sl">
     <h2 id="h-sl"><span class="n">4</span> Streamlabs Desktop <span id="slState" class="state"></span></h2>
     <h3>Connexion à Streamlabs</h3>
     <div class="two">
@@ -118,7 +118,7 @@
   </section>
 
   <!-- 5. OBS -->
-  <section class="card step" id="obs" aria-labelledby="h-obs">
+  <section class="card step" data-tab="5. OBS" data-note="Si tu l'utilises" id="obs" aria-labelledby="h-obs">
     <h2 id="h-obs"><span class="n">5</span> OBS Studio <span class="hint">(si tu l'utilises)</span> <span id="obsState" class="state"></span></h2>
     <div class="two">
       <label class="field">Adresse WebSocket<input id="obsUrl" autocomplete="off"></label>
@@ -129,9 +129,9 @@
   </section>
 
   <!-- 6. Nightbot -->
-  <section class="card step" id="nightbot" aria-labelledby="h-nb">
+  <section class="card step" data-tab="6. Nightbot" data-note="Commandes en ligne" id="nightbot" aria-labelledby="h-nb">
     <h2 id="h-nb"><span class="n">6</span> Nightbot : mettre les commandes en ligne</h2>
-    <p class="hint">Nightbot tourne sur Internet et ne voit pas ton PC. L'appli ouvre un tunnel Cloudflare (gratuit) qui met en ligne <b>seulement</b> les réponses texte de Nightbot (port 4178). Le panneau, l'overlay et tes clés restent invisibles depuis Internet.</p>
+    <p class="hint">Nightbot tourne sur Internet et ne voit pas ton PC. L'appli ouvre un tunnel Cloudflare (gratuit) qui met en ligne <b>seulement</b> les réponses texte de Nightbot (port 4178). Ces pages, l'overlay et tes clés restent invisibles depuis Internet.</p>
     <div class="tunnel"><span id="tunnelDot" class="dot"></span><span id="tunnelTxt">…</span><button type="button" id="tunnelCheck" hidden>Tester depuis Internet</button></div>
 
     <fieldset class="modes">
@@ -167,15 +167,15 @@
     <p class="out" id="cfOut" role="status"></p>
 
     <h3>Ensuite, dans Nightbot</h3>
-    <p class="hint">Nightbot doit être modérateur de ta chaîne. Dans le panneau, section Commandes Nightbot, clique « Copier » sur chaque commande et colle-la dans ton chat Twitch.</p>
+    <p class="hint">Nightbot doit être modérateur de ta chaîne. Dans Réglages → Commandes Nightbot, clique « Copier » sur chaque commande et colle-la dans ton chat Twitch.</p>
     <div class="btns">
-      <a class="btn" href="/control.html#h-nb">Copier les commandes (panneau)</a>
+      <a class="btn" href="/control.html#nightbot">Copier les commandes</a>
       <a class="btn" href="https://nightbot.tv/commands/custom" target="_blank" rel="noopener">Ouvrir Nightbot ↗</a>
     </div>
   </section>
 
   <!-- 7. Système et mises à jour -->
-  <section class="card step" id="systeme" aria-labelledby="h-sys">
+  <section class="card step" data-tab="7. Système" data-note="Windows, mises à jour" id="systeme" aria-labelledby="h-sys">
     <h2 id="h-sys"><span class="n">7</span> Système et mises à jour</h2>
 
     <h3>Windows</h3>
@@ -200,7 +200,7 @@
     <details class="adv">
       <summary>Réglages avancés</summary>
       <div class="two">
-        <label class="field">Port de l'overlay et du panneau<input id="port" type="number" min="1024" max="65535"></label>
+        <label class="field">Port de l'overlay et de ces pages<input id="port" type="number" min="1024" max="65535"></label>
         <label class="field">Port du relais Nightbot<input id="publicPort" type="number" min="1024" max="65535"></label>
       </div>
       <p class="hint">Si tu changes le port de l'overlay, change aussi l'adresse des sources Navigateur et relance le script des scènes. Le fichier GSI de CS2 est réécrit tout seul.</p>
@@ -216,6 +216,7 @@
     </details>
   </section>
 </main>
+</div>
 
 <!-- Demandé avant chaque action qui touche Streamlabs -->
 <dialog id="slAsk" aria-labelledby="slAskT">

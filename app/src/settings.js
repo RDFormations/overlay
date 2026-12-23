@@ -48,7 +48,7 @@ export function defaultSettings() {
       finNext: '', // prochain live, vide = pas affiché
     },
     // Live en cours (src/liveshow.js)
-    live: { startedAt: null, endedAt: null, by: 'app', preliveAt: null, preliveMs: 0, chatters: {} },
+    live: { startedAt: null, endedAt: null, by: 'app', preliveAt: null, preliveMs: 0, chatters: {}, events: [] },
     regie: {
       enabled: false,
       pausedUntil: null,

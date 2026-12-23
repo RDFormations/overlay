@@ -54,7 +54,34 @@ export function parsePrivmsg(line) {
     text,
     emotes: parseEmotes(tags.emotes, text),
     isFirstMessage: tags['first-msg'] === '1',
+    bits: Number(tags.bits) || 0,
+    reward: !!tags['custom-reward-id'], // récompense de points de chaîne avec un message
   };
+}
+
+const PLAN = { Prime: 'Prime', 1000: 'niveau 1', 2000: 'niveau 2', 3000: 'niveau 3' };
+// Subs, cadeaux, raids et séries, envoyés par Twitch dans le chat. Les follows n'y sont pas :
+// Twitch ne les donne qu'à une appli connectée au compte du streamer.
+export function parseUsernotice(line) {
+  const m = /^@(\S+) :\S+ USERNOTICE #\S+(?: :(.*))?$/.exec(line);
+  if (!m) return null;
+  const t = parseTags(m[1]);
+  const p = (k) => t[`msg-param-${k}`];
+  const n = (k) => Number(p(k)) || 0;
+  const plan = PLAN[p('sub-plan')] || '';
+  const anon = t.login === 'ananonymousgifter';
+  const ev = { login: t.login, user: anon ? 'Anonyme' : t['display-name'] || t.login, message: m[2] || '' };
+  const s = (x) => (x > 1 ? 's' : '');
+  switch (t['msg-id']) {
+    case 'sub': return { ...ev, type: 'sub', text: `s’abonne${plan ? ` (${plan})` : ''}` };
+    case 'resub': return { ...ev, type: 'sub', text: `se réabonne : ${n('cumulative-months')} mois${plan ? ` (${plan})` : ''}` };
+    case 'giftpaidupgrade': case 'anongiftpaidupgrade': case 'primepaidupgrade': return { ...ev, type: 'sub', text: 'continue son abonnement' };
+    case 'submysterygift': { const c = n('mass-gift-count') || 1; return { ...ev, type: 'gift', giftId: p('community-gift-id') || p('origin-id'), text: `offre ${c} abonnement${s(c)}` }; }
+    case 'subgift': return { ...ev, type: 'gift', partOf: p('community-gift-id') || p('origin-id'), text: `offre un abonnement à ${p('recipient-display-name') || p('recipient-user-name') || 'un viewer'}` };
+    case 'raid': { const c = n('viewerCount'); return { ...ev, user: p('displayName') || ev.user, type: 'raid', text: `lance un raid avec ${c} viewer${s(c)}` }; }
+    case 'viewermilestone': return p('category') === 'watch-streak' ? { ...ev, type: 'streak', text: `suit ${n('value')} lives d’affilée` } : null;
+    default: return null;
+  }
 }
 
 export class TwitchChat extends EventEmitter {
@@ -86,6 +113,8 @@ export class TwitchChat extends EventEmitter {
         if (line.startsWith('PING')) { ws.send('PONG :tmi.twitch.tv'); continue; }
         if (/ 366 /.test(line)) { this.connected = true; this.backoff = 1000; this.emit('status', true); continue; }
         if (line.includes(' CLEARCHAT ') || line.includes(' CLEARMSG ')) { this.emit('clear', line); continue; }
+        const notice = parseUsernotice(line);
+        if (notice) { this.emit('notice', notice); continue; }
         const msg = parsePrivmsg(line);
         if (msg) this.emit('message', msg);
       }

@@ -1,4 +1,4 @@
-// Mode streamer : on peut montrer le panneau ou la page Configuration en live.
+// Mode streamer : on peut montrer les pages Live, Réglages ou Configuration en live.
 //  - champs, adresses, comptes, journal : couverts par la classe « streamer » de <html> (voir streamer.css) ;
 //  - messages (tests, erreurs) : ils restent lisibles, sans IP, adresse, chemin ni Steam64.
 // La page démarre masquée : rien n'apparaît avant de savoir si le mode est coupé.

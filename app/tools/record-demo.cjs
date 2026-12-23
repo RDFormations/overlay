@@ -71,11 +71,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await shot('10-menu', 'Menu : entre deux games');
   await sleep(2500);
 
-  // Panneau
+  // Pages Live, Réglages et Configuration
   const c = await ctx.newPage();
   await c.setViewportSize({ width: 1600, height: 1000 });
+  await c.goto('http://127.0.0.1:4177/live.html'); await sleep(1500);
+  await c.screenshot({ path: OUT + 'shots/29-live.png', fullPage: false });
   await c.goto('http://127.0.0.1:4177/control.html'); await sleep(1500);
-  await c.screenshot({ path: OUT + 'shots/11-control.png', fullPage: false }); // avec l'onglet chat ouvert
+  await c.screenshot({ path: OUT + 'shots/11-control.png', fullPage: false });
   await c.goto('http://127.0.0.1:4177/setup.html'); await sleep(1500);
   await c.screenshot({ path: OUT + 'shots/15-configuration.png', fullPage: false });
   await c.setViewportSize({ width: 440, height: 900 });
@@ -91,16 +93,18 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   }
   await sc.close();
 
-  // Détails du panneau et de la Configuration
+  // Détails des pages et de la Configuration
   const d = await b.newPage({ viewport: { width: 1500, height: 2000 } });
-  await d.goto('http://127.0.0.1:4177/control.html'); await sleep(1500);
-  await (await d.$('section[aria-labelledby=h-pts]')).screenshot({ path: OUT + 'shots/18-points.png' });
-  await (await d.$('section[aria-labelledby=h-delay]')).screenshot({ path: OUT + 'shots/20-delai.png' });
-  await d.setViewportSize({ width: 1000, height: 2400 }); // assez haut pour que la barre « Enregistrer » ne passe pas devant
-  await d.goto('http://127.0.0.1:4177/setup.html'); await sleep(1500);
+  await d.goto('http://127.0.0.1:4177/control.html#points'); await sleep(1500);
+  await (await d.$('#points')).screenshot({ path: OUT + 'shots/18-points.png' });
+  await d.goto('http://127.0.0.1:4177/live.html'); await sleep(1500);
+  await d.click('#delayBox summary');
+  await (await d.$('#delayBox')).screenshot({ path: OUT + 'shots/20-delai.png' });
+  await d.setViewportSize({ width: 1280, height: 2600 }); // assez haut pour que la barre « Enregistrer » ne passe pas devant
+  await d.goto('http://127.0.0.1:4177/setup.html#streamlabs'); await sleep(1500);
   await d.evaluate(() => { document.querySelector('.savebar').style.display = 'none'; document.getElementById('streamlabs').scrollIntoView(); });
   const card = await (await d.$('#streamlabs')).boundingBox();
-  const cut = (await (await d.$('.modes')).boundingBox()).y - 90; // début de « Scènes de l'overlay »
+  const cut = (await (await d.$('.modes')).boundingBox()).y - 160; // début de « Scènes de l'overlay »
   await d.screenshot({ path: OUT + 'shots/21-connexion-streamlabs.png', clip: { x: card.x, y: card.y, width: card.width, height: cut - card.y } });
   await d.screenshot({ path: OUT + 'shots/17-scenes-streamlabs.png', clip: { x: card.x, y: cut, width: card.width, height: card.y + card.height - cut } });
   await d.close();

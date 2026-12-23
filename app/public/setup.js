@@ -1,5 +1,7 @@
 import { mountStreamer, setText } from './streamer.js';
-import { watchBuild, mountUpdateBar } from './live.js';
+import { watchBuild, mountUpdateBar } from './updates.js';
+import { mountTabs } from './tabs.js';
+mountTabs(document.getElementById('tabs'), { pager: true });
 // Page Configuration : lit la config (sans les secrets), l'enregistre, lance les actions.
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -324,8 +326,8 @@ function renderState(s) {
 function renderRegie(r) {
   const sl = r.streamlabsStatus;
   const obs = r.obsStatus;
-  if (sl) state('slState', sl.connected, sl.connected ? 'connecté' : sl.enabled ? (sl.error || 'déconnecté') : 'pilotage coupé dans le panneau');
-  if (obs) state('obsState', obs.connected, obs.connected ? 'connecté' : obs.enabled ? (obs.error || 'déconnecté') : 'pilotage coupé dans le panneau');
+  if (sl) state('slState', sl.connected, sl.connected ? 'connecté' : sl.enabled ? (sl.error || 'déconnecté') : 'pilotage coupé dans Réglages');
+  if (obs) state('obsState', obs.connected, obs.connected ? 'connecté' : obs.enabled ? (obs.error || 'déconnecté') : 'pilotage coupé dans Réglages');
 }
 const watchUpdate = mountUpdateBar(api);
 const watchStreamer = mountStreamer(api);

@@ -37,28 +37,28 @@ Dans la page **Configuration** :
 
 Tes scènes actuelles ne sont pas touchées : les 7 nouvelles arrivent dans une collection à part, « Overlay CS2 ».
 
-## 5. Régler le panneau
+## 5. Régler l'overlay
 
-Ouvre le **Panneau** (lien en haut de la page Configuration) :
+Ouvre **Réglages** (en haut de la page), puis dans le menu à gauche :
 
-1. **Comptes** : colle ton Steam64 et ton pseudo Faceit, puis **Enregistrer les comptes**.
-2. **Régie automatique** : coche **Piloter** à côté de Streamlabs, puis **Active**. Les scènes changent alors toutes seules.
-3. **Thème de l'overlay** : choisis celui que tu veux.
+1. **Comptes et CS2** : colle ton Steam64 et ton pseudo Faceit, puis **Enregistrer les comptes**.
+2. **Régie automatique** : coche **Piloter** à côté de Streamlabs, puis **Régie active**. Les scènes changent alors toutes seules.
+3. **Thème** : choisis celui que tu veux.
 
 ## 6. Vérifier
 
-- [ ] Lance CS2 : en haut du panneau, **CS2 (GSI)** passe au vert.
+- [ ] Lance CS2 : sur la page **Live**, **CS2** (en haut) passe au vert.
 - [ ] Écris un message dans ton chat Twitch : il apparaît sur l'overlay.
 - [ ] Passe de CS2 à Chrome : Streamlabs affiche la scène **Bureau**.
 - [ ] Ouvre Discord sur ton écran principal : Streamlabs affiche la scène **Privé**.
 
-C'est prêt. Les prochaines fois, double-clique **Overlay CS2** sur ton Bureau avant de lancer ton live.
+C'est prêt. Les prochaines fois, double-clique **Overlay CS2** sur ton Bureau avant de lancer ton live. La page **Live** s'ouvre : c'est la seule à garder ouverte pendant le stream.
 
 ## Si ça bloque
 
 | Problème | Solution |
 |---|---|
-| CS2 (GSI) reste rouge | Ferme CS2 et relance-le. |
+| CS2 reste rouge | Ferme CS2 et relance-le. |
 | « Rien ne répond » | Ouvre Streamlabs, puis vérifie l'adresse et le port. |
 | « Vérifie le jeton » | Recopie le jeton depuis Streamlabs. |
 | L'overlay est vide dans Streamlabs | Relance **Overlay CS2** : la fenêtre noire doit rester ouverte. |
@@ -71,4 +71,4 @@ C'est prêt. Les prochaines fois, double-clique **Overlay CS2** sur ton Bureau a
 - **Commandes Nightbot** (`!rank`, `!points`…) : [Nightbot](README.md#nightbot--mettre-les-commandes-en-ligne)
 - **OBS** au lieu de Streamlabs : [Paramétrer les scènes](README.md#paramétrer-les-scènes)
 - **Retarder le live** : [Délai du stream](README.md#délai-du-stream)
-- **Mettre à jour** : clique **Mettre à jour** quand le bandeau jaune apparaît dans le panneau, ou double-clique `Mettre-a-jour.bat`. Tes réglages sont gardés.
+- **Mettre à jour** : clique **Mettre à jour** quand le bandeau jaune apparaît en haut de la page, ou double-clique `Mettre-a-jour.bat`. Tes réglages sont gardés.

@@ -15,6 +15,7 @@ import { Obs } from './regie/obs.js';
 import { Streamlabs } from './regie/streamlabs.js';
 import { Regie } from './regie/engine.js';
 
+const mapName = (m) => String(m || '').replace(/^(de|cs)_/, '').replace(/^./, (c) => c.toUpperCase());
 const OUT = { W: 'win', L: 'loss' };
 
 export class Hub extends EventEmitter {
@@ -55,11 +56,12 @@ export class Hub extends EventEmitter {
     if (!demo && config.twitchChannel) {
       this.twitch = new TwitchChat(config.twitchChannel);
       this.twitch.on('message', (m) => this.onChat(m));
+      this.twitch.on('notice', (n) => this.live.onNotice(n));
       this.twitch.on('status', (ok) => { this.chatStatus = ok; this.changed(); });
       this.twitch.on('clear', (line) => this.onClear(line));
     }
 
-    this.gsi.on('change', () => this.changed());
+    this.gsi.on('change', () => { this.watchMap(); this.changed(); });
     this.gsi.on('roundOver', ({ kills, hs }) => {
       if (kills >= 3) { this.toast = { kills, hs, until: Date.now() + 2500 }; setTimeout(() => this.changed(), 2600).unref(); }
     });
@@ -197,7 +199,18 @@ export class Hub extends EventEmitter {
   }
 
   // ---------- Fin de map ----------
+  watchMap() {
+    const g = this.gsi.game;
+    if (!g) return;
+    if (!g.map || g.mapPhase === 'gameover') { this._map = null; return; }
+    if (this._map === g.map) return;
+    this._map = g.map;
+    this.live.event({ type: 'game', text: `Début de game sur ${mapName(g.map)}`, thank: false });
+  }
   onGameover() {
+    const g = this.gsi.game;
+    const [a, b] = g.playerTeam === 'T' ? [g.score?.t, g.score?.ct] : [g.score?.ct, g.score?.t];
+    this.live.event({ type: 'game', text: `Fin de game sur ${mapName(g.map)}${a != null && b != null ? ` : ${a}-${b}` : ''}`, thank: false });
     this.lastScoreboard = null;
     this.pendingScoreboard = { since: Date.now(), tries: 0, queue: this.settings.data.queue, prevIds: this.knownMatchIds() };
     this.pollScoreboard();

@@ -8,7 +8,7 @@
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 500 15px/1.45 Barlow, system-ui, sans-serif; }
 h1, h2, h3 { font-family: BarlowC, 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .04em; margin: 0; }
-h1 { font-size: 30px; font-weight: 800; background: var(--acc); color: #0b0b0c; padding: 2px 12px; }
+h1 { font-size: 38px; font-weight: 800; line-height: 1.1; }
 h2 { font-size: 22px; font-weight: 800; margin-bottom: 12px; }
 h3 { font-size: 16px; font-weight: 700; color: var(--dim); margin: 16px 0 8px; }
 .hint { color: var(--dim); font-size: 13px; font-family: Barlow; text-transform: none; letter-spacing: 0; font-weight: 500; }
@@ -21,11 +21,7 @@ a { color: var(--acc); }
 .chip { font: 700 14px BarlowC, sans-serif; text-transform: uppercase; letter-spacing: .05em; padding: 4px 10px; background: var(--soft); border-left: 4px solid var(--bad); }
 .chip.ok { border-left-color: var(--ok); }
 
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 16px; padding: 16px 20px 40px; align-items: start; }
 .card { background: var(--card); padding: 18px; clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
-.card.wide { grid-column: 1 / -1; }
-.grid > *, .col > * { min-width: 0; }
-.col { display: flex; flex-direction: column; gap: 16px; }
 .card.demo { margin: 16px 20px 0; border-left: 6px solid var(--acc); }
 .soft { background: var(--soft); padding: 12px 14px; min-width: 0; }
 .sub { border-top: 2px solid var(--line); margin-top: 16px; }
@@ -145,3 +141,50 @@ input[type=range] { accent-color: var(--acc); padding: 0; }
 .nbBtns button { margin-left: 0; }
 
 #toast { z-index: 22; }
+
+/* Navigation entre les trois pages */
+.top { padding: 0 28px; gap: 28px; min-height: 68px; }
+.pages { display: flex; align-self: stretch; gap: 4px; }
+.pages a { display: flex; align-items: center; padding: 0 20px; min-height: 68px; color: var(--dim); text-decoration: none; font: 800 21px BarlowC, sans-serif; text-transform: uppercase; letter-spacing: .04em; }
+.pages a:hover { color: var(--text); }
+.pages a[aria-current] { background: var(--acc); color: #0b0b0c; }
+a:focus-visible, summary:focus-visible { outline: 3px solid var(--acc); outline-offset: 2px; }
+
+/* Réglages et Configuration : menu à gauche, une page à la fois */
+.layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 56px; max-width: 1240px; margin: 0 auto; padding: 44px 28px 120px; align-items: start; }
+.tabs { position: sticky; top: 28px; display: flex; flex-direction: column; gap: 4px; }
+.tabs a { display: block; padding: 11px 16px; color: var(--text); text-decoration: none; border-left: 4px solid transparent; }
+.tabs a:hover { background: var(--card); }
+.tabs a[aria-current] { background: var(--card); border-left-color: var(--acc); }
+.tabs b { display: block; font-size: 16px; font-weight: 600; }
+.tabs span { display: block; font-size: 13px; color: var(--dim); }
+.layout section[data-tab] { scroll-margin-top: 600px; } /* lien direct (#comptes) : la page reste en haut */
+.layout section[data-tab] > h1 { margin-bottom: 28px; }
+.layout section[data-tab] > .card { padding: 28px; margin-bottom: 28px; }
+.layout .card h2 { margin-bottom: 18px; }
+.layout .field { margin: 18px 0; gap: 8px; }
+.layout .tog { min-height: 48px; }
+.layout .btns { gap: 12px; margin-top: 18px; }
+.layout .hint { font-size: 14px; }
+.layout p.hint { max-width: 72ch; }
+.layout .row2, .layout .three { gap: 4px 28px; }
+.layout .themes { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.layout .themes button { padding: 14px; gap: 8px; }
+.layout .nb { gap: 16px; margin-top: 24px; }
+.layout .nb .cmd { padding: 16px; }
+.layout .rules td, .layout .scenes td { padding: 10px 8px; }
+.layout .log { max-height: 360px; }
+.pager { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 36px; }
+.demoLine { padding: 12px 28px; background: var(--soft); }
+.demoLine summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 16px 16px 120px; }
+  .tabs { position: static; flex-direction: row; overflow-x: auto; }
+  .tabs a { flex: none; border-left: 0; border-bottom: 4px solid transparent; }
+  .tabs a[aria-current] { border-bottom-color: var(--acc); }
+  .tabs span { display: none; }
+  .top { padding: 0 16px 12px; gap: 12px; }
+  .pages a { min-height: 52px; padding: 0 12px; }
+  .layout section[data-tab] > .card { padding: 20px; }
+  .row2 { grid-template-columns: 1fr; }
+}

@@ -101,6 +101,7 @@ async function useConnection(b) {
 }
 
 const clients = new Set();
+const feed = () => `event: feed\ndata: ${JSON.stringify(settings.data.live.events)}\n\n`;
 const BUILD = buildId();
 
 // Nouvelle version sur GitHub ? Au lancement puis toutes les 2 h : le panneau affiche un bandeau.
@@ -118,6 +119,7 @@ if (!demo && !isGitCopy()) {
 }
 let updating = false;
 hub.on('change', () => broadcast('state', hub.state()));
+hub.on('feed', () => { for (const c of clients) if (c.wantsFeed) c.write(feed()); });
 hub.on('regie', () => broadcast('regie', hub.regie.status()));
 tunnel.on('change', (t) => broadcast('tunnel', t));
 // Onglet chat : seulement vers les pages qui le demandent (?chat=1), pas vers l'overlay
@@ -245,6 +247,7 @@ const actions = {
     hub.changed();
   },
   async setDelay(b) { await hub.delay.set(b.seconds); return { delay: hub.delay.status() }; },
+  eventDone(b) { hub.live.markDone(String(b.id), b.done !== false); },
   testTransition() { hub.regie.startTransition('game'); },
   prelive(b) { hub.live.countdown(b.minutes); }, // 0 = retirer le compte à rebours
   restartStream() { hub.delay.restart(); },
@@ -320,6 +323,7 @@ const onMain = async (req, res) => {
         res.write(`event: update\ndata: ${JSON.stringify(updateInfo)}\n\n`);
         res.write(`event: tunnel\ndata: ${JSON.stringify(tunnel.status())}\n\n`);
       }
+      if (url.searchParams.get('feed')) { res.wantsFeed = true; res.write(feed()); }
       if (url.searchParams.get('chat')) {
         res.wantsChat = true;
         res.write(`event: chat\ndata: ${JSON.stringify({ type: 'history', list: hub.chatLog })}\n\n`);
@@ -342,7 +346,7 @@ const onMain = async (req, res) => {
       }
     }
     if (req.method === 'GET') {
-      if (url.pathname === '/') return send(res, 302, '', 'text/plain', { Location: !demo && !config.twitchChannel ? '/setup.html' : '/control.html' });
+      if (url.pathname === '/') return send(res, 302, '', 'text/plain', { Location: !demo && !config.twitchChannel ? '/setup.html' : '/live.html' });
       return serveStatic(res, url.pathname);
     }
     send(res, 405, 'méthode');
@@ -362,7 +366,8 @@ const pub = createServer(onPub);
 
 main.listen(config.port, '127.0.0.1', () => {
   console.log(`Overlay  : http://127.0.0.1:${config.port}/overlay.html`);
-  console.log(`Panneau  : http://127.0.0.1:${config.port}/control.html`);
+  console.log(`Live     : http://127.0.0.1:${config.port}/live.html`);
+  console.log(`Réglages : http://127.0.0.1:${config.port}/control.html`);
   console.log(`Aperçu   : http://127.0.0.1:${config.port}/preview.html`);
   if (demo) console.log('Mode DÉMO : valeurs fictives (exemple), aucune API appelée.');
 });
