@@ -316,6 +316,25 @@ $('twDisconnect').addEventListener('click', async () => {
 });
 loadTwitch();
 
+// ---------- Compte Nightbot ----------
+function renderNb(n) {
+  state('nbState', n.connected, n.connected ? `connecté${n.channel?.name ? ` : ${n.channel.name}` : ''}` : 'pas connecté');
+  $('nbSetup').hidden = n.connected;
+  $('nbDone').hidden = !n.connected;
+  $('nbRedirect').textContent = n.redirect;
+  for (const el of document.querySelectorAll('[data-nbset]')) { el.textContent = n.app ? 'rempli' : 'vide'; el.classList.toggle('on', n.app); }
+  out('nbOut', n.error || (n.connected ? 'C’est prêt. Clique « Envoyer les commandes ».' : ''), !!n.error);
+}
+$('nbCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('nbRedirect').textContent); toast('Copié'); } catch { toast('Copie impossible : sélectionne l’adresse à la main'); } });
+$('nbConnect').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+  try { location.href = (await api('nightbotConnect', { clientId: $('nbId').value, clientSecret: $('nbSecret').value })).url; } catch (err) { out('nbOut', err.message, true); }
+}));
+$('nbDisconnect').addEventListener('click', async () => {
+  if (!confirm('Déconnecter ton compte Nightbot ? Les commandes déjà envoyées restent dans Nightbot.')) return;
+  try { renderNb((await api('nightbotDisconnect')).nightbot); } catch (err) { out('nbOut', err.message, true); }
+});
+api('nightbotStatus', { look: true }).then((r) => renderNb(r.nightbot)).catch(() => {});
+
 // ---------- cloudflared ----------
 $('cfInstall').addEventListener('click', (e) => busy(e.currentTarget, async () => {
   out('cfOut', 'Installation avec winget… (Windows peut demander une autorisation : accepte)');
@@ -328,8 +347,9 @@ $('cfInstall').addEventListener('click', (e) => busy(e.currentTarget, async () =
 $('tunnelCheck').addEventListener('click', async () => { toast('Test en cours…'); await api('tunnelCheck').catch(() => {}); });
 
 let tunnelMode = 'aucun';
+let nbOn = false; // Nightbot connecté : ses commandes suivent la nouvelle adresse
 $('tunnelAgain').addEventListener('click', async () => {
-  if (tunnelMode === 'rapide' && !confirm('Relancer Cloudflare ?\n\nTon adresse est temporaire : elle va changer, et il faudra recopier les commandes dans Nightbot.')) return;
+  if (tunnelMode === 'rapide' && !nbOn && !confirm('Relancer Cloudflare ?\n\nTon adresse est temporaire : elle va changer, et il faudra recopier les commandes dans Nightbot.')) return;
   try { await api('relaunch', { what: 'tunnel' }); toast('Relancé'); } catch (err) { toast(err.message); }
 });
 
@@ -354,6 +374,7 @@ function state(el, ok, text) {
   $(el).classList.toggle('ok', ok);
 }
 function renderState(s) {
+  nbOn = !!s.nightbot?.connected;
   const src = s.sources || {};
   const chip = (ok, label) => `<span class="chip ${ok ? 'ok' : ''}">${label}</span>`;
   $('sources').innerHTML = [chip(src.gsi, 'CS2 (GSI)'), chip(src.chat, 'Chat Twitch'), chip(src.cs2Config, 'Config CS2'), chip(src.leetify, 'Leetify'), chip(src.faceit, 'Faceit')].join('');

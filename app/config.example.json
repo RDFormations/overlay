@@ -13,6 +13,7 @@
   "cs2CfgDir": "C:/Program Files (x86)/Steam/userdata/XXXXXXXX/730/local/cfg",
 
   "twitch": { "clientId": "", "accessToken": "", "refreshToken": "" },
+  "nightbot": { "clientId": "", "clientSecret": "", "accessToken": "", "refreshToken": "" },
 
   "tunnel": { "mode": "aucun", "token": "", "url": "" },
 

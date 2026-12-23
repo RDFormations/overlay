@@ -223,10 +223,18 @@
       </div>
     </section>
 
-    <section id="nightbot" data-tab="Commandes Nightbot" data-note="À copier dans ton chat">
+    <section id="nightbot" data-tab="Commandes Nightbot" data-note="Envoyer ou copier">
       <h1>Commandes Nightbot</h1>
       <div class="card">
-        <h2>Adresse publique et commandes</h2>
+        <h2>Envoyer à Nightbot</h2>
+        <p id="nbAccTxt" class="big"></p>
+        <p id="nbJoinTxt" class="warn" hidden>Nightbot n'est pas sur ta chaîne : il ne peut pas répondre. <button id="nbJoin">Faire venir Nightbot</button></p>
+        <div class="btns"><button id="nbSync" class="primary" hidden>Envoyer toutes les commandes</button><a id="nbLink" class="btn" href="/setup.html#nbAccount">Connecter Nightbot</a></div>
+        <p id="nbLast" class="hint" role="status"></p>
+        <p class="hint">L'appli ajoute les commandes qui manquent et corrige l'adresse des siennes. Si une commande du même nom existe déjà avec ton propre texte, elle n'y touche pas.</p>
+      </div>
+      <div class="card">
+        <h2>Adresse publique et copie à la main</h2>
     <div id="tunnelBox" class="tunnel"><span id="tunnelDot" class="dot"></span><span id="tunnelTxt">Tunnel : …</span><button id="tunnelCheck" type="button">Tester depuis Internet</button><button id="tunnelAgain" type="button" data-relaunch="tunnel" hidden>Relancer</button></div>
     <label class="field">Adresse publique HTTPS du relais (sans / à la fin)<input id="publicHost" placeholder="https://nightbot.ton-domaine.fr"></label>
     <p class="hint">Nightbot tourne dans le cloud et ne voit pas 127.0.0.1. Le tunnel lancé par l'appli met en ligne le port 4178, qui ne sert que les réponses Nightbot. Avec un tunnel actif, l'adresse se remplit toute seule.</p>

@@ -183,12 +183,26 @@
     <label class="field">Chemin de cloudflared.exe (rempli tout seul)<input id="tExe" autocomplete="off" placeholder="C:\Program Files (x86)\cloudflared\cloudflared.exe"></label>
     <p class="out" id="cfOut" role="status"></p>
 
-    <h3>Ensuite, dans Nightbot</h3>
-    <p class="hint">Nightbot doit être modérateur de ta chaîne. Dans Réglages → Commandes Nightbot, clique « Copier » sur chaque commande et colle-la dans ton chat Twitch.</p>
-    <div class="btns">
-      <a class="btn" href="/control.html#nightbot">Copier les commandes</a>
-      <a class="btn" href="https://nightbot.tv/commands/custom" target="_blank" rel="noopener">Ouvrir Nightbot ↗</a>
+    <h3 id="nbAccount">Ton compte Nightbot <span id="nbState" class="state"></span></h3>
+    <p class="hint">Une fois connecté, l'appli envoie toutes les commandes à Nightbot en un clic. Si l'adresse du tunnel change, elle corrige ses commandes toute seule. Elle ne supprime rien et ne touche pas à tes commandes à toi.</p>
+    <div id="nbSetup" class="steps">
+      <ol>
+        <li>Ouvre les applications de ton compte Nightbot.
+          <div class="btns"><a class="btn" href="https://nightbot.tv/account/applications" target="_blank" rel="noopener">Ouvrir Nightbot ↗</a></div></li>
+        <li>Crée une application : un nom au choix, et cette URL de redirection, exactement :
+          <div class="tunnel"><code id="nbRedirect"></code><button type="button" id="nbCopy">Copier</button></div></li>
+        <li>Clique le bouton de modification de l'application, puis <b>New Secret</b>. Copie l'ID client et le secret ici.
+          <div class="two">
+            <label class="field">ID client (Client ID) <span class="set" data-nbset></span><input id="nbId" type="password" autocomplete="off" placeholder="colle l'ID client ici"></label>
+            <label class="field">Secret client (Client Secret) <span class="set" data-nbset></span><input id="nbSecret" type="password" autocomplete="off" placeholder="colle le secret ici"></label>
+          </div></li>
+        <li>Connecte ton compte, puis clique <b>Autoriser</b> sur la page de Nightbot.
+          <div class="btns"><button type="button" class="primary" id="nbConnect">Connecter mon compte Nightbot</button></div></li>
+      </ol>
     </div>
+    <div id="nbDone" class="btns" hidden><a class="btn" href="/control.html#nightbot">Envoyer les commandes</a><button type="button" id="nbDisconnect">Déconnecter</button></div>
+    <p class="out" id="nbOut" role="status"></p>
+    <p class="hint">Sans connexion, tu peux aussi <a href="/control.html#nightbot">copier les commandes une par une</a>. Dans tous les cas, Nightbot doit être modérateur de ta chaîne : tape <code>/mod nightbot</code> dans ton chat Twitch.</p>
   </section>
 
   <!-- 7. Système et mises à jour -->

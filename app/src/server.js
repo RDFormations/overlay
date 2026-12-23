@@ -10,6 +10,7 @@ import { nightbotReply, COMMANDS } from '../shared/nightbot.js';
 import { startDemo } from './demo.js';
 import { THEMES } from '../shared/themes.js';
 import { Tunnel } from './tunnel.js';
+import { NightbotApi } from './nightbot-api.js';
 import { splitStreamlabsUrl } from './regie/streamlabs-url.js';
 import { resolveConnection, testConnection } from './regie/streamlabs-connect.js';
 import { TRANSITIONS } from './regie/engine.js';
@@ -33,6 +34,10 @@ const config = loadConfig();
 const settings = new Settings(demo ? join(ROOT, 'data', 'settings.demo.json') : undefined);
 const hub = new Hub({ config, settings, demo, saveTwitch: (twitch) => saveConfig({}, { twitch }) });
 if (demo) startDemo(hub);
+const nightbotApi = new NightbotApi({ config: demo ? {} : config, port: config.port, save: (nightbot) => saveConfig({}, { nightbot }) });
+hub.nightbot = nightbotApi;
+nightbotApi.on('change', () => hub.changed());
+if (nightbotApi.connected) nightbotApi.look().catch(() => {});
 const tunnel = new Tunnel({ config, publicPort: config.publicPort, demo });
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.txt': 'text/plain; charset=utf-8' };
@@ -121,7 +126,12 @@ let updating = false;
 hub.on('change', () => broadcast('state', hub.state()));
 hub.on('feed', () => { for (const c of clients) if (c.wantsFeed) c.write(feed()); });
 hub.on('regie', () => broadcast('regie', hub.regie.status()));
-tunnel.on('change', (t) => broadcast('tunnel', t));
+let sentUrl = '';
+tunnel.on('change', (t) => {
+  broadcast('tunnel', t);
+  // Adresse temporaire changée : les commandes déjà dans Nightbot suivent
+  if (t.state === 'on' && t.url && t.url !== sentUrl) { sentUrl = t.url; nightbotApi.moved(t.url); }
+});
 // Onglet chat : seulement vers les pages qui le demandent (?chat=1), pas vers l'overlay
 hub.on('chatlog', (ev) => {
   const msg = `event: chat\ndata: ${JSON.stringify(ev)}\n\n`;
@@ -160,6 +170,18 @@ const actions = {
     return { twitch: await hub.twitchApi.connect(b.clientId) };
   },
   async twitchDisconnect() { await hub.twitchApi.disconnect(); return { twitch: hub.twitchApi.status() }; },
+  // ----- compte Nightbot : envoi des commandes
+  async nightbotStatus(b) { if (b.look && nightbotApi.connected) await nightbotApi.look().catch(() => {}); return { nightbot: nightbotApi.status() }; },
+  nightbotConnect(b) {
+    if (demo) throw new Error('Pas de connexion Nightbot en mode démo.');
+    return nightbotApi.connect(b);
+  },
+  async nightbotDisconnect() { await nightbotApi.disconnect(); return { nightbot: nightbotApi.status() }; },
+  async nightbotJoin() { await nightbotApi.join(); return { nightbot: nightbotApi.status() }; },
+  async nightbotSync(b) {
+    const result = await nightbotApi.sync({ host: tunnel.status().url || b.host, banner: settings.data.banner });
+    return { result, nightbot: nightbotApi.status() };
+  },
   clipNow() { hub.clips.manual(); },
   // ----- système et mises à jour
   async systemGet() { return { system: systemStatus(), version: await installedVersion() }; },
@@ -351,6 +373,10 @@ const onMain = async (req, res) => {
       clients.add(res);
       req.on('close', () => clients.delete(res));
       return;
+    }
+    if (req.method === 'GET' && url.pathname === '/oauth/nightbot') {
+      await nightbotApi.callback(Object.fromEntries(url.searchParams));
+      return send(res, 302, '', 'text/plain', { Location: `http://127.0.0.1:${config.port}/setup.html#nbAccount`, 'Referrer-Policy': 'no-referrer' });
     }
     if (url.pathname.startsWith('/nightbot/')) return nightbot(res, url);
     if (req.method === 'POST' && url.pathname.startsWith('/api/')) {

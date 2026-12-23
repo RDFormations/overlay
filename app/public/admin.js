@@ -49,7 +49,7 @@ onClick({
   '#clipNow': async () => { await api('clipNow'); toast('Clip demandé : il arrive dans les événements'); },
   '[data-relaunch]': async (b) => {
     const what = b.dataset.relaunch;
-    if (/^(tunnel|tout)$/.test(what) && cur.T?.mode === 'rapide' && !confirm('Relancer Cloudflare ?\n\nTon adresse est temporaire : elle va changer, et il faudra recopier les commandes dans Nightbot.')) return;
+    if (/^(tunnel|tout)$/.test(what) && cur.T?.mode === 'rapide' && !cur.S?.nightbot?.connected && !confirm('Relancer Cloudflare ?\n\nTon adresse est temporaire : elle va changer, et il faudra recopier les commandes dans Nightbot.')) return;
     await api('relaunch', { what });
     toast('Relancé');
   },

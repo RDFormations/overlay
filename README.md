@@ -270,10 +270,18 @@ Tout se règle dans la page Configuration, étape 6. Chaque étape a son bouton 
   2. Colle la commande affichée (seul le token `eyJ…` est gardé).
   3. Côté Cloudflare, ouvre le tunnel → onglet **Routes** → **Add route** → **Published application** (l'ancien « Nom d'hôte public ») : `nightbot.ton-domaine.fr` → `http://127.0.0.1:4178`, puis écris cette adresse dans la page.
 - **Adresse temporaire** : sans compte, pour tester. L'adresse change à chaque lancement.
-- **Ça ne répond plus ?** Page Live → **Connexions** → **Relancer** à côté de Cloudflare. Avec une adresse temporaire, l'adresse change : recopie les commandes dans Nightbot.
+- **Ça ne répond plus ?** Page Live → **Connexions** → **Relancer** à côté de Cloudflare. Avec une adresse temporaire, l'adresse change : recopie les commandes dans Nightbot (inutile si ton compte Nightbot est connecté).
 - **cloudflared** : le bouton **Installer cloudflared** l'installe avec winget.
 
-Ensuite, dans **Réglages → Commandes Nightbot** : l'état du tunnel s'affiche, et **Tester depuis Internet** vérifie que Nightbot pourra joindre l'appli. Deux façons d'ajouter chaque commande :
+Ensuite, dans **Réglages → Commandes Nightbot** : l'état du tunnel s'affiche, et **Tester depuis Internet** vérifie que Nightbot pourra joindre l'appli.
+
+**Le plus simple : connecte ton compte Nightbot.** Configuration → Nightbot → **Ton compte Nightbot** te guide (une seule fois). Ensuite, **Envoyer toutes les commandes** les ajoute d'un coup.
+- L'appli ajoute ce qui manque et corrige l'adresse de ses commandes. Elle ne supprime rien, et ne touche pas à une commande du même nom que tu as écrite toi-même.
+- Avec une adresse temporaire, les commandes suivent toutes seules quand l'adresse change.
+- Si Nightbot n'est pas sur ta chaîne, un bouton le fait venir. Rends-le modérateur avec `/mod nightbot`.
+- Droits demandés : tes commandes et la présence de Nightbot sur ta chaîne, rien d'autre. Les jetons restent dans `app\config.json`.
+
+Sans connexion, deux façons d'ajouter chaque commande à la main :
 - **Pour le chat** : colle-la dans ton chat Twitch, une par message. Nightbot doit être sur ta chaîne et modérateur.
 - **Pour nightbot.tv** : sur [nightbot.tv/commands/custom](https://nightbot.tv/commands/custom), clique **Add Command**, écris le nom (`!rank`) et colle le reste dans « Message ».
 

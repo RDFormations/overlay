@@ -2,6 +2,7 @@
 import { $, all, api, clean, cur, esc, fill, html, onChange, onClick, RULE_TXT, setText, start, streamerOn, toast } from './admin.js';
 import { mountTabs } from './tabs.js';
 import { THEMES } from '/shared/themes.js';
+import { NB, STATIC, nbText, nbMessage } from '/shared/nightbot-commands.js';
 
 mountTabs($('tabs'));
 const list = (v) => v.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
@@ -123,25 +124,6 @@ function renderRegie(r) {
 }
 
 // ---------- Nightbot ----------
-const NB = [
-  ['crosshair', 15], ['res', 15], ['sens', 15], ['dpi', 15], ['viewmodel', 15], ['config', 30],
-  ['rank', 10, 'acc'], ['elo', 10], ['leetify', 15, 'acc'], ['last', 15], ['fiche', 30], ['song', 10], ['form', 15, 'acc'], ['session', 10],
-  ['map', 10], ['kda', 10], ['scoreboard', 30], ['queue', 10],
-  ['aim', 20], ['edpi', 20], ['winrate', 30], ['mapstats', 20, 'map'],
-  ['points', 5, 'user'], ['top', 30],
-];
-const STATIC = [
-  ['hltv', '!addcom -cd=30 !hltv Pas de rating HLTV ici : Leetify et Faceit ne le donnent pas. Le rating Leetify, lui, est dans !leetify'],
-  ['prono', "!addcom -cd=30 !prono Prono de map : tape !w (victoire) ou !l (défaite). Ouvert jusqu'à la fin du 1er freezetime, résultat en fin de map. Bon prono = des points : !points et !top."],
-  ['pronoround', '!addcom -cd=30 !pronoround Pendant le freezetime, tape !0 !1 !2 ou !3 : combien de kills ce round ? Réponse à la fin du round. Bon prono = des points : !points.'],
-  ['defi', '!addcom -cd=60 !defi Propose un défi : !defi <ton idée>. Un modo valide ou pas. Pas de défi chelou.'],
-  ['q', "!addcom -cd=60 !q Pose ta question : !q <question>. Elle passe entre deux games si un modo la valide."],
-];
-function nbText(cmd, cd, arg, host) {
-  const h = host || 'https://PUBLIC_HOST';
-  const q = arg === 'user' ? '?user=$(user)&q=$(querystring)' : arg ? `?${arg}=$(querystring)` : '';
-  return `!addcom -cd=${cd} !${cmd} $(urlfetch ${h}/nightbot/${cmd}${q})`;
-}
 // ---------- Scènes ----------
 const SCENE_URLS = [
   ['Jeu', 'jeu', 'au-dessus de la capture du jeu'],
@@ -173,7 +155,7 @@ function renderTunnel(t) {
   else msg = `Tunnel en erreur : ${t.error || 'inconnue'}`;
   if (t.state === 'on' && t.reachable === true) msg += ' · joignable depuis Internet';
   if (t.state === 'on' && t.reachable === false) msg += t.mode === 'fixe' ? ' · PAS joignable depuis Internet : dans Cloudflare, l’adresse doit pointer vers HTTP 127.0.0.1:4178' : ' · PAS encore joignable depuis Internet (réessaie dans 30 s)';
-  if (t.mode === 'rapide' && t.state === 'on') msg += ' · ATTENTION : cette adresse change à chaque lancement, il faudra recoller les commandes dans Nightbot. Pour une adresse fixe, voir le README.';
+  if (t.mode === 'rapide' && t.state === 'on') msg += ' · ATTENTION : cette adresse change à chaque lancement, il faudra recoller les commandes dans Nightbot (sauf si ton compte Nightbot est connecté). Pour une adresse fixe, voir le README.';
   setText($('tunnelTxt'), msg);
   $('tunnelDot').classList.toggle('ok', t.state === 'on' && t.reachable !== false);
   $('tunnelCheck').hidden = !(t.state === 'on' && t.url);
@@ -185,7 +167,6 @@ function renderTunnel(t) {
 }
 
 // Deux façons d'ajouter une commande : la coller dans le chat, ou remplir le formulaire de nightbot.tv
-const nbMessage = (text) => text.replace(/^!addcom (?:-\S+ )*!\S+ /, '');
 const nbButtons = (text, name = '') => `<span class="nbBtns"><button data-copy="${esc(text)}">Pour le chat${name}</button><button data-copy="${esc(nbMessage(text))}" data-site>Pour nightbot.tv${name}</button></span>`;
 async function renderNightbot() {
   const host = tunnelUrl || localStorage.getItem('publicHost') || '';
@@ -205,8 +186,32 @@ async function renderNightbot() {
   $('nbList').innerHTML = items.join('');
 }
 
+// ---------- Compte Nightbot ----------
+const names = (l) => `${l.length} (${l.join(', ')})`;
+function renderNbAccount(n) {
+  $('nbAccTxt').textContent = n.connected ? `Compte connecté${n.channel?.name ? ` : ${n.channel.name}` : ''}` : 'Compte pas encore connecté';
+  $('nbSync').hidden = !n.connected;
+  $('nbLink').textContent = n.connected ? 'Connexion Nightbot' : 'Connecter Nightbot';
+  $('nbJoinTxt').hidden = !n.connected || n.channel?.joined !== false;
+  const l = n.last;
+  setText($('nbLast'), n.error || (!l ? '' : l.error ? l.error : [
+    l.added.length && `Ajoutées : ${names(l.added)}`,
+    l.updated.length && `Adresse corrigée : ${names(l.updated)}`,
+    l.same && `Déjà bonnes : ${l.same}`,
+    l.kept.length && `Pas touchées, car tu as déjà ton propre texte : ${names(l.kept)}`,
+  ].filter(Boolean).join(' · ')));
+}
+const nbAction = async (b, name, body, wait) => {
+  b.disabled = true;
+  if (wait) $('nbLast').textContent = wait;
+  try { renderNbAccount((await api(name, body)).nightbot); } catch (e) { $('nbLast').textContent = `Échec : ${e.message}`; } finally { b.disabled = false; }
+};
+api('nightbotStatus', { look: true }).then((r) => renderNbAccount(r.nightbot)).catch(() => {});
+
 // ---------- Actions ----------
 onClick({
+  '#nbSync': (b) => nbAction(b, 'nightbotSync', { host: localStorage.getItem('publicHost') || '' }, 'Envoi en cours, environ 20 secondes…'),
+  '#nbJoin': (b) => nbAction(b, 'nightbotJoin'),
   '#tunnelCheck': async () => { toast('Test en cours…'); await api('tunnelCheck', {}); },
   '#transTest': async () => { if (cur.S?.transition?.style === 'aucune') return toast('Choisis d’abord Bandes ou Volets'); await api('testTransition'); toast('Animation lancée sur l’overlay'); },
   '#bannerCmd': async () => {

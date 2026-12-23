@@ -17,6 +17,7 @@ const DEFAULTS = {
   obs: { url: 'ws://127.0.0.1:4455', password: '' },
   streamlabs: { url: 'ws://127.0.0.1:59650/api/websocket', token: '' },
   twitch: { clientId: '', accessToken: '', refreshToken: '' }, // clips : rempli par Configuration → Twitch
+  nightbot: { clientId: '', clientSecret: '', accessToken: '', refreshToken: '' }, // Configuration → Nightbot
   tunnel: { mode: 'aucun', token: '', url: '', exe: '' },
   update: { repo: 'RDFormations/overlay', branch: 'main', token: '', auto: false },
 };
@@ -38,6 +39,7 @@ export function loadConfig(file = join(ROOT, 'config.json')) {
     obs: { ...DEFAULTS.obs, ...(user.obs || {}) },
     streamlabs: { ...DEFAULTS.streamlabs, ...(user.streamlabs || {}) },
     twitch: { ...DEFAULTS.twitch, ...(user.twitch || {}) },
+    nightbot: { ...DEFAULTS.nightbot, ...(user.nightbot || {}) },
     tunnel: { ...DEFAULTS.tunnel, ...(user.tunnel || {}) },
     update: { ...DEFAULTS.update, ...(user.update || {}) },
   };
