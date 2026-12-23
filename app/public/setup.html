@@ -31,7 +31,24 @@
       <label class="field">Ta chaîne Twitch (le pseudo)<input id="twitchChannel" autocomplete="off" placeholder="ton_pseudo"></label>
       <label class="field">Nom affiché sur le cadre cam<input id="streamerName" autocomplete="off" placeholder="Ton nom"></label>
     </div>
-    <p class="hint">Le chat est lu en lecture seule, sans connexion à ton compte : aucun mot de passe Twitch n'est demandé.</p>
+    <p class="hint">Le chat est lu en lecture seule, sans connexion à ton compte.</p>
+
+    <h3>Clips automatiques <span id="twState" class="state"></span></h3>
+    <p class="hint">Pour créer des clips à ta place, l'appli a besoin de ton accord. Tu le donnes sur twitch.tv : l'appli ne voit jamais ton mot de passe, et elle reçoit seulement le droit de créer des clips.</p>
+    <div id="twSetup">
+      <div class="steps"><ol>
+        <li>Ouvre la console Twitch et connecte-toi. Twitch demande d'abord d'activer la double authentification sur ton compte.
+          <div class="btns"><a class="btn" href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noopener">Ouvrir la console Twitch ↗</a></div></li>
+        <li>Crée une application : un nom au choix (unique sur Twitch, sans le mot « Twitch »), URL de redirection <code>http://localhost</code>, une catégorie au choix, type de client <b>Public</b>.</li>
+        <li>Clique <b>Gérer</b> sur l'application, puis copie l'<b>ID client</b> ici.
+          <label class="field">ID client <span class="set" id="twSet"></span><input id="twClientId" type="password" autocomplete="off" placeholder="colle l'ID client ici"></label></li>
+        <li>Connecte ton compte.
+          <div class="btns"><button type="button" class="primary" id="twConnect">Connecter mon compte Twitch</button></div></li>
+      </ol></div>
+      <div id="twPending" class="tunnel" hidden><span>Code à valider sur Twitch : <b id="twCode"></b></span><a class="btn" id="twLink" target="_blank" rel="noopener">Valider sur Twitch ↗</a></div>
+    </div>
+    <div class="btns"><button type="button" id="twDisconnect" hidden>Déconnecter</button></div>
+    <p class="out" id="twOut" role="status"></p>
   </section>
 
   <!-- 2. CS2 -->

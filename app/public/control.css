@@ -188,3 +188,5 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--acc); outline-
   .layout section[data-tab] > .card { padding: 20px; }
   .row2 { grid-template-columns: 1fr; }
 }
+a.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; background: var(--soft); color: var(--text); border: 2px solid var(--line); font: 700 16px BarlowC, sans-serif; text-transform: uppercase; letter-spacing: .04em; text-decoration: none; }
+a.btn:hover { border-color: var(--dim); }

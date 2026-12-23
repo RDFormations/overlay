@@ -12,6 +12,8 @@
 
   "cs2CfgDir": "C:/Program Files (x86)/Steam/userdata/XXXXXXXX/730/local/cfg",
 
+  "twitch": { "clientId": "", "accessToken": "", "refreshToken": "" },
+
   "tunnel": { "mode": "aucun", "token": "", "url": "" },
 
   "obs": { "url": "ws://127.0.0.1:4455", "password": "" },

@@ -46,6 +46,7 @@ export const onClick = (map) => listen('click', map);
 export const onChange = (map) => listen('change', map);
 
 onClick({
+  '#clipNow': async () => { await api('clipNow'); toast('Clip demandé : il arrive dans les événements'); },
   '[data-demo]': (b) => api('demo', { screen: b.dataset.demo }),
   '[data-show]': async (b) => {
     const m = b.dataset.show;

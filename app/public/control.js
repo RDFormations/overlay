@@ -44,6 +44,15 @@ function renderManual(s) {
     : '<h3>Fichiers CS2</h3><p class="hint">Pas lus. Vérifie le dossier dans Configuration → CS2, puis tape host_writeconfig dans la console CS2.</p>');
 }
 
+// ---------- Clips ----------
+function renderClips(c) {
+  $('clipsOn').checked = c.on;
+  pick($('clipsMin'), c.min);
+  $('clipsMin').disabled = !c.on;
+  $('clipsTxt').textContent = c.connected ? 'Compte connecté' : 'Compte pas encore connecté';
+  $('clipsLast').textContent = c.busy ? 'Clip en cours…' : c.error || c.last?.text || '';
+}
+
 // ---------- Jeux et points ----------
 function renderGames(G) {
   const cfg = cur.S?.chatGamesConfig || {};
@@ -264,6 +273,8 @@ onChange({
   '#spotifySeconds': (el) => save(el, { modules: { spotifySeconds: Number(el.value) } }, 'Affichage de la musique mis à jour'),
   '#chatSeconds': (el) => save(el, { modules: { chatSeconds: Number(el.value) } }, 'Durée des messages mise à jour'),
   '#liveOp': (el) => save(el, { modules: { liveOpacity: Number(el.value) / 100 } }),
+  '#clipsOn': (el) => save(el, { clips: { on: el.checked } }),
+  '#clipsMin': (el) => save(el, { clips: { min: Number(el.value) } }, 'Clips mis à jour'),
   '[data-game]': (el) => save(el, { chatGames: { [el.dataset.game]: el.checked } }),
   '#mapPool': (el) => save(el, { chatGames: { mapPool: list(el.value) } }, 'Maps mises à jour'),
   'input[data-rule]': (el) => save(el, { chatGames: { pointsRules: { [el.dataset.rule]: el.value } } }, 'Barème mis à jour'),
@@ -299,7 +310,7 @@ onSubmit('manualForm', async () => {
 });
 
 start({
-  state: (s) => { renderScreen(s); renderManual(s); renderGames(s.games || {}); renderAccounts(s); },
+  state: (s) => { renderScreen(s); renderClips(s.clips); renderManual(s); renderGames(s.games || {}); renderAccounts(s); },
   regie: renderRegie,
   tunnel: renderTunnel,
 });

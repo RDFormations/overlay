@@ -7,6 +7,8 @@ import { Cs2Config } from './cs2config.js';
 import { TwitchChat } from './twitch.js';
 import { ChatGames } from './chatgames.js';
 import { Spotify } from './spotify.js';
+import { TwitchApi } from './twitch-api.js';
+import { Clips } from './clips.js';
 import { LiveShow } from './liveshow.js';
 import { StreamDelay } from './delay.js';
 import { themeId } from '../shared/themes.js';
@@ -19,7 +21,7 @@ const mapName = (m) => String(m || '').replace(/^(de|cs)_/, '').replace(/^./, (c
 const OUT = { W: 'win', L: 'loss' };
 
 export class Hub extends EventEmitter {
-  constructor({ config, settings, demo = false }) {
+  constructor({ config, settings, demo = false, saveTwitch }) {
     super();
     this.config = config;
     this.settings = settings;
@@ -52,6 +54,9 @@ export class Hub extends EventEmitter {
     this.errors = {};
     this.chatStatus = false;
     this.live = new LiveShow(this);
+    this.twitchApi = new TwitchApi({ config: demo ? {} : config, save: saveTwitch });
+    this.clips = new Clips({ hub: this, api: this.twitchApi });
+    if (!demo) this.twitchApi.start();
 
     if (!demo && config.twitchChannel) {
       this.twitch = new TwitchChat(config.twitchChannel);
@@ -61,7 +66,7 @@ export class Hub extends EventEmitter {
       this.twitch.on('clear', (line) => this.onClear(line));
     }
 
-    this.gsi.on('change', () => { this.watchMap(); this.changed(); });
+    this.gsi.on('change', () => { this.watchMap(); this.clips.onGame(); this.changed(); });
     this.gsi.on('roundOver', ({ kills, hs }) => {
       if (kills >= 3) { this.toast = { kills, hs, until: Date.now() + 2500 }; setTimeout(() => this.changed(), 2600).unref(); }
     });
@@ -331,6 +336,7 @@ export class Hub extends EventEmitter {
       transition: { style: s.transition, ...this.regie.transition },
       scenes: s.scenes,
       live: this.live.snapshot(),
+      clips: this.clips.snapshot(),
       twitchChannel: this.config.twitchChannel || '',
       settingsWarning: this.settings.warning || '',
       chatGamesConfig: { mapProno: s.chatGames.mapProno, roundProno: s.chatGames.roundProno, emoteRain: s.chatGames.emoteRain, mixedModules: s.chatGames.mixedModules, mapPool: s.chatGames.mapPool, pointsRules: s.chatGames.pointsRules },

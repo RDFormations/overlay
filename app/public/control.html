@@ -167,6 +167,24 @@
       </div>
     </section>
 
+    <section id="clips" data-tab="Clips" data-note="Clip Twitch automatique">
+      <h1>Clips</h1>
+      <div class="card">
+        <h2>Clip automatique</h2>
+        <label class="tog"><input type="checkbox" id="clipsOn"> Créer un clip Twitch tout seul</label>
+        <label class="field">À partir de<select id="clipsMin"><option value="3">3 kills dans le round</option><option value="4">4 kills dans le round</option><option value="5">5 kills (ace) seulement</option></select></label>
+        <p class="hint">Un seul clip par action, fait à la fin du round, à ta mort, ou après 8 secondes sans nouveau kill. Il dure de 15 à 60 secondes, selon le temps entre tes kills. Titre : « 4K sur Mirage », par exemple.</p>
+        <p class="hint">Les clips arrivent dans les événements de la page <a href="/live.html">Live</a>, avec un lien pour les voir et les couper.</p>
+      </div>
+      <div class="card">
+        <h2>Compte Twitch</h2>
+        <p id="clipsTxt" class="big"></p>
+        <p class="hint" id="clipsLast"></p>
+        <div class="btns"><a class="btn" href="/setup.html#twitch">Connexion Twitch</a><button id="clipNow">Clip de test</button></div>
+        <p class="hint">Le clip de test est un vrai clip de 30 secondes. Il faut être en live.</p>
+      </div>
+    </section>
+
     <section id="jeux" data-tab="Jeux du chat" data-note="Pronos, votes, commandes">
       <h1>Jeux du chat</h1>
       <div class="card">

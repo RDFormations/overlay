@@ -31,7 +31,7 @@ function restartSoon() {
 const demo = process.argv.includes('--demo');
 const config = loadConfig();
 const settings = new Settings(demo ? join(ROOT, 'data', 'settings.demo.json') : undefined);
-const hub = new Hub({ config, settings, demo });
+const hub = new Hub({ config, settings, demo, saveTwitch: (twitch) => saveConfig({}, { twitch }) });
 if (demo) startDemo(hub);
 const tunnel = new Tunnel({ config, publicPort: config.publicPort, demo });
 
@@ -145,6 +145,14 @@ const actions = {
     return { saved: true, restarting: restartSoon() };
   },
   async restart() { return { restarting: restartSoon() }; },
+  // ----- compte Twitch (clips). Les jetons ne repartent jamais vers la page.
+  twitchStatus() { return { twitch: hub.twitchApi.status() }; },
+  async twitchConnect(b) {
+    if (demo) throw new Error('Pas de connexion Twitch en mode démo.');
+    return { twitch: await hub.twitchApi.connect(b.clientId) };
+  },
+  async twitchDisconnect() { await hub.twitchApi.disconnect(); return { twitch: hub.twitchApi.status() }; },
+  clipNow() { hub.clips.manual(); },
   // ----- système et mises à jour
   async systemGet() { return { system: systemStatus(), version: await installedVersion() }; },
   async autostart(b) { return { system: await setAutostart(!!b.on) }; },
@@ -240,6 +248,10 @@ const actions = {
         const n = Math.round(Number(b.chatGames.pointsRules[k]));
         s.chatGames.pointsRules[k] = Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0;
       }
+    }
+    if (b.clips) {
+      if ('on' in b.clips) s.clips.on = !!b.clips.on;
+      if ([3, 4, 5].includes(Number(b.clips.min))) s.clips.min = Number(b.clips.min);
     }
     if (Array.isArray(b.chatGames?.mapPool)) s.chatGames.mapPool = b.chatGames.mapPool.map((x) => String(x).toLowerCase().replace(/^de_/, '').slice(0, 20)).slice(0, 12);
     settings.save();

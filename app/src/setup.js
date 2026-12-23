@@ -61,7 +61,15 @@ const cleanUrl = (u) => {
 };
 
 // patch = champs à changer ; patch.clear = liste de secrets à vider (ex. ["faceitApiKey", "obs.password"])
-export async function saveConfig(patch = {}) {
+// Une écriture à la fois : les jetons Twitch se renouvellent tout seuls pendant que la page peut enregistrer.
+let queue = Promise.resolve();
+export function saveConfig(patch = {}, opts = {}) {
+  const run = queue.then(() => writeConfig(patch, opts));
+  queue = run.catch(() => {});
+  return run;
+}
+// opts.twitch : jetons, écrits par le serveur seulement (jamais depuis la page), sans copie de sauvegarde à chaque renouvellement
+async function writeConfig(patch, { twitch } = {}) {
   const c = await readRaw();
   c.obs = { ...(c.obs || {}) };
   c.streamlabs = { ...(c.streamlabs || {}) };
@@ -110,12 +118,13 @@ export async function saveConfig(patch = {}) {
     if (b && c[a] && ['obs', 'streamlabs', 'tunnel', 'update'].includes(a) && ['password', 'token'].includes(b)) c[a][b] = '';
     else if (['faceitApiKey', 'leetifyApiKey'].includes(a)) c[a] = '';
   }
+  if (twitch) c.twitch = { clientId: twitch.clientId || '', accessToken: twitch.accessToken || '', refreshToken: twitch.refreshToken || '' };
   if (!isSet(c.gsiToken)) c.gsiToken = randomBytes(16).toString('hex');
   const f = CONFIG_FILE();
   const out = JSON.stringify(c, null, 2);
   const before = existsSync(f) ? await readFile(f, 'utf8') : null;
   if (before !== out) {
-    if (before != null) backupFile(f, REGLAGES_BACKUP_DIR(), 'config'); // copie avant chaque changement
+    if (before != null && !twitch) backupFile(f, REGLAGES_BACKUP_DIR(), 'config'); // copie avant chaque changement
     await writeFile(f + '.tmp', out);
     await rename(f + '.tmp', f);
   }

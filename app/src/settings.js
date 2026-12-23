@@ -47,6 +47,7 @@ export function defaultSettings() {
       finSub: 'À la prochaine',
       finNext: '', // prochain live, vide = pas affiché
     },
+    clips: { on: true, min: 3 }, // clip Twitch automatique à partir de N kills dans le round
     // Live en cours (src/liveshow.js)
     live: { startedAt: null, endedAt: null, by: 'app', preliveAt: null, preliveMs: 0, chatters: {}, events: [] },
     regie: {

@@ -288,6 +288,34 @@ $('backups').addEventListener('click', async (e) => {
   loadBackups();
 });
 
+// ---------- Compte Twitch (clips) ----------
+let twTimer = null;
+function renderTwitch(t) {
+  state('twState', t.connected, t.connected ? `connecté${t.login ? ` : ${t.login}` : ''}` : t.pending ? 'en attente de ton accord' : 'pas connecté');
+  $('twSetup').hidden = t.connected && !t.pending;
+  $('twDisconnect').hidden = !t.connected;
+  $('twSet').textContent = t.clientId ? 'rempli' : 'vide';
+  $('twSet').classList.toggle('on', t.clientId);
+  $('twPending').hidden = !t.pending;
+  if (t.pending) { $('twCode').textContent = t.pending.userCode; $('twLink').href = t.pending.url; }
+  if (t.error) out('twOut', t.error, true);
+  else if (t.connected) out('twOut', 'C’est prêt. Le nombre de kills se choisit dans Réglages → Clips.');
+  clearTimeout(twTimer);
+  if (t.pending) twTimer = setTimeout(loadTwitch, 2000);
+}
+async function loadTwitch() {
+  try { renderTwitch((await api('twitchStatus')).twitch); } catch { twTimer = setTimeout(loadTwitch, 4000); }
+}
+$('twConnect').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+  out('twOut', '');
+  try { renderTwitch((await api('twitchConnect', { clientId: $('twClientId').value })).twitch); $('twClientId').value = ''; } catch (err) { out('twOut', err.message, true); }
+}));
+$('twDisconnect').addEventListener('click', async () => {
+  if (!confirm('Déconnecter ton compte Twitch ? Les clips automatiques s’arrêtent.')) return;
+  try { const r = await api('twitchDisconnect'); out('twOut', ''); renderTwitch(r.twitch); } catch (err) { out('twOut', err.message, true); }
+});
+loadTwitch();
+
 // ---------- cloudflared ----------
 $('cfInstall').addEventListener('click', (e) => busy(e.currentTarget, async () => {
   out('cfOut', 'Installation avec winget… (Windows peut demander une autorisation : accepte)');

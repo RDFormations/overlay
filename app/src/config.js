@@ -16,6 +16,7 @@ const DEFAULTS = {
   cs2CfgDir: '',
   obs: { url: 'ws://127.0.0.1:4455', password: '' },
   streamlabs: { url: 'ws://127.0.0.1:59650/api/websocket', token: '' },
+  twitch: { clientId: '', accessToken: '', refreshToken: '' }, // clips : rempli par Configuration → Twitch
   tunnel: { mode: 'aucun', token: '', url: '', exe: '' },
   update: { repo: 'RDFormations/overlay', branch: 'main', token: '', auto: false },
 };
@@ -36,6 +37,7 @@ export function loadConfig(file = join(ROOT, 'config.json')) {
     ...user,
     obs: { ...DEFAULTS.obs, ...(user.obs || {}) },
     streamlabs: { ...DEFAULTS.streamlabs, ...(user.streamlabs || {}) },
+    twitch: { ...DEFAULTS.twitch, ...(user.twitch || {}) },
     tunnel: { ...DEFAULTS.tunnel, ...(user.tunnel || {}) },
     update: { ...DEFAULTS.update, ...(user.update || {}) },
   };

@@ -106,7 +106,7 @@ function renderAsks(G) {
 }
 
 // ---------- Événements ----------
-const TYPE = { sub: 'Sub', gift: 'Cadeau', raid: 'Raid', bits: 'Bits', reward: 'Points', first: 'Nouveau', streak: 'Fidèle', game: 'Game' };
+const TYPE = { sub: 'Sub', gift: 'Cadeau', raid: 'Raid', bits: 'Bits', reward: 'Points', first: 'Nouveau', streak: 'Fidèle', game: 'Game', clip: 'Clip' };
 let events = [];
 let filter = localStorage.getItem('feedFilter') || 'all';
 function renderFeed() {
@@ -115,12 +115,13 @@ function renderFeed() {
   $('feedN').textContent = todo;
   document.title = `${todo ? `(${todo}) ` : ''}Live · Overlay CS2`;
   for (const b of all('[data-feed]')) b.setAttribute('aria-pressed', String(b.dataset.feed === filter));
-  const list = events.filter((e) => (filter === 'todo' ? e.thank && !e.done : filter === 'game' ? e.type === 'game' : true)).reverse();
+  const list = events.filter((e) => (filter === 'todo' ? e.thank && !e.done : filter === 'game' ? e.type === 'game' || e.type === 'clip' : true)).reverse();
   html($('feed'), list.map((e) => `<li class="t-${e.type}${e.done ? ' done' : ''}">
     <span class="kind">${TYPE[e.type] || ''}</span><time>${hhmm(e.ts)}</time>
     <p>${e.user ? `<b>${esc(e.user)}</b> ` : ''}${esc(e.text)}${e.message ? `<q>${esc(e.message)}</q>` : ''}</p>
+    ${e.url ? `<div class="go"><a class="btn" href="${esc(e.url)}" target="_blank" rel="noopener">Voir</a>${e.editUrl ? `<a href="${esc(e.editUrl)}" target="_blank" rel="noopener">Couper</a>` : ''}</div>` : ''}
     ${e.thank ? `<button data-seen="${esc(e.id)}" data-done="${e.done ? '' : '1'}">${e.done ? 'Remettre' : 'Vu'}</button>` : ''}</li>`).join('')
-    || `<li class="empty">${filter === 'todo' ? 'Tout le monde est remercié.' : filter === 'game' ? 'Pas encore de game pendant ce live.' : 'Rien pour l’instant. Subs, cadeaux, raids, bits et nouveaux viewers arrivent ici.'}</li>`);
+    || `<li class="empty">${filter === 'todo' ? 'Tout le monde est remercié.' : filter === 'game' ? 'Pas encore de game ni de clip pendant ce live.' : 'Rien pour l’instant. Subs, cadeaux, raids, bits et nouveaux viewers arrivent ici.'}</li>`);
 }
 
 // ---------- Actions ----------

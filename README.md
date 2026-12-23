@@ -47,7 +47,7 @@ Trois pages, avec le même menu en haut :
 | Page | Quand | Ce qu'on y fait |
 |---|---|---|
 | **Live** (`live.html`) | pendant le stream | chat, événements, scènes, questions et défis, vote de map, délai |
-| **Réglages** (`control.html`) | entre deux lives | thème, modules, textes, régie, jeux, points, Nightbot, comptes |
+| **Réglages** (`control.html`) | entre deux lives | thème, modules, textes, régie, clips, jeux, points, Nightbot, comptes |
 | **Configuration** (`setup.html`) | à l'installation | Twitch, CS2, clés, Streamlabs, OBS, Cloudflare, mises à jour |
 
 ![Page Live](docs/screenshots/29-live.jpg)
@@ -93,7 +93,7 @@ Remplis de haut en bas, puis clique **Enregistrer** : l'appli redémarre toute s
 
 | Étape | Ce que tu fais | Boutons de la page |
 |---|---|---|
-| 1. Twitch | ta chaîne, le nom affiché sur la cam | — |
+| 1. Twitch | ta chaîne, le nom affiché sur la cam, la connexion pour les clips (facultatif) | **Connecter mon compte Twitch** |
 | 2. CS2 | rien si l'installateur a tout trouvé | **Détecter automatiquement**, **Écrire le fichier GSI dans CS2** |
 | 3. Faceit / Leetify | colle tes clés API | **Obtenir une clé Faceit**, **Ouvrir Leetify** |
 | 4. Streamlabs | colle le jeton, puis crée les scènes (voir plus bas) | **Sauvegarder puis créer les scènes**, **Restaurer** |
@@ -226,6 +226,20 @@ Un prono raté remet la série à zéro. Tout se règle dans **Réglages → Poi
 - **Dans le chat** : `!points` donne au viewer ses points, son rang, ses pronos justes et sa série. `!points pseudo` donne ceux d'un autre viewer. `!top` donne le top 5. Les réponses viennent de Nightbot : copie les deux commandes dans **Réglages → Commandes Nightbot**.
 - **Le classement** : cherche un pseudo, puis **+1**, **−1** ou **Retirer**. **Donner** ajoute des points à n'importe qui ; un nombre négatif en retire. Les points ne descendent jamais sous 0.
 - **Sauvegarde** : les points sont dans `app/data/settings.json`. Une mise à jour ne touche jamais ce fichier. **Remettre les points à zéro** demande une confirmation et copie d'abord le classement dans `app\data\backups\reglages\`.
+
+### Clips Twitch automatiques
+
+Quand tu fais **3, 4 ou 5 kills dans le même round**, l'appli crée un clip Twitch toute seule. Le titre se fait tout seul aussi : « 4K sur Mirage », « ACE sur Dust2 ».
+
+- **Un seul clip par action** : à la fin du round, à ta mort, ou après 8 secondes sans nouveau kill.
+- **Durée** : de 15 à 60 secondes (le maximum de Twitch), selon le temps entre tes kills.
+- **Où les voir** : page **Live**, dans les événements, avec **Voir** et **Couper**. Le lien « Couper » marche 24 heures.
+- **Réglages → Clips** : activer ou couper, choisir 3, 4 ou 5 kills, faire un clip de test.
+- Page Live, bouton **Clipper** : un clip des 30 dernières secondes, quand tu veux.
+- Avec un délai du stream, le clip attend le même temps que la vidéo.
+- Rien pendant l'échauffement ni en Deathmatch. Il faut être en live, et que les clips soient autorisés sur ta chaîne.
+
+**Une seule fois, connecte ton compte** : Configuration → Twitch → **Clips automatiques**. La page te guide : tu crées une application gratuite sur la console Twitch (type de client **Public**), tu colles son ID client, puis tu valides un code sur twitch.tv. L'appli ne voit jamais ton mot de passe et reçoit seulement le droit de créer des clips. Les jetons restent dans `app\config.json`. Après 30 jours environ sans lancer l'appli, il peut falloir se reconnecter.
 
 ### Délai du stream
 

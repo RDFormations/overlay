@@ -50,8 +50,8 @@ export class LiveShow {
   }
   // ---------- Fil des événements (page Live) ----------
   // thank : à remercier (coche « Vu »). Les événements de game sont seulement informatifs.
-  event({ type, user = '', login = '', text, message = '', thank = true }) {
-    const e = { id: `${Date.now().toString(36)}-${++this.n}`, ts: Date.now(), type, user, login: login.toLowerCase(), text, message: message.slice(0, 300), done: !thank, thank };
+  event({ type, user = '', login = '', text, message = '', thank = true, url = '', editUrl = '' }) {
+    const e = { id: `${Date.now().toString(36)}-${++this.n}`, ts: Date.now(), type, user, login: login.toLowerCase(), text, message: message.slice(0, 300), done: !thank, thank, ...(url && { url, editUrl }) };
     this.d.events = [...this.d.events, e].slice(-MAX_EVENTS);
     this.hub.settings.save();
     this.hub.emit('feed');
