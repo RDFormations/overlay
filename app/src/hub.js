@@ -91,6 +91,21 @@ export class Hub extends EventEmitter {
     if (kind === 'regie') this.emit('regie');
   }
 
+  // ---------- Bouton « Relancer » ----------
+  // Renvoie une erreur claire si la connexion est coupée ou pas réglée
+  relaunch(what) {
+    const r = this.settings.data.regie;
+    const T = this.regie.targets;
+    const need = (ok, msg) => { if (!ok) throw new Error(msg); };
+    need(!this.demo, 'Rien à relancer en mode démo.');
+    if (what === 'chat') { need(this.twitch, 'Chaîne Twitch pas réglée : Configuration, étape 1.'); this.twitch.restart(); }
+    else if (what === 'obs') { need(r.obs, 'OBS n’est pas piloté : Réglages → Régie automatique.'); T.obs.restart(); }
+    else if (what === 'streamlabs') { need(r.streamlabs, 'Streamlabs n’est pas piloté : Réglages → Régie automatique.'); T.streamlabs.reconfigure({ url: T.streamlabs.url, token: T.streamlabs.token }); }
+    else if (what === 'spotify') { need(this.spotify.wanted, 'Spotify est coupé : Réglages → Bandeau et musique.'); this.spotify.restart(); }
+    else throw new Error('Connexion inconnue.');
+    this.changed('regie');
+  }
+
   // ---------- Chat ----------
   onChat(m) {
     m = { ...m, ts: Date.now() };

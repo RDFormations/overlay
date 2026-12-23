@@ -30,13 +30,27 @@ export class Obs extends EventEmitter {
     clearTimeout(this.rt);
     try { this.ws?.close(); } catch {}
   }
+  // Bouton « Relancer »
+  restart() {
+    const old = this.ws;
+    this.ws = null;
+    this.stop();
+    this.connected = false;
+    this.lastError = null;
+    for (const p of this.pending.values()) p.reject(new Error('OBS déconnecté'));
+    this.pending.clear();
+    try { old?.close(); } catch {}
+    this.emit('status');
+    this.start();
+  }
   connect() {
     if (!this.wanted) return;
     let ws;
     try { ws = new WebSocket(this.url); } catch (e) { this.lastError = e.message; return this.retry(); }
     this.ws = ws;
-    ws.addEventListener('message', (ev) => this.onMessage(JSON.parse(String(ev.data))));
+    ws.addEventListener('message', (ev) => this.ws === ws && this.onMessage(JSON.parse(String(ev.data))));
     ws.addEventListener('close', () => {
+      if (this.ws !== ws) return; // ancienne connexion, remplacée par restart()
       const was = this.connected;
       this.connected = false;
       for (const p of this.pending.values()) p.reject(new Error('OBS déconnecté'));
@@ -44,7 +58,7 @@ export class Obs extends EventEmitter {
       if (was) this.emit('status');
       this.retry();
     });
-    ws.addEventListener('error', () => { this.lastError = `OBS injoignable sur ${this.url}`; });
+    ws.addEventListener('error', () => { if (this.ws === ws) this.lastError = `OBS injoignable sur ${this.url}`; });
   }
   retry() {
     if (!this.wanted) return;

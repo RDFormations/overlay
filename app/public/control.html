@@ -227,7 +227,7 @@
       <h1>Commandes Nightbot</h1>
       <div class="card">
         <h2>Adresse publique et commandes</h2>
-    <div id="tunnelBox" class="tunnel"><span id="tunnelDot" class="dot"></span><span id="tunnelTxt">Tunnel : …</span><button id="tunnelCheck" type="button">Tester depuis Internet</button></div>
+    <div id="tunnelBox" class="tunnel"><span id="tunnelDot" class="dot"></span><span id="tunnelTxt">Tunnel : …</span><button id="tunnelCheck" type="button">Tester depuis Internet</button><button id="tunnelAgain" type="button" data-relaunch="tunnel" hidden>Relancer</button></div>
     <label class="field">Adresse publique HTTPS du relais (sans / à la fin)<input id="publicHost" placeholder="https://nightbot.ton-domaine.fr"></label>
     <p class="hint">Nightbot tourne dans le cloud et ne voit pas 127.0.0.1. Le tunnel lancé par l'appli met en ligne le port 4178, qui ne sert que les réponses Nightbot. Avec un tunnel actif, l'adresse se remplit toute seule.</p>
     <p class="warn" id="nbNoHost" role="status" hidden>Il manque l'adresse publique : Nightbot ne pourra pas répondre. Lance un tunnel dans la page <a href="/setup.html#nightbot">Configuration, étape 6</a>, puis reviens ici.</p>

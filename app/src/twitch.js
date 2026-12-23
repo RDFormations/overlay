@@ -92,6 +92,17 @@ export class TwitchChat extends EventEmitter {
     this.backoff = 1000;
     if (this.channel) this.connect();
   }
+  // Bouton « Relancer » : nouvelle connexion tout de suite
+  restart() {
+    clearTimeout(this.rt);
+    const old = this.ws;
+    this.ws = null;
+    this.backoff = 1000;
+    this.connected = false;
+    this.emit('status', false);
+    try { old?.close(); } catch {}
+    this.connect();
+  }
   connect() {
     let ws;
     try {
@@ -108,6 +119,7 @@ export class TwitchChat extends EventEmitter {
       ws.send(`JOIN #${this.channel}`);
     });
     ws.addEventListener('message', (ev) => {
+      if (this.ws !== ws) return; // ancienne connexion, remplacée par restart()
       for (const line of String(ev.data).split('\r\n')) {
         if (!line) continue;
         if (line.startsWith('PING')) { ws.send('PONG :tmi.twitch.tv'); continue; }
@@ -120,6 +132,7 @@ export class TwitchChat extends EventEmitter {
       }
     });
     ws.addEventListener('close', () => {
+      if (this.ws !== ws) return;
       this.connected = false;
       this.emit('status', false);
       this.retry();
@@ -127,7 +140,9 @@ export class TwitchChat extends EventEmitter {
     ws.addEventListener('error', () => {});
   }
   retry() {
-    setTimeout(() => this.connect(), this.backoff).unref();
+    clearTimeout(this.rt);
+    this.rt = setTimeout(() => this.connect(), this.backoff);
+    this.rt.unref();
     this.backoff = Math.min(this.backoff * 2, 60_000);
   }
 }

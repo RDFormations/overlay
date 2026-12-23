@@ -177,6 +177,7 @@ function renderTunnel(t) {
   setText($('tunnelTxt'), msg);
   $('tunnelDot').classList.toggle('ok', t.state === 'on' && t.reachable !== false);
   $('tunnelCheck').hidden = !(t.state === 'on' && t.url);
+  $('tunnelAgain').hidden = t.mode === 'aucun';
   const prev = tunnelUrl;
   tunnelUrl = t.url || '';
   $('publicHost').readOnly = !!tunnelUrl;

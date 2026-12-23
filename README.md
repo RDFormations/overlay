@@ -117,6 +117,8 @@ Tout se règle depuis cette page : tu n'as jamais besoin d'ouvrir un fichier. Le
 
 **Actions** : changer de scène, reprendre la régie auto, compte à rebours du Prélive, afficher un module, mode Premier ou Faceit, session, délai, questions et défis à valider, vote de map.
 
+**Connexions** : l'état de Cloudflare, du chat Twitch, d'OBS, de Streamlabs et de Spotify, avec un bouton **Relancer** pour chacun. **Tout relancer** les relance d'un coup, sans toucher à ton live. **Redémarrer l'appli** relance l'overlay entier : il disparaît environ 3 secondes.
+
 **Chat en direct**, au milieu. On y voit :
 - l'heure, le rôle (modo, VIP, sub) et les emotes de chaque message, et « 1er message » pour un nouveau viewer ;
 - les questions et défis, et les messages qui te mentionnent, mis en évidence ;
@@ -268,6 +270,7 @@ Tout se règle dans la page Configuration, étape 6. Chaque étape a son bouton 
   2. Colle la commande affichée (seul le token `eyJ…` est gardé).
   3. Côté Cloudflare, ouvre le tunnel → onglet **Routes** → **Add route** → **Published application** (l'ancien « Nom d'hôte public ») : `nightbot.ton-domaine.fr` → `http://127.0.0.1:4178`, puis écris cette adresse dans la page.
 - **Adresse temporaire** : sans compte, pour tester. L'adresse change à chaque lancement.
+- **Ça ne répond plus ?** Page Live → **Connexions** → **Relancer** à côté de Cloudflare. Avec une adresse temporaire, l'adresse change : recopie les commandes dans Nightbot.
 - **cloudflared** : le bouton **Installer cloudflared** l'installe avec winget.
 
 Ensuite, dans **Réglages → Commandes Nightbot** : l'état du tunnel s'affiche, et **Tester depuis Internet** vérifie que Nightbot pourra joindre l'appli. Deux façons d'ajouter chaque commande :

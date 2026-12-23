@@ -12,8 +12,8 @@ export const hhmm = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-di
 export const dur = (n) => (n < 60 ? `${n} s` : `${Math.floor(n / 60)} min${n % 60 ? ` ${n % 60} s` : ''}`);
 export const RULE_TXT = { game: 'Jeu', endmap: 'Fin de map', menu: 'Menu CS2', desktop: 'Bureau', private: 'Privé', brb: 'BRB', prelive: 'Prélive', fin: 'Fin' };
 
-// Dernier état reçu : cur.S (overlay) et cur.R (régie)
-export const cur = { S: null, R: null };
+// Dernier état reçu : cur.S (overlay), cur.R (régie) et cur.T (tunnel)
+export const cur = { S: null, R: null, T: null };
 
 export function toast(msg) {
   const t = $('toast');
@@ -47,6 +47,12 @@ export const onChange = (map) => listen('change', map);
 
 onClick({
   '#clipNow': async () => { await api('clipNow'); toast('Clip demandé : il arrive dans les événements'); },
+  '[data-relaunch]': async (b) => {
+    const what = b.dataset.relaunch;
+    if (/^(tunnel|tout)$/.test(what) && cur.T?.mode === 'rapide' && !confirm('Relancer Cloudflare ?\n\nTon adresse est temporaire : elle va changer, et il faudra recopier les commandes dans Nightbot.')) return;
+    await api('relaunch', { what });
+    toast('Relancé');
+  },
   '[data-demo]': (b) => api('demo', { screen: b.dataset.demo }),
   '[data-show]': async (b) => {
     const m = b.dataset.show;
@@ -88,7 +94,7 @@ export function start(on, query = '') {
     watchUpdate(es);
     read(es, 'regie', (r) => { cur.R = r; on.regie?.(r); });
     read(es, 'state', (s) => { cur.S = s; watchStreamer(s); renderCommon(s); on.state?.(s); });
-    read(es, 'tunnel', on.tunnel);
+    read(es, 'tunnel', (t) => { cur.T = t; on.tunnel?.(t); });
     read(es, 'feed', on.feed);
     es.onerror = () => { es.close(); setTimeout(connect, 2000); };
   })();

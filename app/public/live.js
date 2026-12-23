@@ -47,6 +47,26 @@ function renderRegie(r) {
   tick();
 }
 
+// ---------- Connexions ----------
+function renderLinks() {
+  const { S: s, R: r, T: t } = cur;
+  if (!s || !r || !t) return;
+  // [clé, nom, réglé, ok, texte]
+  const target = (k, name, st) => [k, name, st.enabled, st.connected, !st.enabled ? 'Pas utilisé' : st.connected ? 'Connecté' : 'Déconnecté : vérifie qu’il est ouvert'];
+  const cf = t.mode === 'aucun' ? 'Pas utilisé' : t.state === 'starting' ? 'Connexion…' : t.state !== 'on' ? t.error || 'Arrêté' : t.reachable === false ? 'Lancé, mais pas joignable depuis Internet' : t.reachable ? 'En ligne' : 'Lancé, vérification…';
+  const rows = [
+    ['tunnel', 'Cloudflare', t.mode !== 'aucun', t.state === 'on' && t.reachable !== false, cf],
+    ['chat', 'Chat Twitch', !!s.twitchChannel, s.sources?.chat, !s.twitchChannel ? 'Chaîne pas réglée' : s.sources?.chat ? 'Connecté' : 'Déconnecté'],
+    target('obs', 'OBS', r.obsStatus),
+    target('streamlabs', 'Streamlabs', r.streamlabsStatus),
+    ['spotify', 'Spotify', s.modules?.spotify !== false, true, s.modules?.spotify === false ? 'Coupé' : s.spotify ? 'Titre reçu' : 'Rien en lecture'],
+  ];
+  html($('links'), rows.map(([k, name, on, ok, txt]) => `<li><i class="dot ${!on ? 'off' : ok ? 'ok' : ''}" aria-hidden="true"></i><b>${name}</b><span>${esc(txt)}</span>${on ? `<button data-relaunch="${k}" aria-label="Relancer ${name}">Relancer</button>` : ''}</li>`).join(''));
+  const bad = rows.filter(([, , on, ok]) => on && !ok).length;
+  $('linkSum').textContent = bad ? `${bad} à vérifier` : 'OK';
+  $('linkSum').classList.toggle('bad', bad > 0);
+}
+
 // ---------- Mode, compte, session ----------
 function renderMode(s) {
   for (const b of all('[data-queue]')) b.setAttribute('aria-pressed', String(b.dataset.queue === s.queue));
@@ -126,6 +146,11 @@ function renderFeed() {
 
 // ---------- Actions ----------
 onClick({
+  '#appRestart': async () => {
+    if (!confirm('Redémarrer l’appli ?\n\nL’overlay disparaît environ 3 secondes. Tes réglages et tes points sont gardés, et ton live continue.')) return;
+    const r = await api('restart');
+    toast(r.restarting ? 'Redémarrage…' : 'Ferme la fenêtre noire de l’overlay et relance « Overlay CS2 »');
+  },
   '[data-scene]': (b) => api('regie', { scene: b.dataset.scene }),
   '#pauseBtn': () => api('regie', { pause: 15 }),
   '#resumeBtn': () => api('regie', { resume: true }),
@@ -154,7 +179,8 @@ onChange({
 });
 
 start({
-  state: (s) => { renderStrip(s); renderMode(s); renderDelay(s.delay || {}); renderAsks(s.games || {}); },
-  regie: renderRegie,
+  state: (s) => { renderStrip(s); renderMode(s); renderDelay(s.delay || {}); renderAsks(s.games || {}); renderLinks(); },
+  regie: (r) => { renderRegie(r); renderLinks(); },
+  tunnel: renderLinks,
   feed: (list) => { events = list; renderFeed(); },
 }, '&feed=1');

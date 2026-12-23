@@ -36,3 +36,19 @@ test('démo : pas de tunnel', () => {
   const t = new Tunnel({ config: { tunnel: { mode: 'rapide', exe } }, publicPort: 4178, demo: true });
   assert.equal(t.status().mode, 'aucun');
 });
+
+test('relancer : un nouveau cloudflared, l’ancien ne parle plus, config relue', { skip }, async () => {
+  const t = new Tunnel({ config: { tunnel: { mode: 'fixe', exe, token: 'mauvais' } }, publicPort: 4178 });
+  await until(t, (s) => s.state === 'error');
+  t.restart({ mode: 'fixe', exe, token: 'bon-token', url: 'nightbot.exemple.fr' });
+  await until(t, (s) => s.state === 'on');
+  const first = t.child;
+  t.restart({ mode: 'fixe', exe, token: 'bon-token', url: 'nightbot.exemple.fr' });
+  assert.equal(t.status().state, 'starting');
+  await until(t, (s) => s.state === 'on');
+  assert.notEqual(t.child.pid, first.pid);
+  if (first.exitCode == null && first.signalCode == null) await once(first, 'exit');
+  assert.equal(t.status().state, 'on'); // l'arrêt de l'ancien ne compte pas comme une panne
+  assert.throws(() => t.restart({ mode: 'aucun' }), /étape 6/);
+  t.stop();
+});

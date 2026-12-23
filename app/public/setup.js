@@ -327,6 +327,12 @@ $('cfInstall').addEventListener('click', (e) => busy(e.currentTarget, async () =
 }));
 $('tunnelCheck').addEventListener('click', async () => { toast('Test en cours…'); await api('tunnelCheck').catch(() => {}); });
 
+let tunnelMode = 'aucun';
+$('tunnelAgain').addEventListener('click', async () => {
+  if (tunnelMode === 'rapide' && !confirm('Relancer Cloudflare ?\n\nTon adresse est temporaire : elle va changer, et il faudra recopier les commandes dans Nightbot.')) return;
+  try { await api('relaunch', { what: 'tunnel' }); toast('Relancé'); } catch (err) { toast(err.message); }
+});
+
 // ---------- états en direct ----------
 function renderTunnel(t) {
   if (!t) return;
@@ -340,6 +346,8 @@ function renderTunnel(t) {
   setText($('tunnelTxt'), msg);
   $('tunnelDot').classList.toggle('ok', t.state === 'on' && t.reachable !== false);
   $('tunnelCheck').hidden = !(t.state === 'on' && t.url);
+  $('tunnelAgain').hidden = t.mode === 'aucun';
+  tunnelMode = t.mode;
 }
 function state(el, ok, text) {
   setText($(el), text);

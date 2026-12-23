@@ -135,6 +135,14 @@ setInterval(() => { for (const c of clients) c.write(': ping\n\n'); }, 20_000).u
 
 const actions = {
   async tunnelCheck() { await tunnel.check(); },
+  // Relance une connexion, ou toutes celles qui sont réglées (« tout »)
+  relaunch(b) {
+    const one = (k) => (k === 'tunnel' ? tunnel.restart(loadConfig().tunnel) : hub.relaunch(k));
+    if (b.what !== 'tout') return one(b.what);
+    let done = 0;
+    for (const k of ['tunnel', 'chat', 'obs', 'streamlabs', 'spotify']) { try { one(k); done++; } catch {} } // pas réglée : on passe
+    if (!done) throw new Error('Aucune connexion à relancer.');
+  },
   // ----- page Configuration
   async configGet() { return { config: await publicConfig(), demo, supervised, tunnel: tunnel.status() }; },
   async configSave(b) {

@@ -71,6 +71,7 @@ export class Spotify extends EventEmitter {
     ps.on('error', () => {});
     ps.on('close', () => { if (this.wanted && this.ps === ps) setTimeout(() => { if (this.wanted && this.ps === ps) this.spawn(); }, 5000).unref(); });
   }
+  restart() { this.close(); this.spawn(); }
   close() {
     const ps = this.ps;
     this.ps = null;
