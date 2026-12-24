@@ -25,14 +25,14 @@ function fake(commands = [], { expired = false } = {}) {
 }
 
 test('liste des commandes : uniques, 400 caractères max, adresses connues', () => {
-  const l = commandList(H, { command: '!discord', link: 'https://discord.gg/exemple' });
+  const l = commandList(H, [{ command: '!discord', reply: 'Rejoins : https://discord.gg/exemple' }, { command: '!Discord', reply: 'double' }, { command: '!vide', reply: '' }]);
   assert.equal(new Set(l.map((c) => c.name)).size, l.length);
   for (const c of l) {
     assert.match(c.name, /^![a-z]+$/); assert.ok(c.message.length <= 400 && c.message.length > 5, c.name); assert.ok(c.coolDown >= 5);
     assert.ok(!c.message.startsWith('!addcom'));
     const m = /\/nightbot\/([a-z]+)/.exec(c.message); if (m) assert.ok(COMMANDS.includes(m[1]), c.name);
   }
-  assert.ok(l.some((c) => c.name === '!discord') && l.some((c) => c.name === '!prono'));
+  assert.ok(l.some((c) => c.name === '!discord') && l.some((c) => c.name === '!prono') && !l.some((c) => c.name === '!vide'));
 });
 
 test('envoi : ajoute, corrige l’adresse, ne touche pas aux commandes du streamer', async () => {
@@ -79,4 +79,11 @@ test('connexion : adresse d’accord, state vérifié, secrets jamais montrés',
   await f.api.callback({ code: 'c', state: u.searchParams.get('state') });
   assert.equal(f.api.connected, true); assert.equal(f.api.status().channel.name, 'Moi');
   assert.ok(!/zzzz|cccc|r2/.test(JSON.stringify(f.api.status())));
+});
+
+test('réponse de bandeau changée : mise à jour seulement si le texte venait de l’appli', async () => {
+  const f = fake([{ _id: '1', name: '!insta', message: 'ancien' }, { _id: '2', name: '!site', message: 'écrit par le streamer' }]);
+  const out = await f.api.sync({ host: H, banners: [{ command: '!insta', reply: 'nouveau', sent: 'ancien' }, { command: '!site', reply: 'autre', sent: '' }] });
+  assert.deepEqual([out.updated, out.kept], [['!insta'], ['!site']]);
+  assert.equal(f.commands[0].message, 'nouveau'); assert.equal(f.commands[1].message, 'écrit par le streamer');
 });

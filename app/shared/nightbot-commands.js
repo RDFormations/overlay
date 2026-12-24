@@ -20,14 +20,14 @@ export function nbText(cmd, cd, arg, host) {
 }
 export const nbMessage = (text) => text.replace(/^!addcom (?:-\S+ )*!\S+ /, '');
 
-// [{ name, coolDown, message }] pour l'API Nightbot. banner : commande Discord réglée dans l'appli.
-export function commandList(host, banner) {
+// [{ name, coolDown, message }] pour l'API Nightbot. banners : bandeaux du streamer qui ont une commande et une réponse (was = ancien texte envoyé).
+export function commandList(host, banners = []) {
   const parse = (text) => ({ name: /(![^\s=]+) /.exec(text.slice(7))[1], coolDown: Number(/-cd=(\d+)/.exec(text)[1]), message: nbMessage(text) });
   const out = [
     ...NB.map(([cmd, cd, arg]) => parse(nbText(cmd, cd, arg, host))),
     ...['main', 'smurf'].map((a) => ({ name: `!${a}`, coolDown: 15, message: `$(urlfetch ${host}/nightbot/rank?acc=${a})` })),
     ...STATIC.map(([, text]) => parse(text)),
   ];
-  if (banner?.link && /^!\S+$/.test(banner.command || '')) out.push({ name: banner.command, coolDown: 15, message: `Rejoins le Discord : ${banner.link}` });
+  for (const b of banners) if (b.command && b.reply && !out.some((c) => c.name.toLowerCase() === b.command.toLowerCase())) out.push({ name: b.command, coolDown: 15, message: b.reply, was: b.sent });
   return out;
 }

@@ -108,10 +108,10 @@ export class NightbotApi extends EventEmitter {
 
   queue(fn) { const p = this.job.then(fn); this.job = p.catch(() => {}); return p; }
   // Ajoute ce qui manque, corrige l'adresse des commandes de l'appli, laisse les autres telles quelles
-  sync({ host, banner }) {
+  sync({ host, banners }) {
     const h = publicHost(host);
     if (!h) throw new Error('Il manque l’adresse publique : lance d’abord le tunnel (Configuration → Nightbot).');
-    return this.queue(() => this.run(h, commandList(h, banner), true));
+    return this.queue(() => this.run(h, commandList(h, banners), true));
   }
   // Nouvelle adresse du tunnel : corrige seulement les commandes déjà envoyées
   moved(host) {
@@ -127,11 +127,12 @@ export class NightbotApi extends EventEmitter {
       const c = have.get(w.name.toLowerCase());
       if (!c) {
         if (!add) continue;
-        await this.call('POST', 'commands', { ...w, userLevel: 'everyone' });
+        await this.call('POST', 'commands', { name: w.name, coolDown: w.coolDown, message: w.message, userLevel: 'everyone' });
         out.added.push(w.name);
       } else {
         const fixed = String(c.message).replace(OURS, host); // le reste du message, s'il a été personnalisé, ne bouge pas
-        if (fixed !== c.message) { await this.call('PUT', `commands/${encodeURIComponent(c._id)}`, { message: fixed }); out.updated.push(w.name); }
+        if (w.was && c.message === w.was && w.was !== w.message) { await this.call('PUT', `commands/${encodeURIComponent(c._id)}`, { message: w.message }); out.updated.push(w.name); }
+        else if (fixed !== c.message) { await this.call('PUT', `commands/${encodeURIComponent(c._id)}`, { message: fixed }); out.updated.push(w.name); }
         else if (c.message === w.message || c.message.includes(`${host}/nightbot/`)) { out.same++; continue; }
         else { out.kept.push(w.name); continue; }
       }

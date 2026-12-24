@@ -150,7 +150,7 @@ export class ChatGames extends EventEmitter {
     if (this.roundProno.result && this.roundProno.result.until < Date.now()) { this.roundProno.result = null; ch = true; }
     if (ch) this.emit('change');
   }
-  showModule(module, force = false) {
+  showModule(module, force = false, item) {
     if (!force) {
       if (!this.cfg.mixedModules) return false;
       if (this.liveRound) return false; // rien pendant un round
@@ -158,7 +158,7 @@ export class ChatGames extends EventEmitter {
       if (Date.now() - last < (COOLDOWN[module] || 10_000)) return false;
     }
     this.lastTrigger[module] = Date.now();
-    this.trigger = { module, until: Date.now() + (MIXED[module] || 8000) };
+    this.trigger = { module, until: Date.now() + (MIXED[module] || 8000), ...(item && { item }) };
     this.emit('change');
     return true;
   }

@@ -90,6 +90,7 @@ body.sc-brb #song { left: 1016px; top: 962px; width: 360px; }
 #banner .t { font-weight: 800; font-size: 24px; line-height: 1.1; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #banner .c { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-family: 'Barlow'; font-weight: 600; font-size: 17px; white-space: nowrap; }
 #banner .key { display: inline-flex; align-items: center; min-width: 0; height: 28px; padding: 0 8px; background: var(--acc); color: var(--acc-ink); font-family: 'BarlowC'; font-weight: 800; font-size: 21px; }
+#banner .free { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #banner .key i { font-style: normal; }
 #banner .key u { width: 2px; height: 18px; margin-left: 2px; background: currentColor; }
 #banner .tape { position: absolute; left: 0; right: -20px; bottom: 0; height: 5px; background-size: 19.8px 100%; }

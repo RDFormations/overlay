@@ -9,6 +9,7 @@ import { Hub } from './hub.js';
 import { nightbotReply, COMMANDS } from '../shared/nightbot.js';
 import { startDemo } from './demo.js';
 import { THEMES } from '../shared/themes.js';
+import { MAX_BANNERS, cleanBanner, isTaken } from '../shared/banners.js';
 import { Tunnel } from './tunnel.js';
 import { NightbotApi } from './nightbot-api.js';
 import { splitStreamlabsUrl } from './regie/streamlabs-url.js';
@@ -179,7 +180,10 @@ const actions = {
   async nightbotDisconnect() { await nightbotApi.disconnect(); return { nightbot: nightbotApi.status() }; },
   async nightbotJoin() { await nightbotApi.join(); return { nightbot: nightbotApi.status() }; },
   async nightbotSync(b) {
-    const result = await nightbotApi.sync({ host: tunnel.status().url || b.host, banner: settings.data.banner });
+    const result = await nightbotApi.sync({ host: tunnel.status().url || b.host, banners: settings.data.banner.items });
+    // On retient le texte envoyé : s'il change ici, l'appli saura que la commande est la sienne
+    for (const x of settings.data.banner.items) if (x.reply && x.command && !result.kept.includes(x.command)) x.sent = x.reply;
+    settings.save();
     return { result, nightbot: nightbotApi.status() };
   },
   clipNow() { hub.clips.manual(); },
@@ -248,13 +252,20 @@ const actions = {
       const n = b.banner;
       const int = (v, min, max) => Math.max(min, Math.min(max, Math.round(Number(v) || 0)));
       if ('on' in n) s.banner.on = !!n.on;
-      if ('title' in n) s.banner.title = String(n.title ?? '').trim().slice(0, 28);
-      if ('command' in n) s.banner.command = `!${String(n.command ?? '').trim().replace(/^!+/, '').replace(/\s+/g, '').slice(0, 16) || 'discord'}`;
       if ('every' in n) s.banner.every = int(n.every, 0, 60);
       if ('seconds' in n) s.banner.seconds = int(n.seconds, 5, 60);
-      if ('link' in n) {
-        const l = String(n.link ?? '').trim().replace(/^(https?:\/\/)?/i, 'https://');
-        s.banner.link = /^https:\/\/(www\.)?(discord\.gg|discord\.com\/invite)\/[\w-]{2,64}\/?$/i.test(l) ? l : '';
+      const items = s.banner.items;
+      if (n.add) {
+        if (items.length >= MAX_BANNERS) throw new Error(`${MAX_BANNERS} bandeaux au maximum`);
+        items.push(cleanBanner({ id: `b${Date.now().toString(36)}` }));
+      }
+      if (n.remove) s.banner.items = items.filter((x) => x.id !== n.remove);
+      if (n.item) {
+        const i = items.findIndex((x) => x.id === n.item.id);
+        if (i < 0) throw new Error('Ce bandeau n’existe plus');
+        const next = cleanBanner({ ...items[i], ...n.item, sent: items[i].sent });
+        if (next.reply && isTaken(next.command)) throw new Error(`${next.command} est déjà une commande de l’appli : choisis un autre nom, ou laisse la réponse vide`);
+        items[i] = next;
       }
     }
     if (b.modules && 'spotify' in b.modules && !demo) hub.spotify.set(s.modules.spotify);
@@ -331,7 +342,7 @@ const actions = {
     const name = b.name ? String(b.name).slice(0, 25) : 'test';
     hub.onChat({ id: `test-${Date.now()}-${Math.random()}`, user: name.toLowerCase(), displayName: name, color: null, role, badges: [], text, emotes: [], isFirstMessage: false });
   },
-  showModule(b) { hub.games.showModule(String(b.module), true); },
+  showModule(b) { hub.games.showModule(String(b.module), true, b.item ? String(b.item) : undefined); },
   showScoreboard() { if (hub.lastScoreboard) { hub.scoreboardUntil = Date.now() + 12_000; setTimeout(() => hub.changed(), 12_100); hub.changed(); } },
   moderate(b) { hub.games.moderate(b.kind === 'q' ? 'q' : 'defi', b.id, b.action === 'show' ? 'show' : 'drop'); },
   clearShown(b) { hub.games.clearShown(b.kind === 'q' ? 'q' : 'defi'); },

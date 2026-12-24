@@ -311,13 +311,15 @@ Le titre, l'artiste et la pochette de ce que tu écoutes, au-dessus de la cam. *
 - `!song` dans le chat donne le titre (commande à ajouter dans Nightbot, comme les autres).
 - Si Windows ne donne pas la session, l'appli lit le titre de la fenêtre Spotify : titre et artiste, sans pochette.
 
-### Bandeau « Tape !discord »
+### Bandeaux sous la cam
 
 ![Bandeau sous la cam](docs/screenshots/24-bandeau-discord.jpg)
 
-Un bandeau animé juste sous la cam. Par défaut il passe 20 secondes toutes les 5 minutes. **Réglages → Bandeau et musique** : texte, commande, fréquence, durée, ou coupé.
+Des bandeaux animés juste sous la cam, qui tournent : Discord, Insta, horaires, code promo… Jusqu'à 8. Tout est dans **Réglages → Bandeau et musique**.
 
-Pour que Nightbot réponde à `!discord` : mets ton lien d'invitation, clique **Copier la commande Nightbot**, colle dans ton chat Twitch. Pas besoin de Cloudflare pour celle-là.
+- **Ajouter un bandeau** : un texte du haut, puis soit une commande (« Tape !insta dans le chat »), soit une simple ligne de texte.
+- **La rotation** : un bandeau à chaque passage (toutes les 5 minutes au départ, pendant 20 secondes), puis le suivant. En « Tout le temps », ils s'enchaînent. Sur les scènes Prélive et Fin, ils s'enchaînent toujours.
+- **La réponse de Nightbot** : écris-la dans le bandeau, puis **Réglages → Commandes Nightbot → Envoyer toutes les commandes**. Sans compte connecté : **Copier pour le chat**, et colle dans ton chat Twitch. Pas besoin de Cloudflare pour la copie.
 
 ### Durée des messages du chat
 

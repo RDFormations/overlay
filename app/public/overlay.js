@@ -1,3 +1,4 @@
+import { currentBanner } from '/shared/banners.js';
 import { watchBuild } from './updates.js';
 // Overlay : lit /events (SSE) et met à jour des modules toujours présents dans le DOM.
 // Rien ne bouge pendant un round, sauf le chiffre de kills.
@@ -198,16 +199,20 @@ function render(s) {
   prev = s;
 }
 
-// Bandeau sous la cam : calé sur l'horloge, donc au même moment dans toutes les scènes
+// Bandeaux sous la cam : calés sur l'horloge, donc au même moment dans toutes les scènes
 function renderBanner(s) {
-  const b = s.banner;
-  if (!b) return;
+  if (!s.banner) return;
   const now = Date.now();
-  const forced = s.games?.trigger?.module === 'banner' && s.games.trigger.until > now;
-  const on = forced || (b.on && (SCENE === 'prelive' || SCENE === 'fin')) || (b.on && (!b.every || now % (b.every * 60_000) < b.seconds * 1000));
-  const letters = [...b.command].map((c, i) => `<i style="--i:${i}">${esc(c)}</i>`).join('');
-  put('bannerIn', `<div class="t">${esc(b.title)}</div><div class="c"><span>Tape</span><span class="key">${letters}<u></u></span><span>dans le chat</span></div><div class="tape"></div><div class="shine"></div>`);
-  show('banner', !!on);
+  const tr = s.games?.trigger;
+  const forced = tr?.module === 'banner' && tr.until > now;
+  const always = SCENE === 'prelive' || SCENE === 'fin';
+  const b = (forced && (s.banner.items.find((x) => x.id === tr.item) || currentBanner({ ...s.banner, on: true }, now, true))) || currentBanner(s.banner, now, always);
+  if (b) {
+    const letters = [...b.command].map((c, i) => `<i style="--i:${i}">${esc(c)}</i>`).join('');
+    const low = b.command ? `<div class="c"><span>Tape</span><span class="key">${letters}<u></u></span><span>dans le chat</span></div>` : b.text ? `<div class="c"><span class="free">${esc(b.text)}</span></div>` : '';
+    put('bannerIn', `<div class="t">${esc(b.title)}</div>${low}<div class="tape"></div><div class="shine"></div>`);
+  }
+  show('banner', !!b);
 }
 setInterval(() => { if (prev) { renderBanner(prev); renderSong(prev); } }, 1000);
 

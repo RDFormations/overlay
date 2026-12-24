@@ -18,8 +18,8 @@ function renderScreen(s) {
     const v = s.banner?.[el.dataset.banner];
     if (el.type === 'checkbox') el.checked = !!v;
     else if (el.tagName === 'SELECT') pick(el, v);
-    else fill(el, v);
   }
+  renderBanners(s.banner);
   pick($('transition'), s.transition?.style || 'bandes');
   pick($('spotifySeconds'), s.modules?.spotifySeconds || 0);
   pick($('chatSeconds'), s.modules?.chatSeconds || 0);
@@ -28,6 +28,34 @@ function renderScreen(s) {
   fill($('liveOp'), Math.round((s.modules?.liveOpacity ?? 0.5) * 100));
   $('liveOpOut').textContent = `${$('liveOp').value} %`;
   $('liveOp').disabled = s.modules?.liveFade === false;
+}
+function renderBanners(b) {
+  const box = $('bannerList');
+  const ids = b.items.map((x) => x.id).join();
+  if (box.dataset.ids !== ids) {
+    box.dataset.ids = ids;
+    box.innerHTML = b.items.map((x, i) => `<fieldset class="bn" data-id="${esc(x.id)}"><legend>Bandeau ${i + 1}</legend>
+      <label class="tog"><input type="checkbox" data-bk="on"> Dans la rotation</label>
+      <div class="row2">
+        <label class="field">Texte du haut<input data-bk="title" maxlength="28" placeholder="exemple : Suis-moi sur Insta"></label>
+        <label class="field">Commande à taper (vide = aucune)<input data-bk="command" maxlength="17" placeholder="exemple : !insta"></label>
+        <label class="field">Ligne du bas, sans commande<input data-bk="text" maxlength="36" placeholder="exemple : Live tous les soirs à 21 h"></label>
+        <label class="field">Réponse de Nightbot<input data-bk="reply" maxlength="380" autocomplete="off" placeholder="exemple : Mon Insta : https://…"></label>
+      </div>
+      <div class="btns"><button data-bshow="${esc(x.id)}">Voir</button><button data-bcopy="${esc(x.id)}">Copier pour le chat</button><button data-bdel="${esc(x.id)}" class="danger">Supprimer</button></div></fieldset>`).join('');
+  }
+  for (const x of b.items) {
+    const f = box.querySelector(`[data-id="${CSS.escape(x.id)}"]`);
+    for (const el of f.querySelectorAll('[data-bk]')) if (el.type === 'checkbox') el.checked = x.on; else fill(el, x[el.dataset.bk]);
+    f.querySelector('[data-bk=text]').disabled = !!x.command;
+    f.querySelector('[data-bk=reply]').disabled = !x.command;
+    f.querySelector('[data-bshow]').disabled = !x.title;
+    f.querySelector('[data-bcopy]').disabled = !x.command || !x.reply;
+  }
+  const n = b.items.filter((x) => x.on && x.title).length;
+  $('bannerTxt').textContent = !b.on ? 'Coupés' : !n ? 'Aucun bandeau dans la rotation : écris au moins un texte du haut.' : n === 1 ? 'Un seul bandeau dans la rotation.'
+    : b.every ? `${n} bandeaux tournent : un à chaque passage, puis le suivant. Chacun revient toutes les ${n * b.every} minutes.` : `${n} bandeaux tournent, un nouveau toutes les ${b.seconds} secondes.`;
+  $('bannerAdd').disabled = b.items.length >= 8;
 }
 $('liveOp').addEventListener('input', (e) => { $('liveOpOut').textContent = `${e.target.value} %`; });
 
@@ -196,7 +224,7 @@ function renderNbAccount(n) {
   const l = n.last;
   setText($('nbLast'), n.error || (!l ? '' : l.error ? l.error : [
     l.added.length && `Ajoutées : ${names(l.added)}`,
-    l.updated.length && `Adresse corrigée : ${names(l.updated)}`,
+    l.updated.length && `Mises à jour : ${names(l.updated)}`,
     l.same && `Déjà bonnes : ${l.same}`,
     l.kept.length && `Pas touchées, car tu as déjà ton propre texte : ${names(l.kept)}`,
   ].filter(Boolean).join(' · ')));
@@ -214,12 +242,18 @@ onClick({
   '#nbJoin': (b) => nbAction(b, 'nightbotJoin'),
   '#tunnelCheck': async () => { toast('Test en cours…'); await api('tunnelCheck', {}); },
   '#transTest': async () => { if (cur.S?.transition?.style === 'aucune') return toast('Choisis d’abord Bandes ou Volets'); await api('testTransition'); toast('Animation lancée sur l’overlay'); },
-  '#bannerCmd': async () => {
-    const { link, command } = cur.S?.banner || {};
-    if (!link) return toast('Mets d’abord ton lien d’invitation Discord');
-    await navigator.clipboard.writeText(`!addcom -cd=15 ${command} Rejoins le Discord : ${link}`);
+  '#bannerAdd': async () => {
+    await api('settings', { banner: { add: true } });
+    setTimeout(() => $('bannerList').querySelector('.bn:last-child [data-bk=title]')?.focus(), 300);
+  },
+  '[data-bshow]': async (b) => { await api('showModule', { module: 'banner', item: b.dataset.bshow }); toast('Bandeau affiché 8 s'); },
+  '[data-bcopy]': async (b) => {
+    const x = cur.S.banner.items.find((i) => i.id === b.dataset.bcopy);
+    if (!x?.command || !x.reply) return toast('Il faut une commande et une réponse');
+    await navigator.clipboard.writeText(`!addcom -cd=15 ${x.command} ${x.reply}`);
     toast('Copié : colle-le dans ton chat Twitch');
   },
+  '[data-bdel]': async (b) => { if (confirm('Supprimer ce bandeau ?')) await api('settings', { banner: { remove: b.dataset.bdel } }); },
   '[data-copy]': async (b) => {
     if (b.dataset.copy.includes('PUBLIC_HOST')) { $('nbNoHost').scrollIntoView({ block: 'center' }); return toast('Rien copié : il manque l’adresse publique'); }
     await navigator.clipboard.writeText(b.dataset.copy);
@@ -265,16 +299,12 @@ onClick({
   },
 });
 
-const DISCORD = /^(https?:\/\/)?(www\.)?(discord\.gg|discord\.com\/invite)\/[\w-]{2,64}\/?$/i;
 const save = async (el, body, msg) => { await api('settings', body); clean(el); if (el.type !== 'checkbox') el.blur(); if (msg) toast(msg); };
 onChange({
   '[data-module]': (el) => save(el, { modules: { [el.dataset.module]: el.checked } }),
   '[data-scene-text]': (el) => save(el, { scenes: { [el.dataset.sceneText]: el.value } }, 'Texte mis à jour'),
-  '[data-banner]': (el) => {
-    const v = el.value.trim();
-    if (el.dataset.banner === 'link' && v && !DISCORD.test(v)) return toast('Ce n’est pas un lien d’invitation Discord (discord.gg/…)');
-    return save(el, { banner: { [el.dataset.banner]: el.type === 'checkbox' ? el.checked : el.value } }, 'Bandeau mis à jour');
-  },
+  '[data-banner]': (el) => save(el, { banner: { [el.dataset.banner]: el.type === 'checkbox' ? el.checked : el.value } }, 'Bandeaux mis à jour'),
+  '[data-bk]': (el) => save(el, { banner: { item: { id: el.closest('.bn').dataset.id, [el.dataset.bk]: el.type === 'checkbox' ? el.checked : el.value } } }, 'Bandeau mis à jour'),
   '#transition': (el) => save(el, { transition: el.value }, 'Animation mise à jour'),
   '#spotifySeconds': (el) => save(el, { modules: { spotifySeconds: Number(el.value) } }, 'Affichage de la musique mis à jour'),
   '#chatSeconds': (el) => save(el, { modules: { chatSeconds: Number(el.value) } }, 'Durée des messages mise à jour'),

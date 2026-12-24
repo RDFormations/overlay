@@ -190,3 +190,7 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--acc); outline-
 }
 a.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; background: var(--soft); color: var(--text); border: 2px solid var(--line); font: 700 16px BarlowC, sans-serif; text-transform: uppercase; letter-spacing: .04em; text-decoration: none; }
 a.btn:hover { border-color: var(--dim); }
+
+.bn { border: 0; border-left: 3px solid var(--acc); margin: 0 0 32px; padding: 0 0 0 20px; min-width: 0; }
+.bn legend { font-weight: 700; font-size: 18px; padding: 0; }
+.bn input:disabled { opacity: .4; }

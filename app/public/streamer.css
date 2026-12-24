@@ -1,6 +1,6 @@
 /* Mode streamer. Par défaut TOUT champ est couvert ; seuls ceux de la liste :not() restent lisibles
    (utiles en live et sans donnée personnelle). Un nouveau champ est donc caché d'office. */
-.streamer :is(input:not([type=checkbox], [type=radio], [type=range]), textarea, select):not(#delaySec, #chatSeconds, #spotifySeconds, #transition, #clipsMin, [data-banner]:not([data-banner=link]), #testText, #testRole, #simApp, #boardFilter, #giveUser, #giveDelta, #mapPool, [data-rule], [data-scene-text], #rules [data-k], .lc-form *, #chat *),
+.streamer :is(input:not([type=checkbox], [type=radio], [type=range]), textarea, select):not(#delaySec, #chatSeconds, #spotifySeconds, #transition, #clipsMin, [data-banner], [data-bk]:not([data-bk=reply]), #testText, #testRole, #simApp, #boardFilter, #giveUser, #giveDelta, #mapPool, [data-rule], [data-scene-text], #rules [data-k], .lc-form *, #chat *),
 .streamer :is(#nbList code, #nbList .reply, #sceneList code, #slUrls code, #cfgInfo p, #log li, #nowSub, .target .st, #twCode, #twState, #nbState, #nbAccTxt) {
   color: transparent !important;
   text-shadow: none !important;

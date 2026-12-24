@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, existsSync, renameSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { backupFile, backupJson } from './filebackup.js';
 import { ROOT } from './config.js';
+import { migrateBanners } from '../shared/banners.js';
 
 export const DEFAULT_RULES = [
   { id: 'game',    label: 'CS2 au premier plan, en jeu',          obs: 'Jeu',        streamlabs: 'Jeu',        delayMs: 0,    enabled: true },
@@ -32,7 +33,8 @@ export function defaultSettings() {
     faceitSession: { open: false, startedAt: null, startElo: null },
     modules: { chat: true, cam: true, stats: true, fiche: true, chatSeconds: 0, spotify: true, spotifySeconds: 0, liveFade: true, liveOpacity: 0.5 },
     manual: { dpi: null, aspectLabel: '', monitor: '1920x1080', crosshairShareCode: '' },
-    // Bandeau sous la cam. every = minutes entre deux passages (0 = toujours affiché), seconds = durée
+    // Bandeaux sous la cam : la liste est dans banner.items (shared/banners.js). title, command et link : ancien réglage, repris dans la liste.
+    // every = minutes entre deux passages (0 = toujours affiché), seconds = durée
     banner: { on: true, title: 'Rejoins le Discord', command: '!discord', every: 5, seconds: 20, link: '' },
     // Textes des écrans plein cadre (overlay.html?scene=prive / ?scene=brb)
     scenes: {
@@ -112,6 +114,7 @@ export class Settings {
         console.error(`[settings] ${this.warning} (${e.message})`);
       }
     }
+    this.data.banner.items = migrateBanners(this.data.banner);
     this._t = null;
   }
   get activeAccount() {

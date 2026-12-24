@@ -74,17 +74,21 @@
     <section id="habillage" data-tab="Bandeau et musique" data-note="Autour de la cam">
       <h1>Bandeau et musique</h1>
       <div class="card" id="bannerBox">
-        <h2>Bandeau sous la cam</h2>
-      <label class="tog"><input type="checkbox" data-banner="on"> Afficher le bandeau</label>
-      <label class="field">Texte du haut<input data-banner="title" maxlength="28"></label>
-      <label class="field">Commande à taper<input data-banner="command" maxlength="17"></label>
-      <label class="field">Il passe
-        <select data-banner="every"><option value="0">Tout le temps</option><option value="2">Toutes les 2 minutes</option><option value="5">Toutes les 5 minutes</option><option value="10">Toutes les 10 minutes</option><option value="15">Toutes les 15 minutes</option><option value="30">Toutes les 30 minutes</option></select></label>
-      <label class="field">Il reste à l'écran
+        <h2>Bandeaux sous la cam</h2>
+      <label class="tog"><input type="checkbox" data-banner="on"> Afficher les bandeaux</label>
+      <div class="row2">
+      <label class="field">Un bandeau passe
+        <select data-banner="every"><option value="0">Tout le temps</option><option value="1">Toutes les minutes</option><option value="2">Toutes les 2 minutes</option><option value="5">Toutes les 5 minutes</option><option value="10">Toutes les 10 minutes</option><option value="15">Toutes les 15 minutes</option><option value="30">Toutes les 30 minutes</option></select></label>
+      <label class="field">Chacun reste à l'écran
         <select data-banner="seconds"><option value="10">10 secondes</option><option value="20">20 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option></select></label>
-      <label class="field">Ton lien d'invitation Discord<input data-banner="link" placeholder="https://discord.gg/…" autocomplete="off"></label>
-      <p class="hint">Le lien sert à préparer la commande pour Nightbot. Prends une invitation qui n'expire jamais.</p>
-      <div class="btns"><button data-show="banner">Voir le bandeau</button><button id="bannerCmd">Copier la commande Nightbot</button></div>
+      </div>
+      <p class="hint" id="bannerTxt"></p>
+      </div>
+      <div class="card">
+        <h2>Tes bandeaux</h2>
+        <p class="hint">Avec une commande, le bandeau dit « Tape !commande dans le chat ». Sans commande, il montre ta ligne du bas. Si tu écris une réponse, Nightbot la donne quand quelqu'un tape la commande : envoie-la depuis <a href="#nightbot">Commandes Nightbot</a>, ou copie-la dans ton chat.</p>
+        <div id="bannerList"></div>
+        <div class="btns"><button id="bannerAdd" class="primary">Ajouter un bandeau</button></div>
       </div>
       <div class="card">
         <h2>Spotify</h2>
