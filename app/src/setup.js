@@ -1,6 +1,7 @@
 // Page Configuration (setup.html) : lecture / écriture de config.json depuis le navigateur.
 // Les secrets (clés, jetons, mots de passe) ne repartent JAMAIS vers le navigateur :
 // la page reçoit seulement « rempli / vide ». Un champ secret laissé vide garde l'ancienne valeur.
+import { extractToken, BAD_TOKEN } from './tunnel.js';
 import { readFile, writeFile, readdir, stat, rename } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
@@ -104,8 +105,9 @@ async function writeConfig(patch, { twitch, nightbot } = {}) {
     if (['aucun', 'rapide', 'fixe'].includes(patch.tunnel.mode)) c.tunnel.mode = patch.tunnel.mode;
     if ('url' in patch.tunnel) c.tunnel.url = cleanUrl(patch.tunnel.url);
     if ('exe' in patch.tunnel) c.tunnel.exe = str(patch.tunnel.exe);
-    // On accepte toute la commande copiée depuis Cloudflare : on n'en garde que le token (eyJ…)
-    secret(c.tunnel, 'token', patch.tunnel.token, (v) => (String(v).match(/eyJ[A-Za-z0-9+/=_-]{20,}/) || [str(v, 4000)])[0]);
+    // On accepte toute la commande copiée depuis Cloudflare : on n'en garde que le token (eyJ…).
+    // Token faux ou coupé : on refuse, l'ancien reste.
+    secret(c.tunnel, 'token', patch.tunnel.token, (v) => { const t = extractToken(v); if (!t) throw new Error(BAD_TOKEN); return t; });
   }
   if (patch.update) {
     if ('repo' in patch.update && /^[\w.-]+\/[\w.-]+$/.test(str(patch.update.repo))) c.update.repo = str(patch.update.repo);

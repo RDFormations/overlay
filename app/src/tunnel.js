@@ -29,6 +29,31 @@ export const cleanUrl = (u) => {
   return /^https?:\/\//i.test(s) ? s : `https://${s}`;
 };
 
+// Token d'un tunnel Cloudflare : du base64 qui contient { a: compte, s: secret, t: identifiant du tunnel }
+const validToken = (s) => {
+  try {
+    const o = JSON.parse(Buffer.from(s, 'base64').toString('utf8'));
+    return typeof o.a === 'string' && !!o.a && typeof o.s === 'string' && !!o.s && /^[0-9a-f-]{32,36}$/i.test(o.t);
+  } catch { return false; }
+};
+// Texte collé (token seul ou commande entière) → token propre, ou '' s'il est faux ou coupé.
+// Répare un token coupé par des retours à la ligne ou sans ses « = » de fin.
+export function extractToken(text) {
+  const s = String(text || '');
+  for (let i = s.indexOf('eyJ'); i >= 0; i = s.indexOf('eyJ', i + 3)) {
+    let t = '';
+    for (const part of s.slice(i).split(/\s+/)) {
+      const m = /^[A-Za-z0-9+/]*/.exec(part)[0];
+      t += m;
+      const full = t + '='.repeat((4 - (t.length % 4)) % 4);
+      if (validToken(full)) return full;
+      if (m !== part) break;
+    }
+  }
+  return '';
+}
+export const BAD_TOKEN = 'Token Cloudflare incomplet ou faux. Dans Cloudflare, recopie toute la commande avec le bouton de copie, puis recolle-la dans Configuration, étape 6.';
+
 export class Tunnel extends EventEmitter {
   constructor({ config, publicPort, demo = false }) {
     super();
@@ -41,10 +66,10 @@ export class Tunnel extends EventEmitter {
   }
   begin(t) {
     this.mode = this.demo ? 'aucun' : ['fixe', 'rapide'].includes(t.mode) ? t.mode : 'aucun';
-    this.token = t.token || '';
+    this.token = extractToken(t.token);
     this.exe = findCloudflared(t.exe);
     this.st = { mode: this.mode, state: 'off', url: this.mode === 'fixe' ? cleanUrl(t.url) : '', reachable: null, error: '' };
-    if (this.mode === 'fixe' && !this.token) this.set({ state: 'error', error: 'Token Cloudflare manquant : page Configuration, étape 6.' });
+    if (this.mode === 'fixe' && !this.token) this.set({ state: 'error', error: t.token ? BAD_TOKEN : 'Token Cloudflare manquant : page Configuration, étape 6.' });
     else if (this.mode !== 'aucun') this.start();
   }
   // Bouton « Relancer » : coupe cloudflared et le redémarre avec la configuration actuelle
@@ -94,18 +119,26 @@ export class Tunnel extends EventEmitter {
         const look = (left) => setTimeout(async () => { if (this.child === child && !(await this.check()) && left) look(left - 1); }, left === 2 ? 4000 : 10_000).unref();
         look(2);
       }
-      if (/Unauthorized|invalid token|failed to parse token/i.test(buf)) this.set({ error: 'Cloudflare refuse le token : recolle-le dans la page Configuration.' });
+      if (/Unauthorized|invalid token|token is not valid|failed to parse token/i.test(buf)) this.set({ error: 'Cloudflare refuse le token : recolle-le dans la page Configuration.' });
     };
     child.stdout.on('data', onData);
     child.stderr.on('data', onData);
     child.on('error', (e) => { if (this.child === child) this.fail(e); });
-    child.on('exit', (code) => {
+    child.on('close', (code) => { // « close » et pas « exit » : son dernier message est alors bien lu
       if (this.child !== child) return;
       this.child = null;
       if (this.stopped) return;
-      if (this.st.state !== 'error') this.set({ state: 'error', error: this.st.error || `cloudflared s'est arrêté (code ${code}). Nouvel essai dans 15 s.` });
+      if (this.st.state !== 'error') this.set({ state: 'error', error: this.st.error || `cloudflared s'est arrêté${this.why(buf) || ` (code ${code})`}. Nouvel essai dans 15 s.` });
       this.again();
     });
+  }
+
+  // Dernière erreur écrite par cloudflared, sans token ni adresse IP (la page peut passer en live)
+  why(buf) {
+    const lines = buf.split('\n').map((l) => l.trim()).filter(Boolean);
+    const l = lines.findLast((x) => /\bERR\b|error|failed/i.test(x)) || '';
+    const txt = l.replace(/^\S+Z\s+(ERR|FTL)\s+/, '').replaceAll(this.token || '\0', '…').replace(/\[?(?:[0-9a-f]{0,4}:){2,}[0-9a-f.]*\]?|\d{1,3}(?:\.\d{1,3}){3}/gi, '…').slice(0, 160);
+    return txt && ` : ${txt}`;
   }
 
   fail(e) {
