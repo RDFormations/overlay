@@ -103,9 +103,10 @@ function render(s) {
   const liveRound = g?.roundPhase === 'live';
   const mods = s.modules || { chat: true, cam: true, stats: true };
   document.body.classList.toggle('faceit', faceit);
-  // Les thèmes de couleur vont avec le style d'origine ; les autres styles ont leurs propres couleurs
+  // Couleurs : thèmes pour le style d'origine, palettes.css pour les autres
   const style = params.get('style') || s.style || 'origine';
   document.documentElement.dataset.style = style;
+  document.documentElement.dataset.palette = style === 'origine' ? '' : params.get('palette') || s.palette || '';
   document.documentElement.dataset.theme = style === 'origine' ? params.get('theme') || s.theme || 'tactique' : '';
   // Transparence pendant que le streamer joue : round live, en vie, pas en spectate
   const playing = !AWAY && mods.liveFade !== false && screen === 'live' && liveRound && !g?.spectating;

@@ -13,7 +13,7 @@ import { Recap } from './recap.js';
 import { Audience } from './audience.js';
 import { LiveShow } from './liveshow.js';
 import { StreamDelay } from './delay.js';
-import { themeId, styleId } from '../shared/themes.js';
+import { themeId, styleId, paletteId } from '../shared/themes.js';
 import { Foreground } from './regie/foreground.js';
 import { Obs } from './regie/obs.js';
 import { Streamlabs } from './regie/streamlabs.js';
@@ -379,6 +379,7 @@ export class Hub extends EventEmitter {
       streamerName: this.config.streamerName || acc?.label || '',
       queue: s.queue,
       style: styleId(s.style),
+      palette: styleId(s.style) === 'origine' ? themeId(s.theme) : paletteId(styleId(s.style), s.palettes?.[s.style]),
       theme: themeId(s.theme),
       streamerMode: !!s.streamerMode,
       delay: this.delay.status(),

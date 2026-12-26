@@ -22,6 +22,7 @@ export function defaultSettings() {
   return {
     queue: 'premier',
     style: 'origine',
+    palettes: {}, // style → palette ; vide = celle par défaut
     theme: 'tactique',
     transition: 'bandes', // entre les scènes : bandes, volets ou aucune
     streamerMode: false, // panneau et Configuration : valeurs cachées

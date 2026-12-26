@@ -1,0 +1,23 @@
+/* Palettes des styles : seulement des couleurs. La palette par défaut de chaque style est dans styles.css.
+   Liste et pastilles : shared/themes.js */
+:root[data-style="antenne"][data-palette="or"] { --ink: #141414; --ink2: #2d2c2a; --panel: #141414; --dim: #b5b2aa; --acc-ink: #141414; --key: #d9a928; --page: #0e0e0e; --soft: #1e1e1d; }
+:root[data-style="antenne"][data-palette="terrain"] { --ink: #0c2a20; --ink2: #1a4636; --panel: #0c2a20; --dim: #a5c4b6; --acc-ink: #0c2a20; --win: #5fcf8d; --loss: #f0625d; --key: #f0c419; --page: #0c2a20; --soft: #11362a; }
+:root[data-style="antenne"][data-palette="bordeaux"] { --ink: #30101a; --ink2: #51222f; --panel: #30101a; --paper: #fff4e4; --dim: #d3b0b4; --acc: #fff4e4; --acc-faceit: #fff4e4; --acc-ink: #30101a; --win: #57b983; --loss: #e5525c; --key: #e9a15b; --page: #30101a; --soft: #3e1723; }
+:root[data-style="antenne"][data-palette="jour"] { --ink: #ffffff; --ink2: #dfe5ec; --panel: #ffffff; --paper: #14243a; --dim: #55657a; --acc: #14243a; --acc-faceit: #14243a; --acc-ink: #ffffff; --win: #1f8a4f; --loss: #cc2f3e; --key: #dd3b4a; --page: #edf1f5; --soft: #ffffff; }
+/* Couleur de repère claire : texte foncé dessus */
+:root:is([data-palette="or"], [data-palette="terrain"], [data-palette="bordeaux"]) #rail .defi { color: #141414; }
+
+:root[data-style="epure"][data-palette="ambre"] { --ink: #1b1815; --panel: rgba(27, 24, 21, .92); --dim: #d3cbc0; --acc: #ffc46b; --acc-faceit: #ffc46b; --win: #ffc46b; --loss: #ff8f85; }
+:root[data-style="epure"][data-palette="menthe"] { --ink: #141a18; --panel: rgba(20, 26, 24, .92); --dim: #c3cfca; --acc: #8fe3bf; --acc-faceit: #8fe3bf; --win: #8fe3bf; }
+:root[data-style="epure"][data-palette="ciel"] { --ink: #14181d; --panel: rgba(20, 24, 29, .92); --dim: #c4ccd4; --acc: #9fd0ff; --acc-faceit: #9fd0ff; --win: #9fd0ff; }
+:root[data-style="epure"][data-palette="corail"] { --ink: #1c1716; --panel: rgba(28, 23, 22, .92); --dim: #d3c8c5; --acc: #ff9d8a; --acc-faceit: #ff9d8a; --win: #ff9d8a; --loss: #b9b0ae; }
+
+:root[data-style="compact"][data-palette="vert"] { --ink: #222826; --ink2: #33403b; --panel: #222826; --paper: #f3f6f4; --dim: #adbab4; --acc: #7fd1a0; --win: #7fd1a0; --page: #161b19; }
+:root[data-style="compact"][data-palette="jaune"] { --ink: #272622; --ink2: #3d3b34; --panel: #272622; --paper: #f6f5f1; --dim: #bab7ab; --acc: #f0c75e; --win: #f0c75e; --page: #1a1916; }
+:root[data-style="compact"][data-palette="violet"] { --ink: #29253a; --ink2: #3d3755; --panel: #29253a; --paper: #f5f3fa; --dim: #b9b2cf; --acc: #bda8f7; --win: #bda8f7; --page: #1b1828; }
+:root[data-style="compact"][data-palette="clair"] { --ink: #ffffff; --ink2: #e1e6ea; --panel: #ffffff; --paper: #1c2227; --dim: #59636b; --acc: #1d63b0; --acc-faceit: #b84a0c; --acc-ink: #ffffff; --win: #1d63b0; --loss: #c43c37; --page: #edf0f2; }
+
+/* Fonds clairs : les couleurs de pseudo Twitch sont calculées pour un fond sombre */
+:root[data-palette="jour"] .msg .who { background: #14243a; color: #ffffff; }
+:root[data-palette="clair"] .msg:not(.r-streamer) .who { color: #1c2227 !important; }
+:root:is([data-palette="jour"], [data-palette="clair"]) #dim { background: rgba(0, 0, 0, .35); }

@@ -298,9 +298,18 @@ Quatre styles, dans **Réglages → Style**. Le changement est immédiat, rien �
 
 ![Les quatre styles](docs/screenshots/32-styles.jpg)
 
-### Couleurs du style d'origine
+### Couleurs de chaque style
 
-Six thèmes, juste en dessous : **Tactique brut**, **Néon**, **Arctique**, **Désert**, **Rétro**, **Papier**. Chacun garde une couleur pour Premier et une pour Faceit. Les autres styles ont leurs propres couleurs.
+Juste en dessous du choix du style. Chaque style a ses palettes, et l'appli retient ton choix pour chacun :
+
+- **D'origine** : Tactique brut, Néon, Arctique, Désert, Rétro, Papier
+- **Antenne** : Bleu nuit, Noir et or, Vert terrain, Bordeaux, Jour (fond clair)
+- **Épuré** : Blanc, Ambre, Menthe, Ciel, Corail
+- **Compact** : Graphite et bleu, Graphite et vert, Graphite et jaune, Violet, Clair
+
+![Les palettes des nouveaux styles](docs/screenshots/33-palettes.jpg)
+
+Les six thèmes du style d'origine :
 
 ![Les six thèmes](docs/screenshots/19-themes.jpg)
 

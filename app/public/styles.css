@@ -44,7 +44,7 @@
 :root[data-style="antenne"] {
   --f1: 'ArchivoN', 'Arial Narrow', sans-serif; --f2: 'ArchivoN', 'Arial Narrow', sans-serif;
   --ink: #0d1d33; --ink2: #1b3251; --panel: #0d1d33; --paper: #ffffff; --dim: #a9b8cc;
-  --acc: #ffffff; --acc-faceit: #ffffff; --acc-ink: #0d1d33; --win: #37b26c; --loss: #dd3b4a; --key: #dd3b4a;
+  --acc: #ffffff; --acc-faceit: #ffffff; --acc-ink: #0d1d33; --win: #37b26c; --loss: #dd3b4a; --key: #dd3b4a; --page: #0d1d33; --soft: #142944;
 }
 [data-style="antenne"] body.faceit { --key: #ff6a13; }
 [data-style="antenne"] .tag { letter-spacing: .02em; font-weight: 700; }
@@ -117,13 +117,13 @@
 [data-style="antenne"] body.sc-prive #menu .last { min-height: 130px; }
 
 /* Écrans pleins : grand bandeau de titre */
-[data-style="antenne"] body:is(.sc-prive, .sc-brb) #scene { background: linear-gradient(#0d1d33, #0d1d33); }
+[data-style="antenne"] body:is(.sc-prive, .sc-brb) #scene { background: linear-gradient(var(--page), var(--page)); }
 [data-style="antenne"] #sceneIn .head { margin-left: 0; }
 [data-style="antenne"] #sceneIn .title, [data-style="antenne"] body:is(.sc-brb, .sc-prelive, .sc-fin) #sceneIn .title { width: fit-content; max-width: 860px; margin-top: 0; padding: 14px 34px 16px 26px; font-size: 104px; line-height: 1; text-transform: none; letter-spacing: -.01em; background: var(--paper); color: var(--ink); border-left: 14px solid var(--key); }
 [data-style="antenne"] #sceneIn .sub { font-weight: 500; }
 [data-style="antenne"] #sceneIn .cards > div { border-left-color: var(--key); }
 [data-style="antenne"] #sceneIn .g.w b { color: var(--win); }
-[data-style="antenne"] #menu .panel, [data-style="antenne"] #prono .panel { background: #142944; }
+[data-style="antenne"] #menu .panel, [data-style="antenne"] #prono .panel { background: var(--soft); }
 
 /* ====================== ÉPURÉ : du texte posé sur le jeu ====================== */
 :root[data-style="epure"] {
@@ -263,7 +263,7 @@
 :root[data-style="compact"] {
   --f1: 'PlexC', 'Arial Narrow', sans-serif; --f2: 'PlexC', 'Arial Narrow', sans-serif;
   --ink: #23272b; --ink2: #343a40; --panel: #23272b; --paper: #f4f5f6; --dim: #b1b8be;
-  --acc: #7ab8f0; --acc-faceit: #ff8d4d; --acc-ink: #14181b; --win: #7ab8f0; --loss: #e8706b;
+  --acc: #7ab8f0; --acc-faceit: #ff8d4d; --acc-ink: #14181b; --win: #7ab8f0; --loss: #e8706b; --page: #171a1d;
 }
 [data-style="compact"] .panel, [data-style="compact"] #toast .inner, [data-style="compact"] #spec .tag, [data-style="compact"] #mismatch .tag { border-radius: 4px; overflow: hidden; }
 [data-style="compact"] .tag { letter-spacing: 0; text-transform: none; font-weight: 600; font-size: 17px; }
@@ -344,7 +344,7 @@
 [data-style="compact"] #menu .q { border-radius: 3px; font-weight: 500; }
 [data-style="compact"] #menu .q { background: var(--ink2); }
 
-[data-style="compact"] body:is(.sc-prive, .sc-brb) #scene { background: linear-gradient(#171a1d, #171a1d); }
+[data-style="compact"] body:is(.sc-prive, .sc-brb) #scene { background: linear-gradient(var(--page), var(--page)); }
 [data-style="compact"] #sceneIn .head .tag { height: 32px; font-size: 20px; border-radius: 3px 0 0 3px; }
 [data-style="compact"] #sceneIn .head .tag.ghost { border-radius: 0 3px 3px 0; }
 [data-style="compact"] #sceneIn .title, [data-style="compact"] body:is(.sc-brb, .sc-prelive, .sc-fin) #sceneIn .title { font-size: 116px; font-weight: 700; line-height: 1.12; letter-spacing: -.02em; text-transform: none; }

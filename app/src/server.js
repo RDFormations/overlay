@@ -10,7 +10,7 @@ import { nightbotReply, COMMANDS } from '../shared/nightbot.js';
 import { startDemo } from './demo.js';
 import { cleanAlert } from './audience.js';
 import { parsePlaylist, playlistTitle } from './playlist.js';
-import { THEMES, STYLES } from '../shared/themes.js';
+import { THEMES, STYLES, PALETTES } from '../shared/themes.js';
 import { MAX_BANNERS, cleanBanner, isTaken } from '../shared/banners.js';
 import { Tunnel } from './tunnel.js';
 import { NightbotApi } from './nightbot-api.js';
@@ -244,6 +244,7 @@ const actions = {
     const s = settings.data;
     if (STYLES.some((t) => t.id === b.style)) s.style = b.style;
     if (THEMES.some((t) => t.id === b.theme)) s.theme = b.theme;
+    if (b.palette && PALETTES[s.style]?.some((p) => p.id === b.palette)) { if (s.style === 'origine') s.theme = b.palette; else s.palettes = { ...s.palettes, [s.style]: b.palette }; }
     if (TRANSITIONS.includes(b.transition)) s.transition = b.transition;
     if (typeof b.streamerMode === 'boolean') s.streamerMode = b.streamerMode;
     if (b.queue === 'premier' || b.queue === 'faceit') s.queue = b.queue;

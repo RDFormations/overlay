@@ -1,7 +1,7 @@
 // Page Réglages : ce qu'on change entre deux lives. Les actions du live sont dans live.js.
 import { $, all, api, clean, cur, esc, fill, html, onChange, onClick, RULE_TXT, setText, start, streamerOn, toast } from './admin.js';
 import { mountTabs } from './tabs.js';
-import { THEMES, STYLES } from '/shared/themes.js';
+import { STYLES, PALETTES } from '/shared/themes.js';
 import { NB, STATIC, nbText, nbMessage } from '/shared/nightbot-commands.js';
 
 mountTabs($('tabs'));
@@ -10,11 +10,18 @@ const pick = (el, v) => { if (document.activeElement !== el) el.value = String(v
 
 // ---------- Écran, thème, bandeau, musique ----------
 $('styles').innerHTML = STYLES.map((t) => `<button data-style-id="${t.id}"><img src="styles/${t.id}.jpg" alt="" width="480" height="270"><span>${t.label}</span><span class="hint">${t.note}</span></button>`).join('');
-$('themes').innerHTML = THEMES.map((t) => `<button data-theme-id="${t.id}"><span class="sw" aria-hidden="true">${t.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span><b>${t.label}</b><span class="hint">${t.note}</span></button>`).join('');
+let palFor = null;
+function renderPalettes(s) {
+  if (palFor !== s.style) {
+    palFor = s.style;
+    $('palTitle').textContent = `Couleurs du style ${STYLES.find((t) => t.id === s.style).label}`;
+    $('themes').innerHTML = PALETTES[s.style].map((t) => `<button data-palette-id="${t.id}"><span class="sw" aria-hidden="true">${t.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span><b>${t.label}</b><span class="hint">${t.note}</span></button>`).join('');
+  }
+  for (const b of all('[data-palette-id]')) b.setAttribute('aria-pressed', String(b.dataset.paletteId === s.palette));
+}
 function renderScreen(s) {
   for (const b of all('[data-style-id]')) b.setAttribute('aria-pressed', String(b.dataset.styleId === s.style));
-  $('themeCard').hidden = s.style !== 'origine';
-  for (const b of all('[data-theme-id]')) b.setAttribute('aria-pressed', String(b.dataset.themeId === s.theme));
+  renderPalettes(s);
   for (const el of all('[data-module]')) el.checked = s.modules?.[el.dataset.module] !== false;
   for (const el of all('[data-scene-text]')) fill(el, s.scenes?.[el.dataset.sceneText]);
   for (const el of all('[data-banner]')) {
@@ -278,7 +285,7 @@ onClick({
     toast(b.closest('#sceneList') ? 'Adresse copiée' : b.hasAttribute('data-site') ? 'Copié : colle-le dans « Message » sur nightbot.tv' : 'Copié : colle-le dans ton chat Twitch');
   },
   '[data-style-id]': (b) => api('settings', { style: b.dataset.styleId }),
-  '[data-theme-id]': (b) => api('settings', { theme: b.dataset.themeId }),
+  '[data-palette-id]': (b) => api('settings', { palette: b.dataset.paletteId }),
   '#addFg': async () => {
     const app = cur.R?.foreground?.app;
     if (!app) return toast('Aucune fenêtre détectée');
