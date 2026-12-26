@@ -41,14 +41,14 @@ test('Streamlabs vide : crée les 7 scènes, dans le bon ordre', async () => {
   const st = fakeStreamlabs({ sources: [{ id: 'cam', name: 'Webcam', type: 'dshow_input', width: 1280, height: 720 }] });
   const out = await setupStreamlabs(st, { baseUrl: 'http://127.0.0.1:4177', names, mode: 'completer' });
   assert.deepEqual(st.scenes.map((s) => s.name), ['Jeu', 'Fin de map', 'Bureau', 'Privé', 'BRB', 'Prélive', 'Fin']);
-  assert.deepEqual(layers(st, 'Jeu'), ['Capture CS2', 'Overlay CS2 · Jeu', 'Webcam']);
-  assert.deepEqual(layers(st, 'Fin de map'), ['Capture CS2', 'Overlay CS2 · Jeu', 'Webcam']); // sources partagées
-  assert.deepEqual(layers(st, 'Bureau'), ['Écran principal', 'Overlay CS2 · Bureau', 'Webcam']);
-  assert.deepEqual(layers(st, 'Privé'), ['Overlay CS2 · Privé', 'Webcam']);
-  assert.deepEqual(layers(st, 'BRB'), ['Overlay CS2 · BRB']);
+  assert.deepEqual(layers(st, 'Jeu'), ['Capture CS2', 'Overlay CS2 · Jeu', 'Webcam', 'Overlay CS2 · Animation']);
+  assert.deepEqual(layers(st, 'Fin de map'), ['Capture CS2', 'Overlay CS2 · Jeu', 'Webcam', 'Overlay CS2 · Animation']); // sources partagées
+  assert.deepEqual(layers(st, 'Bureau'), ['Écran principal', 'Overlay CS2 · Bureau', 'Webcam', 'Overlay CS2 · Animation']);
+  assert.deepEqual(layers(st, 'Privé'), ['Overlay CS2 · Privé', 'Webcam', 'Overlay CS2 · Animation']);
+  assert.deepEqual(layers(st, 'BRB'), ['Overlay CS2 · BRB', 'Overlay CS2 · Animation']);
   assert.equal(st.sources.filter((s) => s.name === 'Capture CS2').length, 1);
   assert.equal(st.sources.find((s) => s.name === 'Overlay CS2 · BRB').settings.url, 'http://127.0.0.1:4177/overlay.html?scene=brb');
-  const camJeu = st.scenes[0].items.at(-1).transform;
+  const camJeu = st.scenes[0].items.at(-2).transform;
   assert.deepEqual(camJeu.position, { x: 24, y: 600 });
   assert.ok(Math.abs(1280 * camJeu.scale.x - 2 * camJeu.crop.left * camJeu.scale.x - 312) < 2);
   assert.equal(out.warn.length, 0);
@@ -57,7 +57,7 @@ test('Streamlabs vide : crée les 7 scènes, dans le bon ordre', async () => {
 test('scènes déjà faites : seul l’overlay est ajouté, rien n’est supprimé ; relancer ne duplique rien', async () => {
   const st = fakeStreamlabs({ scenes: [{ id: 'j', name: 'Jeu', items: [{ id: 'i1', sourceId: 'gc' }] }], sources: [{ id: 'gc', name: 'Ma capture', type: 'game_capture' }] });
   const out = await setupStreamlabs(st, { baseUrl: 'http://127.0.0.1:4177', names });
-  assert.deepEqual(layers(st, 'Jeu'), ['Ma capture', 'Overlay CS2 · Jeu']);
+  assert.deepEqual(layers(st, 'Jeu'), ['Ma capture', 'Overlay CS2 · Jeu', 'Overlay CS2 · Animation']);
   assert.match(out.warn[0], /webcam/i);
   const before = JSON.stringify(st.scenes);
   await setupStreamlabs(st, { baseUrl: 'http://127.0.0.1:4177', names });
@@ -71,7 +71,7 @@ test('mode écraser : refait les scènes de l’overlay, garde les autres', asyn
     sources: [{ id: 'old', name: 'Vieille source', type: 'image_source' }, { id: 'cam', name: 'Webcam', type: 'dshow_input', width: 1920, height: 1080, settings: { video_device_id: 'X' } }],
   });
   await setupStreamlabs(st, { baseUrl: 'http://127.0.0.1:4177', names, mode: 'ecraser' });
-  assert.deepEqual(layers(st, 'Jeu'), ['Capture CS2', 'Overlay CS2 · Jeu', 'Webcam']);
+  assert.deepEqual(layers(st, 'Jeu'), ['Capture CS2', 'Overlay CS2 · Jeu', 'Webcam', 'Overlay CS2 · Animation']);
   assert.deepEqual(layers(st, 'Discussion'), ['Vieille source']);
   assert.equal(st.scenes.filter((x) => x.name === 'Jeu').length, 1);
   assert.ok(!st.scenes.some((x) => /nouveau/.test(x.name)));
@@ -89,6 +89,18 @@ test('mode nouvelle collection : l’ancienne n’est pas touchée, la webcam es
   assert.deepEqual(st.scenes.map((s) => s.name), ['Jeu', 'Fin de map', 'Bureau', 'Privé', 'BRB', 'Prélive', 'Fin']);
   assert.equal(st.sources.find((s) => s.name === 'Webcam').settings.video_device_id, 'Ma cam');
   assert.match(out.report[0], /Collection/);
+});
+
+test('animation : une seule source, ajoutée en haut des scènes présentes, rien d’autre', async () => {
+  const st = fakeStreamlabs({
+    scenes: [{ id: 'j', name: 'Jeu', items: [{ id: 'i1', sourceId: 'gc' }] }, { id: 'b', name: 'BRB' }, { id: 'x', name: 'Discussion' }],
+    sources: [{ id: 'gc', name: 'Ma capture', type: 'game_capture' }],
+  });
+  const go = () => setupStreamlabs(st, { baseUrl: 'http://127.0.0.1:4177', names, mode: 'animation' });
+  const out = await go(); await go();
+  assert.deepEqual([layers(st, 'Jeu'), layers(st, 'BRB'), layers(st, 'Discussion')], [['Ma capture', 'Overlay CS2 · Animation'], ['Overlay CS2 · Animation'], []]);
+  assert.equal(st.sources.length, 2); assert.equal(st.scenes.length, 3); assert.equal(out.report.length, 2); assert.equal(out.warn.length, 0);
+  assert.match((await setupStreamlabs(fakeStreamlabs(), { baseUrl: 'x', names, mode: 'animation' })).warn[0], /Aucune scène/);
 });
 
 test('noms de scènes du tableau de la régie', () => {

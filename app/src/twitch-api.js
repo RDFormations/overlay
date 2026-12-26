@@ -1,4 +1,5 @@
-// Connexion au compte Twitch du streamer, pour créer des clips (« clips:edit ») et voir les nouveaux follows (« moderator:read:followers »).
+// Connexion au compte Twitch du streamer : clips (« clips:edit »), nouveaux follows (« moderator:read:followers »),
+// nombre de subs (« channel:read:subscriptions ») et prédictions (« channel:manage:predictions »).
 // Méthode « code » : le streamer valide sur twitch.tv, l'appli ne voit jamais son mot de passe.
 // Les jetons restent dans config.json. Le jeton de renouvellement change à chaque fois : on l'enregistre avant de s'en servir.
 import { EventEmitter } from 'node:events';
@@ -7,7 +8,9 @@ const ID = 'https://id.twitch.tv/oauth2';
 const HELIX = 'https://api.twitch.tv/helix';
 const SCOPE = 'clips:edit';
 const FOLLOWS = 'moderator:read:followers';
-const SCOPES = `${SCOPE} ${FOLLOWS}`;
+const SUBS = 'channel:read:subscriptions';
+const PREDICT = 'channel:manage:predictions';
+const SCOPES = [SCOPE, FOLLOWS, SUBS, PREDICT].join(' ');
 const RECONNECT = 'La connexion Twitch a expiré. Reconnecte ton compte dans Configuration → Twitch.';
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms).unref?.(); });
 export class TwitchError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -22,14 +25,15 @@ export class TwitchApi extends EventEmitter {
     this.wait = wait;
     this.login = '';
     this.userId = '';
-    this.canFollows = false; // droit donné par le streamer ?
+    // Droits donnés par le streamer. Ceux ajoutés par une mise à jour manquent tant qu'il ne se reconnecte pas : le reste marche quand même.
+    this.canFollows = this.canSubs = this.canPredict = false;
     this.pending = null; // { userCode, url } pendant la connexion
     this.error = '';
     this.ids = new Map();
   }
   get connected() { return !!this.t.refreshToken; }
   status() {
-    return { connected: this.connected, login: this.login, follows: this.canFollows, clientId: !!this.t.clientId, pending: this.pending && { userCode: this.pending.userCode, url: this.pending.url }, error: this.error };
+    return { connected: this.connected, login: this.login, follows: this.canFollows, subs: this.canSubs, predictions: this.canPredict, clientId: !!this.t.clientId, pending: this.pending && { userCode: this.pending.userCode, url: this.pending.url }, error: this.error };
   }
   // Vérifie le jeton au lancement puis toutes les heures (Twitch le demande)
   start() {
@@ -86,7 +90,7 @@ export class TwitchApi extends EventEmitter {
     const { clientId, accessToken } = this.t;
     this.pending = null;
     this.login = this.userId = this.error = '';
-    this.canFollows = false;
+    this.canFollows = this.canSubs = this.canPredict = false;
     await this.store({ accessToken: '', refreshToken: '' });
     this.emit('change');
     if (accessToken) await this.post('revoke', { client_id: clientId, token: accessToken }).catch(() => {});
@@ -114,17 +118,20 @@ export class TwitchApi extends EventEmitter {
     const b = await r.json();
     this.login = b.login || '';
     this.userId = b.user_id || '';
-    this.canFollows = (b.scopes || []).includes(FOLLOWS);
+    const has = (x) => (b.scopes || []).includes(x);
+    this.canFollows = has(FOLLOWS);
+    this.canSubs = has(SUBS);
+    this.canPredict = has(PREDICT);
     this.error = (b.scopes || []).includes(SCOPE) ? '' : 'Le droit de créer des clips manque. Reconnecte ton compte.';
     this.emit('change');
   }
 
   // ---------- Appels ----------
   async helix(...a) { return (await this.helixBody(...a)).data || []; }
-  async helixBody(method, path, params, again = true) {
+  async helixBody(method, path, params, json = null, again = true) {
     if (!this.connected) throw new TwitchError(401, 'Compte Twitch pas connecté. Va dans Configuration → Twitch.');
-    const r = await this.fetch(`${HELIX}/${path}?${new URLSearchParams(params)}`, { method, headers: { Authorization: `Bearer ${this.t.accessToken}`, 'Client-Id': this.t.clientId }, signal: AbortSignal.timeout(10_000) });
-    if (r.status === 401 && again) { await this.refresh(); return this.helixBody(method, path, params, false); }
+    const r = await this.fetch(`${HELIX}/${path}?${new URLSearchParams(params)}`, { method, headers: { Authorization: `Bearer ${this.t.accessToken}`, 'Client-Id': this.t.clientId, ...(json && { 'Content-Type': 'application/json' }) }, ...(json && { body: JSON.stringify(json) }), signal: AbortSignal.timeout(10_000) });
+    if (r.status === 401 && again) { await this.refresh(); return this.helixBody(method, path, params, json, false); }
     const body = await r.json().catch(() => ({}));
     if (!r.ok) throw new TwitchError(r.status, `Twitch a répondu ${r.status}.`);
     return body;
@@ -150,6 +157,31 @@ export class TwitchApi extends EventEmitter {
   async followers() {
     const b = await this.helixBody('GET', 'channels/followers', { broadcaster_id: await this.broadcaster(), first: 100 });
     return { total: Number(b.total) || 0, list: b.data || [] };
+  }
+  // Subs et prédictions : Twitch ne les donne qu'au propriétaire de la chaîne
+  async own() {
+    if (!this.userId) await this.validate();
+    const id = await this.broadcaster();
+    if (id !== this.userId) throw new TwitchError(403, 'Ce n’est pas le compte de la chaîne.');
+    return id;
+  }
+  async subs() {
+    const b = await this.helixBody('GET', 'subscriptions', { broadcaster_id: await this.own(), first: 1 });
+    return Number.isFinite(b.total) ? b.total : null;
+  }
+  async createPrediction({ title, outcomes, seconds }) {
+    const [p] = await this.helix('POST', 'predictions', {}, { broadcaster_id: await this.own(), title, outcomes: outcomes.map((t) => ({ title: t })), prediction_window: seconds });
+    if (!p?.id) throw new TwitchError(502, 'Twitch n’a pas créé la prédiction.');
+    return p;
+  }
+  // Sans gagnant : annulée, Twitch rend les points
+  async endPrediction({ id, outcome }) {
+    await this.helix('PATCH', 'predictions', {}, { broadcaster_id: await this.own(), id, status: outcome ? 'RESOLVED' : 'CANCELED', ...(outcome && { winning_outcome_id: outcome }) });
+  }
+  // La plus récente, ou celle demandée. null = aucune.
+  async lastPrediction(id) {
+    const [p] = await this.helix('GET', 'predictions', { broadcaster_id: await this.own(), ...(id ? { id } : { first: 1 }) });
+    return p || null;
   }
   async createClip({ title, duration }) {
     const broadcaster_id = await this.broadcaster();

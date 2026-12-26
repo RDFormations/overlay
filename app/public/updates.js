@@ -8,6 +8,18 @@ export function watchBuild(es) {
   });
 }
 
+// Bandeau « l'appli a été mise à jour », jusqu'à ce que la page Nouveautés soit ouverte
+export function mountNews(api) {
+  const bar = document.createElement('div');
+  bar.className = 'banner updBar';
+  bar.setAttribute('role', 'status');
+  bar.hidden = true;
+  bar.innerHTML = '<span>L’appli a été mise à jour. Regarde ce qui a changé.</span><a class="btn primary" href="/nouveautes.html">Voir les nouveautés</a><button type="button">C’est vu</button>';
+  bar.querySelector('button').onclick = () => { bar.hidden = true; api('notesRead').catch(() => {}); };
+  document.querySelector('header').after(bar);
+  return (es) => es.addEventListener('state', (ev) => { bar.hidden = !JSON.parse(ev.data).news; });
+}
+
 // Bandeau « nouvelle version », sur les trois pages
 export function mountUpdateBar(api) {
   const bar = document.createElement('div');
@@ -33,7 +45,7 @@ export function mountUpdateBar(api) {
     try {
       const r = await api('updateRun');
       setText(txt, r.restarting ? 'Mise à jour faite, l’appli redémarre…' : 'Mise à jour faite : ferme la fenêtre de l’overlay et relance-la.');
-      if (r.restarting) setTimeout(() => location.reload(), 4000);
+      if (r.restarting) setTimeout(() => { location.href = '/nouveautes.html'; }, 4000);
     } catch (e) {
       setText(txt, `La mise à jour a échoué : ${e.message}`);
       go.disabled = false; later.hidden = false; working = false;

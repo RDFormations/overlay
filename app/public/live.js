@@ -130,8 +130,25 @@ function renderAsks(G) {
   $('voteClose').disabled = !v.open;
 }
 
+// ---------- Prédiction Twitch ----------
+function renderPred(p) {
+  const c = p.current;
+  const ask = c?.result === 'ask';
+  const left = c ? Math.ceil((c.closeAt - Date.now()) / 60_000) : 0;
+  $('predSum').textContent = ask ? 'Ta réponse' : c ? 'En cours' : p.on ? 'Prête' : 'Coupée';
+  $('predSum').classList.toggle('bad', ask);
+  if (ask) $('predBox').open = true;
+  $('predTxt').textContent = ask ? `« ${c.title} » : la game s’est arrêtée avant la fin. Quel est le résultat ?`
+    : c?.result ? `« ${c.title} » : résultat ${c.at > Date.now() ? 'envoyé après le délai du stream' : 'en cours d’envoi'}.`
+    : c ? `« ${c.title} » · ${left > 0 ? `votes ouverts, encore ${left} min environ` : 'votes fermés'}. Elle se termine toute seule à la fin de la map.`
+    : p.last?.text || (!p.connected ? 'Compte Twitch pas encore connecté.' : !p.ready ? 'Il manque un droit : reconnecte ton compte Twitch.' : 'Pas de prédiction en cours.');
+  $('predRun').hidden = !c;
+  $('predOpen').hidden = !!c || !p.ready;
+  $('predOpen').disabled = p.busy;
+}
+
 // ---------- Événements ----------
-const TYPE = { sub: 'Sub', gift: 'Cadeau', raid: 'Raid', bits: 'Bits', reward: 'Points', first: 'Nouveau', streak: 'Fidèle', game: 'Game', clip: 'Clip', follow: 'Follow' };
+const TYPE = { sub: 'Sub', gift: 'Cadeau', raid: 'Raid', bits: 'Bits', reward: 'Points', first: 'Nouveau', streak: 'Fidèle', game: 'Game', clip: 'Clip', follow: 'Follow', prediction: 'Prédiction' };
 let events = [];
 let filter = localStorage.getItem('feedFilter') || 'all';
 function renderFeed() {
@@ -140,7 +157,7 @@ function renderFeed() {
   $('feedN').textContent = todo;
   document.title = `${todo ? `(${todo}) ` : ''}Live · Overlay CS2`;
   for (const b of all('[data-feed]')) b.setAttribute('aria-pressed', String(b.dataset.feed === filter));
-  const list = events.filter((e) => (filter === 'todo' ? e.thank && !e.done : filter === 'game' ? e.type === 'game' || e.type === 'clip' : true)).reverse();
+  const list = events.filter((e) => (filter === 'todo' ? e.thank && !e.done : filter === 'game' ? ['game', 'clip', 'prediction'].includes(e.type) : true)).reverse();
   html($('feed'), list.map((e) => `<li class="t-${e.type}${e.done ? ' done' : ''}">
     <span class="kind">${TYPE[e.type] || ''}</span><time>${hhmm(e.ts)}</time>
     <p>${e.user ? `<b>${esc(e.user)}</b> ` : ''}${esc(e.text)}${e.message ? `<q>${esc(e.message)}</q>` : ''}</p>
@@ -175,6 +192,11 @@ onClick({
   '#restartStream': async () => { if (confirm('Couper et relancer le live OBS maintenant ? Les viewers verront une coupure, et Twitch peut compter un nouveau live si elle dure trop.')) await api('restartStream'); },
   '[data-mod]': (b) => api('moderate', { kind: b.dataset.mod, id: b.dataset.id, action: b.dataset.act }),
   '[data-clear]': (b) => api('clearShown', { kind: b.dataset.clear }),
+  '[data-pend]': async (b) => {
+    const what = { win: 'Donner la victoire et distribuer les points ?', loss: 'Donner la défaite et distribuer les points ?', cancel: 'Annuler la prédiction ? Chacun récupère ses points.' }[b.dataset.pend];
+    if (confirm(what)) await api('predictionEnd', { result: b.dataset.pend });
+  },
+  '#predOpen': async () => { const r = await api('predictionOpen'); toast(r.predictions.last?.text || 'Demande envoyée'); },
   '#voteOpen': () => api('mapVote', { open: true, seconds: 60 }),
   '#voteClose': () => api('mapVote', { open: false }),
   '[data-seen]': (b) => api('eventDone', { id: b.dataset.seen, done: !!b.dataset.done }),
@@ -187,7 +209,7 @@ onChange({
 });
 
 start({
-  state: (s) => { renderStrip(s); renderMode(s); renderDelay(s.delay || {}); renderAsks(s.games || {}); renderLinks(); },
+  state: (s) => { renderStrip(s); renderMode(s); renderDelay(s.delay || {}); renderAsks(s.games || {}); renderPred(s.predictions || {}); renderLinks(); },
   regie: (r) => { renderRegie(r); renderLinks(); },
   tunnel: renderLinks,
   feed: (list) => { events = list; renderFeed(); },

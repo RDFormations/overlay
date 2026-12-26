@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr" class="streamer">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nouveautés · Overlay CS2</title>
+<link rel="stylesheet" href="control.css">
+<link rel="stylesheet" href="streamer.css">
+<link rel="stylesheet" href="nouveautes.css">
+</head>
+<body>
+<header class="top">
+  <nav class="pages" aria-label="Pages">
+    <a href="/live.html">Live</a><a href="/control.html">Réglages</a><a href="/setup.html">Configuration</a><a href="/nouveautes.html" aria-current="page">Nouveautés</a>
+  </nav>
+</header>
+<main class="news">
+  <h1 id="title">Nouveautés</h1>
+  <p id="intro" class="lead"></p>
+  <section id="todo" class="card" aria-labelledby="h-todo" hidden>
+    <h2 id="h-todo">À faire de ton côté</h2>
+    <ol id="todoList"></ol>
+  </section>
+  <div id="fresh"></div>
+  <details id="oldBox"><summary id="oldSum">Versions d'avant</summary><div id="old"></div></details>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="nouveautes.js" type="module"></script>
+</body>
+</html>

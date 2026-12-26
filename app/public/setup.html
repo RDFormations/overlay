@@ -11,7 +11,7 @@
 <body>
 <header class="top">
   <nav class="pages" aria-label="Pages">
-    <a href="/live.html">Live</a><a href="/control.html">Réglages</a><a href="/setup.html" aria-current="page">Configuration</a>
+    <a href="/live.html">Live</a><a href="/control.html">Réglages</a><a href="/setup.html" aria-current="page">Configuration</a><a href="/nouveautes.html" data-news>Nouveautés</a>
   </nav>
   <div id="sources" class="chips" aria-label="État des sources"></div>
   <nav class="links" aria-label="Autres fenêtres"><a href="/preview.html" target="_blank" rel="noopener">Voir l'overlay</a></nav>
@@ -33,8 +33,8 @@
     </div>
     <p class="hint">Le chat est lu en lecture seule, sans connexion à ton compte.</p>
 
-    <h3>Compte Twitch : clips, follows, viewers <span id="twState" class="state"></span></h3>
-    <p class="hint">Pour créer des clips et voir tes nouveaux follows, l'appli a besoin de ton accord. Tu le donnes sur twitch.tv : l'appli ne voit jamais ton mot de passe, et elle reçoit seulement ces deux droits.</p>
+    <h3>Compte Twitch : clips, follows, subs, prédictions <span id="twState" class="state"></span></h3>
+    <p class="hint">L'appli a besoin de ton accord pour quatre choses : créer des clips, voir tes follows, lire ton nombre de subs, ouvrir et fermer des prédictions. Tu le donnes sur twitch.tv : l'appli ne voit jamais ton mot de passe, et elle reçoit seulement ces droits.</p>
     <div id="twSetup">
       <div class="steps"><ol>
         <li>Ouvre la console Twitch et connecte-toi. Twitch demande d'abord d'activer la double authentification sur ton compte.
@@ -120,11 +120,13 @@
         <span><b>Nouvelle collection de scènes</b> (conseillé)<br><span class="hint">Crée une collection « Overlay CS2 » à côté de la tienne. Rien n'est écrasé : tu repasses sur ta collection quand tu veux, depuis le menu des collections de scènes de Streamlabs. La webcam est recopiée avec ses réglages.</span></span></label>
       <label class="mode"><input type="radio" name="slMode" value="completer">
         <span><b>Compléter mes scènes, sans écraser</b><br><span class="hint">Dans ta collection actuelle : les scènes qui manquent sont créées, celles qui existent reçoivent seulement l'overlay, ajouté au-dessus. Rien n'est supprimé ni déplacé.</span></span></label>
+      <label class="mode"><input type="radio" name="slMode" value="animation">
+        <span><b>Ajouter seulement l'animation fluide</b><br><span class="hint">Dans ta collection actuelle : une source « Overlay CS2 · Animation » est posée tout en haut des scènes de l'overlay. Elle reste affichée pendant le changement de scène, donc l'animation n'est plus coupée. Rien d'autre ne change.</span></span></label>
       <label class="mode danger"><input type="radio" name="slMode" value="ecraser">
         <span><b>Écraser les scènes de l'overlay</b><br><span class="hint">Dans ta collection actuelle, les 7 scènes ci-dessus sont refaites de zéro : ce que tu y avais mis est retiré. Tes autres scènes ne sont pas touchées. Sauvegarde faite avant, restaurable plus bas.</span></span></label>
     </fieldset>
     <div class="btns">
-      <button type="button" class="primary" id="slRun">Sauvegarder puis créer les scènes</button>
+      <button type="button" class="primary" id="slRun">Sauvegarder puis continuer</button>
       <button type="button" id="slBackup">Sauvegarder seulement</button>
     </div>
     <pre class="out" id="slOut" role="status"></pre>

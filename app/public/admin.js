@@ -1,6 +1,6 @@
 // Base commune des pages Live et Réglages : appels, champs, état, actions partagées.
 import { mountStreamer, setText, streamerOn } from './streamer.js';
-import { watchBuild, mountUpdateBar } from './updates.js';
+import { watchBuild, mountNews, mountUpdateBar } from './updates.js';
 
 export { setText, streamerOn };
 export const $ = (id) => document.getElementById(id);
@@ -86,12 +86,14 @@ function renderCommon(s) {
 // Ouvre le flux. on : { state, regie, tunnel, feed }
 export function start(on, query = '') {
   const watchUpdate = mountUpdateBar(api);
+  const watchNews = mountNews(api);
   const watchStreamer = mountStreamer(api);
   const read = (es, name, fn) => fn && es.addEventListener(name, (ev) => fn(JSON.parse(ev.data)));
   (function connect() {
     const es = new EventSource(`/events?regie=1${query}`);
     watchBuild(es);
     watchUpdate(es);
+    watchNews(es);
     read(es, 'regie', (r) => { cur.R = r; on.regie?.(r); });
     read(es, 'state', (s) => { cur.S = s; watchStreamer(s); renderCommon(s); on.state?.(s); });
     read(es, 'tunnel', (t) => { cur.T = t; on.tunnel?.(t); });

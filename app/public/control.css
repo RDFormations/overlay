@@ -184,12 +184,20 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--acc); outline-
   .tabs a[aria-current] { border-bottom-color: var(--acc); }
   .tabs span { display: none; }
   .top { padding: 0 16px 12px; gap: 12px; }
-  .pages a { min-height: 52px; padding: 0 12px; }
+  .pages { max-width: 100%; overflow-x: auto; }
+  .pages a { flex: none; min-height: 52px; padding: 0 12px; }
+}
+@media (max-width: 480px) {
+  .pages { gap: 0; }
+  .pages a { padding: 0 8px; font-size: 16px; letter-spacing: .02em; }
+}
+@media (max-width: 900px) {
   .layout section[data-tab] > .card { padding: 20px; }
   .row2 { grid-template-columns: 1fr; }
 }
 a.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; background: var(--soft); color: var(--text); border: 2px solid var(--line); font: 700 16px BarlowC, sans-serif; text-transform: uppercase; letter-spacing: .04em; text-decoration: none; }
 a.btn:hover { border-color: var(--dim); }
+a.btn.primary { background: var(--acc); border-color: var(--acc); color: #0b0b0c; }
 
 .bn { border: 0; border-left: 3px solid var(--acc); margin: 0 0 32px; padding: 0 0 0 20px; min-width: 0; }
 .bn legend { font-weight: 700; font-size: 18px; padding: 0; }
@@ -202,3 +210,5 @@ a.btn:hover { border-color: var(--dim); }
 .colors { display: flex; flex-wrap: wrap; gap: 14px 18px; }
 .colors label { display: flex; flex-direction: column; gap: 6px; }
 .colors input { width: 120px; height: 44px; padding: 3px; cursor: pointer; }
+.updBar a.btn.primary { background: #0b0b0c; border-color: #0b0b0c; color: #fff; }
+@media (min-width: 901px) and (max-width: 1400px) { .pages a { padding: 0 13px; font-size: 19px; } .top { gap: 14px; } }

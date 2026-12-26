@@ -102,7 +102,8 @@ export function startDemo(hub) {
   hub.fg.available = true;
   hub.spotify.track = { key: 'x', title: 'Titre de la chanson (exemple)', artist: 'Artiste (exemple)', album: '', playing: true, since: Date.now(), duration: 214000, position: 0, at: Date.now() };
   hub.fg.app = 'cs2';
-  Object.assign(hub.audience, { viewers: 24, followers: 312 }); // exemple
+  Object.assign(hub.audience, { viewers: 24, followers: 312, subs: 18 }); // exemple
+  if (!s.goals.subs.target) Object.assign(s.goals, { subs: { on: true, title: 'Subs (exemple)', target: 25, from: 0 }, follows: { on: true, title: 'Follows (exemple)', target: 400, from: 300 }, premier: { on: true, title: 'Premier (exemple)', target: 20000, from: 18000, account: '' } });
 
   let kills = 14;
   let i = 0;

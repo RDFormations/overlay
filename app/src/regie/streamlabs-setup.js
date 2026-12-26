@@ -1,17 +1,19 @@
 // Crée et règle les scènes de l'overlay dans Streamlabs Desktop, par l'API Remote Control.
 // Une sauvegarde est faite AVANT toute modification (voir streamlabs-backup.js).
 //
-// Trois modes :
+// Quatre modes :
 //  - "nouvelle"  : nouvelle collection de scènes « Overlay CS2 ». Ta collection actuelle n'est pas touchée,
 //                  tu repasses dessus quand tu veux (menu des collections de scènes de Streamlabs).
 //  - "completer" : dans la collection actuelle, sans rien écraser. Les scènes absentes sont créées complètes,
 //                  les scènes existantes reçoivent seulement la source « Overlay CS2 · … » (au-dessus).
+//  - "animation" : ajoute seulement la source de l'animation, tout en haut des scènes de l'overlay qui existent.
 //  - "ecraser"   : dans la collection actuelle, les 7 scènes de l'overlay sont refaites de zéro
 //                  (les autres scènes ne sont pas touchées).
 import { Streamlabs } from './streamlabs.js';
 import { backupStreamlabs } from './streamlabs-backup.js';
 
-export const MODES = ['nouvelle', 'completer', 'ecraser'];
+export const MODES = ['nouvelle', 'completer', 'ecraser', 'animation'];
+export const ANIMATION = 'Overlay CS2 · Animation';
 export const COLLECTION_NAME = 'Overlay CS2';
 
 // Repères en 1920×1080, les mêmes que dans overlay.css
@@ -129,7 +131,11 @@ export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer' }
     { key: 'fin', capture: null, overlay: 'Overlay CS2 · Fin', overlayScene: 'fin', cam: null },
   ];
 
-  // Ordre de bas en haut : capture, overlay, webcam (le cadre de la cam est autour, pas dessus)
+  // Une seule source pour toutes les scènes : affichée avant et après le changement, elle ne s'arrête jamais.
+  // Toujours ajoutée en dernier, donc au-dessus de tout, webcam comprise.
+  const animate = (scene) => ensureSource(scene, ANIMATION, 'browser_source', { url: `${baseUrl}/transition.html`, width: 1920, height: 1080, fps: 60, shutdown: false, restart_when_active: false, reroute_audio: false }, { update: true });
+
+  // Ordre de bas en haut : capture, overlay, webcam (le cadre de la cam est autour, pas dessus), animation
   async function fill(scene, p) {
     if (p.capture) await ensureSource(scene, ...p.capture);
     await ensureSource(scene, p.overlay, 'browser_source', browser(p.overlayScene), { update: true });
@@ -137,13 +143,17 @@ export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer' }
       const { item } = await ensureSource(scene, webcam.name, webcam.type, webcam.settings || {});
       await placeCam(item, CAM_RECT[p.cam]);
     }
+    await animate(scene);
     return `${p.capture ? `${p.capture[0]}, ` : ''}overlay${p.cam && webcam ? ', webcam' : ''}`;
   }
 
   for (const p of plan) {
     const name = names[p.key];
     const old = findScene(name);
-    if (!old) {
+    if (mode === 'animation') {
+      if (!old) continue;
+      report.push(`« ${name} » : animation ${(await animate(old)).created ? 'ajoutée au-dessus' : 'déjà là'}, le reste n’est pas touché`);
+    } else if (!old) {
       const scene = await call('createScene', 'ScenesService', [name]);
       scenes.push(scene);
       report.push(`« ${name} » créée (${await fill(scene, p)})`);
@@ -157,7 +167,8 @@ export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer' }
       report.push(`« ${name} » remplacée (${what})`);
     } else {
       const ov = await ensureSource(old, p.overlay, 'browser_source', browser(p.overlayScene), { update: true });
-      report.push(`« ${name} » existait : overlay ${ov.created ? 'ajouté au-dessus' : 'mis à jour'}, le reste n’est pas touché`);
+      await animate(old);
+      report.push(`« ${name} » existait : overlay et animation ${ov.created ? 'ajoutés au-dessus' : 'à jour'}, le reste n’est pas touché`);
     }
   }
 
@@ -173,7 +184,8 @@ export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer' }
     if (jeu) await call('makeSceneActive', 'ScenesService', [jeu.id]).catch(() => {});
   }
 
-  if (!webcam) warn.push('Aucune webcam trouvée dans Streamlabs : ajoute-la à la main (positions dans le README).');
+  if (mode === 'animation' && !report.length) warn.push('Aucune scène de l’overlay dans cette collection : passe sur la bonne collection dans Streamlabs, puis recommence.');
+  if (!webcam && mode !== 'animation') warn.push('Aucune webcam trouvée dans Streamlabs : ajoute-la à la main (positions dans le README).');
   await sl.remember?.(scenes).catch(() => {});
   return { report, warn };
   }

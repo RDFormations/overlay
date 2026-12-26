@@ -10,7 +10,7 @@
 <body>
 <header class="top">
   <nav class="pages" aria-label="Pages">
-    <a href="/live.html">Live</a><a href="/control.html" aria-current="page">Réglages</a><a href="/setup.html">Configuration</a>
+    <a href="/live.html">Live</a><a href="/control.html" aria-current="page">Réglages</a><a href="/setup.html">Configuration</a><a href="/nouveautes.html" data-news>Nouveautés</a>
   </nav>
   <div id="sources" class="chips" aria-label="État des sources"></div>
   <nav class="links" aria-label="Autres fenêtres">
@@ -90,6 +90,8 @@
         <h2>Animation entre les scènes</h2>
         <label class="field">Style<select id="transition"><option value="bandes">Bandes</option><option value="volets">Volets</option><option value="aucune">Aucune</option></select></label>
         <div class="btns"><button id="transTest">Voir l'animation</button></div>
+        <p id="animTxt" class="hint" role="status"></p>
+        <div class="btns"><a class="btn" id="animLink" href="/setup.html#streamlabs">Installer l'animation fluide</a></div>
         <p class="hint">Dans OBS ou Streamlabs, mets la transition sur « Coupure » (Cut). Vers Privé, la scène change tout de suite : ton écran n'attend jamais l'animation.</p>
       </div>
     </section>
@@ -126,7 +128,7 @@
       </div>
     </section>
 
-    <section id="alertes" data-tab="Alertes" data-note="Follow et sub">
+    <section id="alertes" data-tab="Alertes" data-note="Follow, sub, raid, bits">
       <h1>Alertes</h1>
       <div class="card" data-kind="follow">
         <h2>Follow</h2>
@@ -142,7 +144,7 @@
         </div>
         <p class="hint">Écris <b>{pseudo}</b> là où tu veux le nom du viewer, dans l'une ou l'autre ligne.</p>
         <label class="tog"><input type="checkbox" data-alert="wait"> Attendre la fin du round</label>
-        <div class="btns"><button id="followTest" class="primary">Tester l'alerte</button></div>
+        <div class="btns"><button data-atest="follow" class="primary">Tester l'alerte</button></div>
       </div>
       <div class="card" data-kind="sub">
         <h2>Sub, réabonnement et cadeau</h2>
@@ -158,14 +160,94 @@
         </div>
         <p class="hint"><b>{pseudo}</b> donne le nom du viewer, <b>{detail}</b> ce qu'il a fait. Exemple : « se réabonne : 7 mois ». Marche sans connecter ton compte.</p>
         <label class="tog"><input type="checkbox" data-alert="wait"> Attendre la fin du round</label>
-        <div class="btns"><button id="subTest" class="primary">Tester l'alerte</button></div>
+        <div class="btns"><button data-atest="sub" class="primary">Tester l'alerte</button></div>
+      </div>
+      <div class="card" data-kind="raid">
+        <h2>Raid</h2>
+        <label class="tog"><input type="checkbox" data-alert="on"> Afficher une alerte à chaque raid</label>
+        <div class="row2">
+          <label class="field">Ligne du haut<input data-alert="title" maxlength="40"></label>
+          <label class="field">Ligne du bas (vide = aucune)<input data-alert="text" maxlength="40"></label>
+          <label class="field">Couleur<select data-alert="color"><option value="theme">Celle du thème</option><option value="violet">Violet</option><option value="rose">Rose</option><option value="rouge">Rouge</option><option value="vert">Vert</option><option value="bleu">Bleu</option></select></label>
+          <label class="field">Place<select data-alert="place"><option value="cam">Au-dessus de la cam</option><option value="centre">En haut, au centre, en grand</option></select></label>
+          <label class="field">Durée<select data-alert="seconds"><option value="4">4 secondes</option><option value="6">6 secondes</option><option value="8">8 secondes</option><option value="12">12 secondes</option></select></label>
+          <label class="field">Son<select data-alert="sound"><option value="aucun">Aucun</option><option value="ding">Ding</option><option value="arcade">Arcade</option><option value="grave">Grave</option></select></label>
+          <label class="field">Volume du son, de 0 à 100<input type="number" min="0" max="100" step="5" data-alert="volume"></label>
+          <label class="field">À partir de combien de viewers<input type="number" min="1" max="100000" data-alert="min"></label>
+        </div>
+        <p class="hint"><b>{pseudo}</b> donne la chaîne qui arrive, <b>{detail}</b> ce qui se passe. Exemple : « lance un raid avec 24 viewers ». Marche sans connecter ton compte.</p>
+        <label class="tog"><input type="checkbox" data-alert="wait"> Attendre la fin du round</label>
+        <div class="btns"><button data-atest="raid" class="primary">Tester l'alerte</button></div>
+      </div>
+      <div class="card" data-kind="bits">
+        <h2>Bits</h2>
+        <label class="tog"><input type="checkbox" data-alert="on"> Afficher une alerte à chaque envoi de bits</label>
+        <div class="row2">
+          <label class="field">Ligne du haut<input data-alert="title" maxlength="40"></label>
+          <label class="field">Ligne du bas (vide = aucune)<input data-alert="text" maxlength="40"></label>
+          <label class="field">Couleur<select data-alert="color"><option value="theme">Celle du thème</option><option value="violet">Violet</option><option value="rose">Rose</option><option value="rouge">Rouge</option><option value="vert">Vert</option><option value="bleu">Bleu</option></select></label>
+          <label class="field">Place<select data-alert="place"><option value="cam">Au-dessus de la cam</option><option value="centre">En haut, au centre, en grand</option></select></label>
+          <label class="field">Durée<select data-alert="seconds"><option value="4">4 secondes</option><option value="6">6 secondes</option><option value="8">8 secondes</option><option value="12">12 secondes</option></select></label>
+          <label class="field">Son<select data-alert="sound"><option value="aucun">Aucun</option><option value="ding">Ding</option><option value="arcade">Arcade</option><option value="grave">Grave</option></select></label>
+          <label class="field">Volume du son, de 0 à 100<input type="number" min="0" max="100" step="5" data-alert="volume"></label>
+          <label class="field">À partir de combien de bits<input type="number" min="1" max="100000" data-alert="min"></label>
+        </div>
+        <p class="hint"><b>{pseudo}</b> donne le nom du viewer, <b>{detail}</b> le nombre. Exemple : « envoie 100 bits ». Son message n’est pas dans l’alerte. Marche sans connecter ton compte.</p>
+        <label class="tog"><input type="checkbox" data-alert="wait"> Attendre la fin du round</label>
+        <div class="btns"><button data-atest="bits" class="primary">Tester l'alerte</button></div>
       </div>
       <div class="card">
         <h2>Compte Twitch, pour les follows</h2>
         <p id="followTxt" class="big"></p>
         <p class="hint" id="followHint"></p>
         <div class="btns"><a class="btn" href="/setup.html#twitch">Connexion Twitch</a></div>
-        <p class="hint">Si tu utilises déjà les alertes de Streamlabs, coupe les follows et les subs d'un des deux côtés pour ne pas les voir en double.</p>
+        <p class="hint">Si tu utilises déjà les alertes de Streamlabs, coupe-les d'un des deux côtés pour ne pas les voir en double.</p>
+      </div>
+    </section>
+
+    <section id="objectifs" data-tab="Objectifs" data-note="Subs, follows, rang Premier">
+      <h1>Objectifs</h1>
+      <p class="hint">Une barre sous ta cam. Avec plusieurs objectifs, ils passent chacun leur tour. Si le nombre n'est pas connu, l'objectif reste caché.</p>
+      <div class="card" data-goal-id="subs">
+        <h2>Subs</h2>
+        <label class="tog"><input type="checkbox" data-goal="on"> Afficher cet objectif</label>
+        <p class="big" data-goal-now></p>
+        <div class="row2">
+          <label class="field">Nombre de subs à atteindre<input type="number" min="0" max="1000000" data-goal="target"></label>
+          <label class="field">Départ de la barre<input type="number" min="0" max="1000000" data-goal="from"></label>
+          <label class="field">Titre (vide = « Objectif subs »)<input data-goal="title" maxlength="28"></label>
+        </div>
+        <p class="hint">Le nombre vient de Twitch, toutes les minutes. Il faut une chaîne affiliée ou partenaire, et le compte Twitch connecté.</p>
+        <div class="btns"><button data-goal-from="subs">Faire partir la barre d'ici</button></div>
+      </div>
+      <div class="card" data-goal-id="follows">
+        <h2>Follows</h2>
+        <label class="tog"><input type="checkbox" data-goal="on"> Afficher cet objectif</label>
+        <p class="big" data-goal-now></p>
+        <div class="row2">
+          <label class="field">Nombre de follows à atteindre<input type="number" min="0" max="1000000" data-goal="target"></label>
+          <label class="field">Départ de la barre<input type="number" min="0" max="1000000" data-goal="from"></label>
+          <label class="field">Titre (vide = « Objectif follows »)<input data-goal="title" maxlength="28"></label>
+        </div>
+        <p class="hint">Le nombre vient de Twitch, en 10 secondes environ. Il faut le compte Twitch connecté.</p>
+        <div class="btns"><button data-goal-from="follows">Faire partir la barre d'ici</button></div>
+      </div>
+      <div class="card" data-goal-id="premier">
+        <h2>Rang Premier</h2>
+        <label class="tog"><input type="checkbox" data-goal="on"> Afficher cet objectif</label>
+        <p class="big" data-goal-now></p>
+        <div class="row2">
+          <label class="field">Rang à atteindre<input type="number" min="0" max="1000000" data-goal="target"></label>
+          <label class="field">Départ de la barre<input type="number" min="0" max="1000000" data-goal="from"></label>
+          <label class="field">Titre (vide = « Objectif Premier »)<input data-goal="title" maxlength="28"></label>
+          <label class="field">Compte<select data-goal="account" id="goalAcc"></select></label>
+        </div>
+        <p class="hint">Le rang vient de Leetify : il change quand Leetify a fini de lire ta game.</p>
+        <div class="btns"><button data-goal-from="premier">Faire partir la barre d'ici</button></div>
+      </div>
+      <div class="card">
+        <h2>Rotation</h2>
+        <label class="field">Chaque objectif reste<select id="goalEvery"><option value="10">10 secondes</option><option value="15">15 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option></select></label>
       </div>
     </section>
 
@@ -274,8 +356,38 @@
       </div>
     </section>
 
-    <section id="points" data-tab="Points" data-note="Barème et classement">
+    <section id="predictions" data-tab="Prédictions Twitch" data-note="Avec les points de chaîne">
+      <h1>Prédictions Twitch</h1>
+      <div class="card">
+        <h2>Prédiction à chaque map</h2>
+        <label class="tog"><input type="checkbox" data-pred="on"> Ouvrir une prédiction au début de chaque map</label>
+        <p id="predTxt" class="big"></p>
+        <p id="predHint" class="hint" role="status"></p>
+        <div class="row2">
+          <label class="field">Question ({map} = nom de la map)<input data-pred="title" maxlength="45"></label>
+          <label class="field">Temps pour voter<select data-pred="seconds"><option value="60">1 minute</option><option value="120">2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select></label>
+          <label class="field">Réponse si tu gagnes<input data-pred="win" maxlength="25"></label>
+          <label class="field">Réponse si tu perds<input data-pred="lose" maxlength="25"></label>
+        </div>
+        <div class="btns"><a class="btn" href="/setup.html#twitch">Connexion Twitch</a></div>
+      </div>
+      <div class="card">
+        <h2>Comment ça se termine</h2>
+        <p class="hint">À la fin de la map, l'appli donne le résultat à Twitch, qui partage les points de chaîne. Égalité ou game quittée depuis 15 minutes : la prédiction est annulée et chacun récupère ses points.</p>
+        <p class="hint">Abandon avant la fin : l'appli ne devine pas, elle te demande le résultat sur la page <a href="/live.html">Live</a>. Tu peux aussi y terminer ou annuler à tout moment.</p>
+        <p class="hint">Seulement en live, en Premier, Compétitif, Faceit et Wingman. Le prono !w / !l de l'overlay continue à côté, avec ses propres points.</p>
+      </div>
+    </section>
+
+    <section id="points" data-tab="Points" data-note="Saison, barème, classement">
       <h1>Points</h1>
+      <div class="card">
+        <h2>Saison du mois</h2>
+        <label class="tog"><input type="checkbox" id="seasonOn"> Repartir de zéro chaque mois</label>
+        <p id="seasonTxt" class="big"></p>
+        <p id="seasonLast" class="hint"></p>
+        <p class="hint">Le classement est copié avant d'être remis à zéro. Ça n'arrive jamais pendant un live ni une game. Le podium s'affiche sur l'écran de Fin.</p>
+      </div>
       <div class="card">
         <h2>Barème</h2>
       <div class="ptsRules">

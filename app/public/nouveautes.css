@@ -1,0 +1,16 @@
+.news { max-width: 760px; margin: 0 auto; padding: 32px 20px 80px; }
+.news h1 { margin: 0 0 8px; }
+.news .lead { margin: 0 0 28px; font-size: 17px; line-height: 1.5; }
+#todo { margin-bottom: 36px; }
+#todoList { margin: 0; padding-left: 22px; }
+#todoList li { padding: 8px 0 12px 6px; }
+#todoList p { margin: 4px 0 10px; line-height: 1.5; }
+.news article { padding: 22px 0 6px; border-top: 1px solid var(--line, #333); }
+.news article h2 { margin: 0; font-size: 20px; }
+.news time { font-size: 14px; opacity: .7; }
+.news dl { margin: 14px 0 0; }
+.news dt { font-weight: 700; }
+.news dd { margin: 2px 0 14px; line-height: 1.5; }
+.news dd a { white-space: nowrap; }
+#oldBox { margin-top: 24px; }
+#oldBox summary { cursor: pointer; padding: 12px 0; font-weight: 700; }

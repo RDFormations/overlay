@@ -37,6 +37,8 @@ Dans la page **Configuration** :
 
 Tes scènes actuelles ne sont pas touchées : les 7 nouvelles arrivent dans une collection à part, « Overlay CS2 ».
 
+4. Dans Streamlabs, mets la transition entre les scènes sur **Coupure** : l'overlay joue sa propre animation.
+
 ## 5. Régler l'overlay
 
 Ouvre **Réglages** (en haut de la page), puis dans le menu à gauche :

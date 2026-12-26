@@ -1,4 +1,5 @@
 // Page Réglages : ce qu'on change entre deux lives. Les actions du live sont dans live.js.
+import { ofMonth } from '/shared/season.js';
 import { $, all, api, clean, cur, esc, fill, html, onChange, onClick, RULE_TXT, setText, start, streamerOn, toast } from './admin.js';
 import { mountTabs } from './tabs.js';
 import { STYLES, PALETTES, colorWarnings } from '/shared/themes.js';
@@ -43,7 +44,7 @@ function renderScreen(s) {
     else if (el.tagName === 'SELECT') pick(el, v);
   }
   renderBanners(s.banner);
-  renderAlert(s.audience);
+  renderAlert(s.audience); renderGoals(s); renderPredictions(s.predictions); renderSeason(s.games); renderAnim(s.transition);
   $('autoAccount').checked = s.autoAccount;
   $('mergeAccounts').checked = s.mergeAccounts;
   pick($('transition'), s.transition?.style || 'bandes');
@@ -56,16 +57,57 @@ function renderScreen(s) {
   $('liveOpOut').textContent = `${$('liveOp').value} %`;
   $('liveOp').disabled = s.modules?.liveFade === false;
 }
-const alertKey = (el) => (el.closest('[data-kind]').dataset.kind === 'sub' ? 'subAlert' : 'follow');
+const ALERT_KEYS = { follow: 'follow', sub: 'subAlert', raid: 'raidAlert', bits: 'bitsAlert' };
+const alertKind = (el) => el.closest('[data-kind]').dataset.kind;
 function renderAlert(a) {
   for (const el of all('[data-alert]')) {
-    const v = (alertKey(el) === 'subAlert' ? a.subAlert : a.alert)[el.dataset.alert];
+    const v = a.alerts[alertKind(el)][el.dataset.alert];
     if (el.type === 'checkbox') el.checked = !!v;
     else if (el.tagName === 'SELECT') pick(el, v);
     else fill(el, v);
   }
   $('followTxt').textContent = !a.connected ? 'Compte pas encore connecté' : !a.canFollows ? 'Il manque un droit' : 'Prêt';
   $('followHint').textContent = !a.connected ? 'Connecte ton compte pour voir les follows et le nombre de viewers.' : !a.canFollows ? 'Reconnecte ton compte Twitch une fois : l’appli a besoin d’un nouveau droit pour voir tes follows.' : a.error || (a.followers != null ? `${a.followers} follows sur ta chaîne` : '');
+}
+// ---------- Objectifs, prédictions, saison, animation ----------
+function renderGoals(s) {
+  const c = s.goalsConfig;
+  const a = s.audience || {};
+  html($('goalAcc'), s.accounts.map((x) => `<option value="${esc(x.id)}">${esc(x.label)}</option>`).join(''));
+  for (const g of s.goals.list) {
+    const card = document.querySelector(`[data-goal-id="${g.id}"]`);
+    for (const el of card.querySelectorAll('[data-goal]')) {
+      const v = c[g.id][el.dataset.goal];
+      if (el.type === 'checkbox') el.checked = !!v;
+      else if (el.tagName === 'SELECT') { if (document.activeElement !== el) el.value = v || s.accounts[0]?.id; }
+      else fill(el, el.type === 'number' ? v || '' : v);
+    }
+    const why = g.id === 'premier' ? 'Rang pas encore reçu de Leetify'
+      : !a.connected ? 'Compte Twitch pas encore connecté'
+      : g.id === 'subs' ? (!a.canSubs ? 'Il manque un droit : reconnecte ton compte Twitch' : a.subsError || 'En attente de Twitch')
+      : !a.canFollows ? 'Il manque un droit : reconnecte ton compte Twitch' : a.error || 'En attente de Twitch';
+    card.querySelector('[data-goal-now]').textContent = g.value == null ? why : `${g.value.toLocaleString('fr-FR')}${g.target ? ` sur ${g.target.toLocaleString('fr-FR')} · ${g.pct} %` : ' en ce moment'}`;
+    card.querySelector('[data-goal-from]').disabled = g.value == null;
+  }
+  pick($('goalEvery'), s.goals.every);
+}
+function renderPredictions(p) {
+  for (const el of all('[data-pred]')) {
+    const v = p[el.dataset.pred];
+    if (el.type === 'checkbox') el.checked = !!v; else if (el.tagName === 'SELECT') pick(el, v); else fill(el, v);
+  }
+  $('predTxt').textContent = !p.connected ? 'Compte Twitch pas encore connecté' : !p.ready ? 'Il manque un droit' : p.current ? `En cours : ${p.current.title}` : p.on ? 'Prêt pour la prochaine map' : 'Coupées';
+  $('predHint').textContent = !p.connected || !p.ready ? 'Connecte (ou reconnecte) ton compte Twitch une fois. Ta chaîne doit être affiliée ou partenaire.' : p.last?.text || 'Ta chaîne doit être affiliée ou partenaire.';
+}
+function renderSeason(G) {
+  const se = G.season || {};
+  $('seasonOn').checked = !!se.on;
+  $('seasonTxt').textContent = se.on ? `Saison ${ofMonth(se.id) || 'en cours'}` : 'Coupée : les points restent pour toujours';
+  $('seasonLast').textContent = se.last ? `Podium ${ofMonth(se.last.id)} : ${se.last.top.map((x, i) => `${i + 1}. ${x.user} ${x.pts}`).join(' · ')}` : '';
+}
+function renderAnim(t) {
+  $('animTxt').textContent = t?.shared ? 'Animation fluide en place : la source commune est ouverte dans ton logiciel.' : 'La source commune n’est pas installée : l’animation est coupée en deux quand la scène change. Le bouton l’ajoute à tes scènes en un clic.';
+  $('animLink').hidden = !!t?.shared;
 }
 function renderBanners(b) {
   const box = $('bannerList');
@@ -205,7 +247,10 @@ function renderScenes() {
   $('sceneList').innerHTML = SCENE_URLS.map(([name, id, note]) => {
     const url = `${base}?scene=${id}`;
     return `<tr><td><b>${esc(name)}</b><div class="hint">${esc(note)}</div></td><td><code>${esc(url)}</code></td><td class="btns"><button data-copy="${esc(url)}">Copier</button><a href="/preview.html?scene=${id}" target="_blank" rel="noopener">Aperçu</a></td></tr>`;
-  }).join('');
+  }).join('') + (() => {
+    const url = `${location.origin}/transition.html`;
+    return `<tr><td><b>Animation</b><div class="hint">la même source dans toutes les scènes, tout en haut</div></td><td><code>${esc(url)}</code></td><td class="btns"><button data-copy="${esc(url)}">Copier</button></td></tr>`;
+  })();
 }
 renderScenes();
 
@@ -280,8 +325,8 @@ onClick({
   '#nbJoin': (b) => nbAction(b, 'nightbotJoin'),
   '#tunnelCheck': async () => { toast('Test en cours…'); await api('tunnelCheck', {}); },
   '#transTest': async () => { if (cur.S?.transition?.style === 'aucune') return toast('Choisis d’abord Bandes ou Volets'); await api('testTransition'); toast('Animation lancée sur l’overlay'); },
-  '#followTest': async () => { await api('followTest'); toast('Alerte envoyée sur l’overlay'); },
-  '#subTest': async () => { await api('subTest'); toast('Alerte envoyée sur l’overlay'); },
+  '[data-atest]': async (b) => { await api('alertTest', { kind: b.dataset.atest }); toast('Alerte envoyée sur l’overlay'); },
+  '[data-goal-from]': async (b) => { await api('settings', { goals: { fromNow: b.dataset.goalFrom } }); toast('La barre part de maintenant'); },
   '#colorReset': async () => { await api('settings', { customColors: { reset: true } }); toast('Couleurs de départ remises'); },
   '#bannerAdd': async () => {
     await api('settings', { banner: { add: true } });
@@ -345,7 +390,11 @@ const save = async (el, body, msg) => { await api('settings', body); clean(el); 
 onChange({
   '[data-module]': (el) => save(el, { modules: { [el.dataset.module]: el.checked } }),
   '[data-scene-text]': (el) => save(el, { scenes: { [el.dataset.sceneText]: el.value } }, 'Texte mis à jour'),
-  '[data-alert]': (el) => save(el, { [alertKey(el)]: { [el.dataset.alert]: el.type === 'checkbox' ? el.checked : el.value } }, 'Alerte mise à jour'),
+  '[data-alert]': (el) => save(el, { [ALERT_KEYS[alertKind(el)]]: { [el.dataset.alert]: el.type === 'checkbox' ? el.checked : el.value } }, 'Alerte mise à jour'),
+  '[data-goal]': (el) => save(el, { goals: { [el.closest('[data-goal-id]').dataset.goalId]: { [el.dataset.goal]: el.type === 'checkbox' ? el.checked : el.value } } }, 'Objectif mis à jour'),
+  '#goalEvery': (el) => save(el, { goals: { every: Number(el.value) } }, 'Rotation mise à jour'),
+  '[data-pred]': (el) => save(el, { predictions: { [el.dataset.pred]: el.type === 'checkbox' ? el.checked : el.value } }, 'Prédictions mises à jour'),
+  '#seasonOn': (el) => save(el, { chatGames: { season: el.checked } }, el.checked ? 'Saisons activées' : 'Saisons coupées : les points restent'),
   '#autoAccount': (el) => save(el, { autoAccount: el.checked }),
   '#mergeAccounts': (el) => save(el, { mergeAccounts: el.checked }, 'Stats recalculées'),
   '[data-banner]': (el) => save(el, { banner: { [el.dataset.banner]: el.type === 'checkbox' ? el.checked : el.value } }, 'Bandeaux mis à jour'),

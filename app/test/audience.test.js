@@ -64,11 +64,34 @@ test('alerte de sub : passe avant les follows, chacune la sienne, sans compte co
   const s = setup([]);
   s.hub.gsi.game = { roundPhase: 'live' };
   for (const n of ['a', 'b', 'c', 'd', 'e']) s.a.queue.push({ name: n, at: 1000, kind: 'follow' });
-  s.a.onNotice({ type: 'raid', user: 'R', text: 'raid' });
   s.a.onNotice({ type: 'sub', user: 'Kyo', text: 'se réabonne : 7 mois' }); s.a.onNotice({ type: 'gift', user: 'Mila', text: 'offre 5 abonnements' });
   assert.equal(s.a.current, null); s.hub.gsi.game.roundPhase = 'over';
   s.go(100); assert.deepEqual([s.a.current.kind, s.a.current.name, s.a.current.detail], ['sub', 'Kyo', 'se réabonne : 7 mois']);
   s.go(9000); assert.equal(s.a.current.name, 'Mila'); s.go(9000); assert.equal(s.a.current.name, 'a + 4 autres');
+});
+test('raid et bits : raid d’abord, minimum respecté, banni = rien à l’écran', () => {
+  const s = setup([]); const d = s.hub.settings.data;
+  d.raidAlert.min = 5; d.bitsAlert.min = 100;
+  s.hub.gsi.game = { roundPhase: 'live' };
+  s.a.onNotice({ type: 'bits', user: 'Lou', login: 'lou', count: 100, text: 'envoie 100 bits' });
+  s.a.onNotice({ type: 'bits', user: 'Pab', login: 'pab', count: 99, text: 'envoie 99 bits' });
+  s.a.onNotice({ type: 'raid', user: 'Petit', login: 'petit', count: 4, text: 'x' });
+  s.a.onNotice({ type: 'raid', user: 'Nina', login: 'nina', count: 24, text: 'lance un raid avec 24 viewers' });
+  s.a.onNotice({ type: 'raid', user: 'Troll', login: 'troll', count: 90, text: 'x' });
+  s.a.onNotice({ type: 'streak', user: 'Z', text: 'x' }); s.a.onNotice({ type: 'first', user: 'Z', text: 'x' });
+  s.a.forget('troll'); assert.equal(s.a.queue.length, 2);
+  s.hub.gsi.game.roundPhase = 'over';
+  s.go(100); assert.deepEqual([s.a.current.kind, s.a.current.name], ['raid', 'Nina']);
+  s.go(13_000); assert.deepEqual([s.a.current.kind, s.a.current.detail], ['bits', 'envoie 100 bits']);
+  s.a.forget('lou'); assert.equal(s.a.current, null);
+  assert.throws(() => s.a.test('constructor'));
+  assert.deepEqual([cleanAlert(d.raidAlert, { min: 0 }).min, 'min' in cleanAlert(d.follow, { min: 3 })], [1, false]);
+});
+test('subs : inconnus sans le droit, gardés si Twitch tombe', async () => {
+  const s = setup([]); s.api.subs = async () => 18;
+  await s.a.checkSubs(); assert.equal(s.a.subs, null);
+  s.api.canSubs = true; await s.a.checkSubs(); assert.equal(s.a.subs, 18);
+  s.a.setSubs(s.a.subs, { status: 503 }); assert.equal(s.a.snapshot().subs, 18); assert.match(s.a.snapshot().subsError, /ne répond pas/);
 });
 test('liens : seulement le premier compte, jamais le smurf', () => {
   const st = { accounts: [{ id: 'main', steam64: '76561190000000001', faceitNickname: 'Ra yan' }, { id: 'smurf', steam64: '76561190000000002', faceitNickname: 'cache' }], activeAccount: { id: 'smurf' } };

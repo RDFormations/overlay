@@ -1,7 +1,10 @@
-import { customVars, isLight } from '/shared/themes.js';
+import { ofMonth } from '/shared/season.js';
+import { applyLook } from './look.js';
+import { transition } from './trans.js';
+import { openLink } from './link.js';
 import { currentBanner } from '/shared/banners.js';
 import { watchBuild } from './updates.js';
-// Overlay : lit /events (SSE) et met à jour des modules toujours présents dans le DOM.
+// Overlay : reçoit l'état en direct (link.js) et met à jour des modules toujours présents dans le DOM.
 // Rien ne bouge pendant un round, sauf le chiffre de kills.
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -53,62 +56,19 @@ function screenOf(s) {
   return 'menu';
 }
 
-// ---------- transition entre les scènes ----------
-// Toutes les sources Navigateur la jouent en même temps : celle qui part se couvre, celle qui arrive se découvre.
-const TRANS_MS = 1700;
-const COVERED = 760; // moment où l'écran est entièrement couvert
-const LABELS = { game: 'Jeu', endmap: 'Fin de map', menu: 'Jeu', desktop: 'Bureau', private: 'Privé', brb: 'Pause', prelive: 'Bientôt', fin: 'Fin' };
+// ---------- animation entre les scènes ----------
+// Jouée ici seulement si la source commune « Overlay CS2 · Animation » n'est pas installée (transition.html).
 const HERE = { jeu: 'Jeu', bureau: 'Bureau', prive: 'Privé', brb: 'Pause', prelive: 'Bientôt', fin: 'Fin' }[SCENE];
-let trans = null; // { id, start }
-let transStyle = 'aucune';
-function playTransition(elapsed, label) {
-  if (elapsed >= TRANS_MS) return;
-  const el = $('trans');
-  el.className = '';
-  void el.offsetWidth;
-  el.style.setProperty('--e', `${-elapsed}ms`);
-  el.querySelector('b').textContent = label;
-  el.className = transStyle;
-}
-$('trans').addEventListener('animationend', (e) => { if (Date.now() - (trans?.start ?? 0) >= TRANS_MS - 50 && e.target.tagName === 'I') $('trans').className = ''; });
+const trans = transition($('trans'));
+let own = false; // l'animation est à nous
 function onTransition(t) {
-  transStyle = t?.style || 'aucune';
-  const first = trans === null;
-  const id = t?.id ?? '';
-  if (!first && id === trans.id) return;
-  const elapsed = (first ? Date.now() - t?.at : 0) + (t?.cut ? COVERED : 0);
-  // Source rechargée à l'affichage (BRB) : on découvre l'écran
-  const reload = first && SCENE === 'brb' && window.obsstudio && !(elapsed < TRANS_MS);
-  trans = { id, start: Date.now() - (elapsed || 0), label: LABELS[t?.to] || HERE };
-  if (transStyle === 'aucune') return;
-  if (reload) return reveal();
-  if (id) playTransition(elapsed, trans.label);
+  const first = !prev;
+  own = (!t?.shared || !window.obsstudio) && t?.style !== 'aucune'; // dans l'aperçu : toujours
+  trans.update(own ? t : { ...t, style: 'aucune' });
+  if (first && own && SCENE === 'brb' && window.obsstudio) trans.reveal(HERE); // source rechargée à l'affichage
 }
-function reveal() {
-  trans = { ...trans, start: Date.now() - COVERED };
-  playTransition(COVERED, HERE);
-}
-// La source devient visible : on reprend l'animation en cours. Scène changée à la main : on découvre.
-addEventListener('obsSourceActiveChanged', (e) => {
-  if (!e.detail?.active || !trans || transStyle === 'aucune') return;
-  const elapsed = Date.now() - trans.start;
-  if (elapsed < TRANS_MS) playTransition(elapsed, trans.label);
-  else reveal();
-});
-
-// « Mes couleurs » : variables posées sur la page, retirées dès qu'une palette prête est choisie
-let ownVars = [];
-function applyColors(style, colors) {
-  const root = document.documentElement;
-  const key = colors ? style + JSON.stringify(colors) : '';
-  if (cache.colors === key) return;
-  cache.colors = key;
-  for (const k of ownVars) root.style.removeProperty(k);
-  const vars = colors ? customVars(style, colors) : {};
-  ownVars = Object.keys(vars);
-  for (const k of ownVars) root.style.setProperty(k, vars[k]);
-  root.toggleAttribute('data-light', !!colors && isLight(vars['--ink']));
-}
+// Scène changée à la main dans OBS ou Streamlabs : on découvre
+addEventListener('obsSourceActiveChanged', (e) => { if (e.detail?.active && own) trans.reveal(HERE); });
 
 function render(s) {
   onTransition(s.transition);
@@ -117,13 +77,7 @@ function render(s) {
   const faceit = s.queue === 'faceit';
   const liveRound = g?.roundPhase === 'live';
   const mods = s.modules || { chat: true, cam: true, stats: true };
-  document.body.classList.toggle('faceit', faceit);
-  // Couleurs : thèmes pour le style d'origine, palettes.css pour les autres
-  const style = params.get('style') || s.style || 'origine';
-  document.documentElement.dataset.style = style;
-  document.documentElement.dataset.palette = style === 'origine' ? '' : params.get('palette') || s.palette || '';
-  document.documentElement.dataset.theme = style === 'origine' ? params.get('theme') || (s.palette === 'perso' ? 'tactique' : s.theme) || 'tactique' : '';
-  applyColors(style, !params.get('palette') && !params.get('theme') && s.palette === 'perso' && style === s.style ? s.customColors : null);
+  const style = applyLook(s, params);
   // Transparence pendant que le streamer joue : round live, en vie, pas en spectate
   const playing = !AWAY && mods.liveFade !== false && screen === 'live' && liveRound && !g?.spectating && g?.me?.health !== 0;
   document.body.classList.toggle('playing', playing);
@@ -147,6 +101,7 @@ function render(s) {
   renderFollow(s);
   renderBanner(s);
   renderSong(s);
+  renderGoal(s);
 
   // ----- bandeaux discrets
   show('mismatch', !AWAY && screen === 'live' && s.accountCheck?.matchesActive === false && !g?.spectating);
@@ -235,10 +190,15 @@ function render(s) {
 // ---------- Alerte de follow ----------
 let sourceActive = true; // OBS prévient quand la source n'est pas à l'écran : pas de son en double
 addEventListener('obsSourceActiveChanged', (e) => { sourceActive = !!e.detail?.active; });
-const HEART = 'M12 21C5 15.500 2 12 2 8.200 2 5.300 4.300 3 7.100 3c2 0 3.800 1.100 4.900 2.900C13.100 4.100 14.900 3 16.900 3 19.700 3 22 5.300 22 8.200 22 12 19 15.500 12 21z';
+const ICONS = {
+  follow: 'M12 21C5 15.500 2 12 2 8.200 2 5.300 4.300 3 7.100 3c2 0 3.800 1.100 4.900 2.900C13.100 4.100 14.900 3 16.900 3 19.700 3 22 5.300 22 8.200 22 12 19 15.500 12 21z',
+  sub: 'M12 2.200l3 6.300 6.800.900-5 4.800 1.300 6.900L12 17.700l-6.100 3.400 1.300-6.900-5-4.800 6.800-.900z',
+  raid: 'M3 9.500v5h3.500L15 20V4L6.500 9.500zM17 8.200v7.600c1.500-.700 2.500-2.100 2.500-3.800S18.500 8.900 17 8.200zM17 3.500v2.200c2.900.900 5 3.400 5 6.300s-2.100 5.400-5 6.300v2.200c4-.900 7-4.400 7-8.500s-3-7.600-7-8.500z',
+  bits: 'M12 1.500L20.500 13 12 22.500 3.500 13zM12 6l-4.300 6.400L12 11.200l4.300 1.200z',
+};
 function renderFollow(s) {
   const f = s.audience?.follow;
-  const a = f?.kind === 'sub' ? s.audience.subAlert : s.audience?.alert;
+  const a = f && s.audience.alerts?.[f.kind];
   const on = !!a && !!f && f.until > Date.now();
   show('follow', on);
   if (!on || cache.follow === f.id) return;
@@ -248,7 +208,7 @@ function renderFollow(s) {
   el.dataset.place = a.place;
   // Le pseudo en couleur, le reste autour
   const line = (t) => t.replaceAll('{detail}', () => f.detail || '').split('{pseudo}').map(esc).join(`<b>${esc(f.name)}</b>`);
-  $('followIn').innerHTML = `<div class="tape"></div><div class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${f.kind === 'sub' ? 'M12 2.200l3 6.300 6.800.900-5 4.800 1.300 6.900L12 17.700l-6.100 3.400 1.300-6.900-5-4.800 6.800-.900z' : HEART}"/></svg><div class="ft"><div class="t">${line(a.title)}</div>${a.text ? `<div class="s">${line(a.text)}</div>` : ''}</div></div><i class="shine"></i>`;
+  $('followIn').innerHTML = `<div class="tape"></div><div class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[f.kind]}"/></svg><div class="ft"><div class="t">${line(a.title)}</div>${a.text ? `<div class="s">${line(a.text)}</div>` : ''}</div></div><i class="shine"></i>`;
   // Long pseudo : le texte rétrécit avant d'être coupé
   for (const [t, min] of [[el.querySelector('.t'), 20], [el.querySelector('.s'), 14]]) {
     if (t) for (let px = parseFloat(getComputedStyle(t).fontSize); px > min && t.scrollWidth > t.clientWidth; px -= 1) t.style.fontSize = `${px - 1}px`;
@@ -315,8 +275,32 @@ function renderBanner(s) {
   show('banner', !!b);
 }
 document.fonts?.addEventListener('loadingdone', () => { if (prev) render(prev); }); // la police change la hauteur des blocs
-setInterval(() => { if (prev) { renderFollow(prev); renderBanner(prev); renderSong(prev); } }, 1000);
+setInterval(() => { if (prev) { renderFollow(prev); renderBanner(prev); renderSong(prev); renderGoal(prev); } }, 1000);
 
+// ---------- Objectif : sous la cam, et sous le bandeau quand il passe ----------
+function renderGoal(s) {
+  const list = (s.goals?.list || []).filter((g) => g.shown);
+  const g = list[Math.floor(Date.now() / 1000 / (s.goals?.every || 15)) % (list.length || 1)];
+  const banner = !$('banner').classList.contains('off');
+  const big = document.body.classList.contains('bigcam') && document.body.classList.contains('menu');
+  // Grande cam et Privé : pas la place pour les deux, l'objectif revient quand le bandeau part
+  const on = !!g && SCENE !== 'fin' && !((big || SCENE === 'prive') && banner);
+  show('goal', on);
+  if (!on) return;
+  put('goalIn', `<div class="gt"><span>${esc(g.title)}</span><b>${g.done ? 'Atteint' : `${g.pct} %`}</b></div><div class="gv"><b>${fmt(g.value)}</b><span>/ ${fmt(g.target)}</span></div><div class="gb"><i data-pct="${g.pct}"></i></div>`, g.id);
+  $('goal').classList.toggle('done', g.done);
+  const bar = $('goalIn').querySelector('i');
+  if (bar.style.transform !== `scaleX(${g.pct / 100})`) requestAnimationFrame(() => { bar.style.transform = `scaleX(${g.pct / 100})`; });
+  // Empilé sous ce qui est déjà là : bandeau, puis badge du rating (Bureau)
+  const el = $('goal');
+  el.style.top = '';
+  if (OPEN || big) return;
+  let top = el.offsetTop;
+  if (banner) top = $('banner').offsetTop + $('banner').offsetHeight + 8;
+  const badge = $('badge');
+  if (!badge.classList.contains('off') && top + el.offsetHeight > badge.offsetTop - 4) top = badge.offsetTop + badge.offsetHeight + 8;
+  el.style.top = `${top}px`;
+}
 // ---------- Spotify : au-dessus de la cam, seulement pendant la lecture ----------
 function renderSong(s) {
   const t = s.spotify;
@@ -403,6 +387,9 @@ function renderScene(s) {
     ${sub ? `<div class="sub">${esc(sub)}</div>` : ''}
     ${body}
     ${SCENE === 'fin' ? '' : '<div class="cmds"><span class="cap">Dans le chat</span> !rank · !last · !points · !q ta question</div>'}`);
+  // Écran de fin : les plus vieilles games sautent si tout ne tient pas en hauteur
+  if (SCENE === 'fin') for (const row of $('sceneIn').querySelectorAll('.g:not(.hd)')) { row.hidden = false; }
+  if (SCENE === 'fin') for (const row of $('sceneIn').querySelectorAll('.g:not(.hd)')) { if ($('sceneIn').offsetTop + $('sceneIn').offsetHeight <= 1030) break; row.hidden = true; }
   tick();
 }
 // Écran de fin : ce qui s'est passé depuis le début du live
@@ -413,12 +400,14 @@ function recapHtml(s) {
   const cards = [];
   if (p.wins || p.losses) cards.push(`<div><span class="cap">Premier</span><span class="n">${p.wins}-${p.losses}</span>${p.leetifyAvg != null ? `<span class="x">Leetify moy. ${signed(p.leetifyAvg)}</span>` : ''}</div>`);
   if (fc.wins || fc.losses) cards.push(`<div><span class="cap">Faceit</span><span class="n">${fc.wins}-${fc.losses}</span>${s.faceit?.elo != null ? `<span class="x">${fmt(s.faceit.elo)} ELO</span>` : ''}</div>`);
-  const best = s.games?.top?.[0];
-  if (best) cards.push(`<div><span class="cap">Meilleur prono</span><span class="n name">${esc(best.user)}</span><span class="x">${best.pts} points</span></div>`);
+  // Podium des pronos : 2e, 1er, 3e
+  const pod = s.games?.podium;
+  const month = pod?.id ? ofMonth(pod.id) : '';
+  const podium = pod?.top.length ? `<div class="podium"><span class="cap">Podium des pronos${month ? ` ${month}` : ''}</span><div class="steps">${[1, 0, 2].filter((i) => pod.top[i]).map((i) => `<div class="p${i + 1}"><b>${esc(pod.top[i].user)}</b><span>${pod.top[i].pts} pt${pod.top[i].pts > 1 ? 's' : ''}</span><i>${i + 1}</i></div>`).join('')}</div></div>` : '';
   const next = s.scenes?.finNext;
-  const rows = p.games.map((m, i) => `<div class="g ${m.outcome === 'win' ? 'w' : m.outcome === 'loss' ? 'l' : ''}" style="--d:${i * 90 + 300}ms"><b>${m.outcome === 'win' ? 'W' : m.outcome === 'loss' ? 'L' : 'N'}</b><span class="m">${esc(mapName(m.map))}</span><span>${m.score ? m.score.join('–') : ''}</span><span>${m.kda ? m.kda.join('/') : ''}</span><span>${m.leetify != null ? signed(m.leetify) : ''}</span></div>`).join('');
+  const rows = p.games.slice(podium ? -4 : -6).map((m, i) => `<div class="g ${m.outcome === 'win' ? 'w' : m.outcome === 'loss' ? 'l' : ''}" style="--d:${i * 90 + 300}ms"><b>${m.outcome === 'win' ? 'W' : m.outcome === 'loss' ? 'L' : 'N'}</b><span class="m">${esc(mapName(m.map))}</span><span>${m.score ? m.score.join('–') : ''}</span><span>${m.kda ? m.kda.join('/') : ''}</span><span>${m.leetify != null ? signed(m.leetify) : ''}</span></div>`).join('');
   return `${next ? `<div class="next"><span class="cap">Prochain live</span><b>${esc(next)}</b></div>` : ''}
-    <div class="recap">${cards.length ? `<div class="cards">${cards.join('')}</div>` : ''}${rows ? `<div class="gs"><div class="g hd"><b></b><span class="m">${l.by === 'prelive' ? 'Pendant ce live' : 'Cette session'}</span><span>Score</span><span>K/D/A</span><span>Leetify</span></div>${rows}</div>` : ''}</div>`;
+    <div class="recap">${cards.length ? `<div class="cards">${cards.join('')}</div>` : ''}${podium}${rows ? `<div class="gs"><div class="g hd"><b></b><span class="m">${l.by === 'prelive' ? 'Pendant ce live' : 'Cette session'}</span><span>Score</span><span>K/D/A</span><span>Leetify</span></div>${rows}</div>` : ''}</div>`;
 }
 // Générique des viewers. Redessiné seulement en fin de boucle pour ne pas sauter.
 let credits = null;
@@ -776,7 +765,7 @@ function rainEmotes(emotes) {
 
 // ----- connexion
 function connect() {
-  const es = new EventSource('/events');
+  const es = openLink();
   watchBuild(es);
   es.addEventListener('state', (ev) => render(JSON.parse(ev.data)));
   es.onerror = () => { es.close(); setTimeout(connect, 2000); };

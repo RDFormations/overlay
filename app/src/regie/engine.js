@@ -21,12 +21,17 @@ export function decideSituation({ app, primary, idleSec, game, regie }) {
   return 'private'; // privée OU inconnue : on ne montre rien par défaut
 }
 
-// Transition : l'overlay couvre l'écran, la scène change dessous, puis il la découvre.
-// L'overlay est couvert entre 600 et 1050 ms (voir #trans dans overlay.css).
-export const COVER_MS = 700;
+// Transition : l'overlay couvre l'écran (cover), la scène change dessous, puis il la découvre (open).
+// L'écran est couvert en 710 ms (public/trans.css). On ne découvre qu'une fois la scène vraiment changée
+// et chargée : une capture ou une source lente ne se voit pas.
+export const COVER_MS = 800;
+export const SETTLE_MS = 350;
+const SETTLE_RELOAD = 700; // BRB : sa source se recharge à l'affichage
 export const TRANSITIONS = ['bandes', 'volets', 'aucune'];
 const LOOK = { game: 'jeu', endmap: 'jeu', menu: 'jeu' }; // même écran : pas de transition entre elles
 const look = (id) => LOOK[id] || id;
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export class Regie extends EventEmitter {
   constructor({ settings, foreground, gsi, obs, streamlabs }) {
@@ -41,9 +46,10 @@ export class Regie extends EventEmitter {
     this.lastSet = { obs: null, streamlabs: null };
     this.seen = { obs: false, streamlabs: false };
     this.log = [];
-    this.transition = null; // { id, at, to, cut }
+    this.transition = null; // { id, at, to, cut, phase }
     this.shown = null;
     this.seq = 0;
+    this.n = 0;
     this.syncTargets();
     for (const [k, t] of Object.entries(this.targets)) {
       t.on('sceneChanged', (name) => this.onExternalScene(k, name));
@@ -112,8 +118,21 @@ export class Regie extends EventEmitter {
   }
   // Lance l'animation. cut : l'écran est couvert d'un coup (la scène change tout de suite).
   startTransition(to, cut = false) {
-    this.transition = { id: `${Date.now()}-${++this.seq}`, at: Date.now(), to, cut };
+    this.transition = { id: `${Date.now()}-${++this.n}`, at: Date.now(), to, cut, phase: 'cover' };
     this.emit('transition');
+  }
+  get covered() { return this.transition?.phase === 'cover'; }
+  open() {
+    if (!this.covered) return;
+    this.transition = { ...this.transition, phase: 'open' };
+    this.emit('transition');
+  }
+  // Bouton « Voir l'animation »
+  async testTransition() {
+    this.startTransition('game');
+    const { id } = this.transition;
+    await wait(COVER_MS + SETTLE_MS);
+    if (this.transition.id === id) this.open();
   }
   changesScene(rule) {
     if (this.settings.data.transition === 'aucune' || look(this.shown) === look(rule.id)) return false;
@@ -124,14 +143,13 @@ export class Regie extends EventEmitter {
   }
   async apply(rule, why) {
     this.applied = rule.id;
-    this.seq++;
+    const mine = ++this.seq;
     if (this.changesScene(rule)) {
       // Vers Privé, jamais d'attente : ton écran doit disparaître tout de suite.
       const cut = rule.id === 'private';
       this.startTransition(rule.id, cut);
-      const mine = this.seq;
       if (!cut) {
-        await new Promise((r) => setTimeout(r, COVER_MS));
+        await wait(COVER_MS);
         if (this.seq !== mine) return; // une autre scène a été demandée entre-temps
       }
     }
@@ -153,12 +171,16 @@ export class Regie extends EventEmitter {
       }
     }
     this.addLog(`${rule.label} (${why})${names.length ? ' · ' + names.join(' · ') : ' · aucun logiciel connecté'}`);
+    if (!this.covered) return;
+    await wait(rule.id === 'brb' ? SETTLE_RELOAD : SETTLE_MS);
+    if (this.seq === mine) this.open();
   }
   // Un changement de scène qu'on n'a pas fait = le streamer a la main.
   onExternalScene(k, name) {
     const mine = this.lastSet[k];
     if (mine && mine.name === name && Date.now() - mine.at < 3000) return;
     this.seq++; // annule un changement automatique en attente
+    this.open();
     this.shown = this.r.rules.find((x) => x[k] === name)?.id || null;
     const manual = this.manualRule(k, name);
     if (manual) { this.applied = manual.id; this.emit('scene', manual.id); }

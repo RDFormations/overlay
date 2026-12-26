@@ -117,6 +117,20 @@ body.sc-prive #banner .key { font-size: 26px; height: 34px; }
 /* BRB n'a pas de webcam : en haut à droite, au-dessus du chat */
 body.sc-brb #banner { left: auto; right: 64px; top: 96px; width: 440px; }
 
+/* ---------- objectif, sous la cam (la place exacte est calculée dans renderGoal) ---------- */
+#goal { left: 18px; top: 800px; width: 324px; }
+#goalIn { padding: 7px 12px 10px; }
+#goal .gt, #goal .gv { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+#goal .gt span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; font-size: 17px; letter-spacing: .04em; text-transform: uppercase; }
+#goal .gt b { font-weight: 800; font-size: 17px; color: var(--acc); }
+#goal .gv b { font-weight: 800; font-size: 28px; line-height: 1.1; }
+#goal .gv span { font-weight: 700; font-size: 18px; color: var(--dim); }
+#goal .gb { height: 8px; margin-top: 4px; background: var(--ink2); overflow: hidden; }
+#goal .gb i { display: block; height: 100%; background: var(--acc); transform: scaleX(0); transform-origin: left; transition: transform .9s cubic-bezier(.2, .7, .2, 1); }
+body.menu.bigcam #goal { top: 978px; width: 460px; }
+body.sc-prive #goal { left: 90px; top: 776px; width: 652px; }
+body.sc-brb #goal { left: 1016px; top: 868px; width: 360px; }
+
 /* ---------- rail ---------- */
 #rail { right: 24px; top: 300px; width: 264px; transition: clip-path .28s var(--ease), transform .28s var(--ease), opacity .3s; }
 #rail.spec { opacity: .45; }
@@ -322,24 +336,6 @@ body.sc-brb #menu .inner { grid-template-columns: 1fr 1fr; }
 body.sc-brb #prono { left: 1016px; right: auto; top: 560px !important; width: 360px; }
 body.sc-brb #pop { left: 1016px; top: 96px; max-width: 390px; }
 
-/* ---------- transition entre les scènes ---------- */
-#trans { position: absolute; inset: 0; overflow: hidden; display: none; pointer-events: none; z-index: 50; }
-#trans:is(.bandes, .volets) { display: block; }
-#trans i { position: absolute; background: var(--ink); animation: 1700ms var(--ease) both; animation-delay: calc(var(--e, 0ms) + var(--n) * 30ms); }
-#trans i:nth-child(1) { --n: 0; } #trans i:nth-child(2) { --n: 1; } #trans i:nth-child(3) { --n: 2; }
-#trans i:nth-child(4) { --n: 3; } #trans i:nth-child(5) { --n: 4; } #trans i:nth-child(6) { --n: 5; }
-#trans i:nth-child(even) { background: var(--ink2); }
-#trans.bandes i { left: -140px; right: -140px; top: calc(var(--n) * 180px); height: 181px; transform: skewX(-20deg); animation-name: bandes; }
-#trans.bandes i:nth-child(4) { background: var(--acc); }
-#trans.volets i { top: 0; bottom: 0; left: calc(var(--n) * 320px); width: 321px; animation-name: volets; border-top: 10px solid var(--acc); border-bottom: 10px solid var(--acc); }
-#trans.volets i:nth-child(even) { --dir: -1; }
-#trans b { position: absolute; left: 0; right: 0; top: 50%; text-align: center; font-weight: 800; font-size: 170px; line-height: 180px; text-transform: uppercase; color: var(--paper); animation: transWord 1700ms var(--ease) both; animation-delay: var(--e, 0ms); }
-#trans.bandes b { top: 540px; color: var(--acc-ink); }
-#trans.volets b { top: 450px; }
-@keyframes bandes { 0% { transform: translateX(-115%) skewX(-20deg); } 26%, 60% { transform: skewX(-20deg); } 88%, 100% { transform: translateX(115%) skewX(-20deg); } }
-@keyframes volets { 0% { transform: translateY(calc(var(--dir, 1) * 101%)); } 26%, 60% { transform: none; } 88%, 100% { transform: translateY(calc(var(--dir, 1) * -101%)); } }
-@keyframes transWord { 0%, 20% { opacity: 0; transform: translateX(-160px); } 34%, 58% { opacity: 1; transform: none; } 68%, 100% { opacity: 0; transform: translateX(160px); } }
-
 /* Prélive et Fin : partent de BRB (classe sc-brb aussi présente) */
 body:is(.sc-prelive, .sc-fin) #scene .stripes { left: -40px; animation: tapeSlide 1.6s linear infinite; }
 @keyframes tapeSlide { to { transform: translateX(39.6px); } }
@@ -370,7 +366,17 @@ body.sc-prelive #prono { top: 652px !important; }
 #sceneIn .cards .n { font-weight: 800; font-size: 64px; line-height: .95; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #sceneIn .cards .n.name { font-size: 40px; line-height: 61px; }
 #sceneIn .cards .x { font-weight: 700; font-size: 20px; color: var(--acc); }
+/* Podium des pronos */
+#sceneIn .podium .cap { display: block; }
+#sceneIn .steps { display: flex; align-items: flex-end; gap: 10px; margin-top: 6px; }
+#sceneIn .steps > div { flex: 1; min-width: 0; max-width: 287px; display: flex; flex-direction: column; align-items: center; animation: rowIn .45s var(--ease) both .2s; }
+#sceneIn .steps b { max-width: 100%; font-weight: 800; font-size: 30px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#sceneIn .steps span { font-family: var(--f2); font-weight: 600; font-size: 18px; line-height: 1.3; }
+#sceneIn .steps i { align-self: stretch; display: flex; align-items: center; justify-content: center; margin-top: 4px; font-style: normal; font-weight: 800; font-size: 34px; line-height: 1; background: var(--ink2); }
+#sceneIn .p1 i { height: 78px; font-size: 52px; background: var(--acc); color: var(--acc-ink); }
+#sceneIn .p2 i { height: 54px; } #sceneIn .p3 i { height: 38px; font-size: 28px; }
 #sceneIn .g { display: grid; grid-template-columns: 34px 1fr 110px 130px 90px; align-items: center; padding: 5px 0; border-bottom: 2px solid var(--ink2); font-weight: 700; font-size: 24px; animation: rowIn .35s var(--ease) both; animation-delay: var(--d); }
+#sceneIn .g[hidden] { display: none; }
 #sceneIn .g > span:not(.m) { text-align: right; }
 #sceneIn .g.w b { color: var(--acc); }
 #sceneIn .g.l b { color: var(--loss); }

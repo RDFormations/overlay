@@ -2,6 +2,7 @@
 // Règle : rien ne s'affiche pendant un round live. Tout se joue au freezetime, en fin de round,
 // en fin de map ou au menu.
 import { EventEmitter } from 'node:events';
+import { seasonId, isSeason, monthName } from '../shared/season.js';
 
 const MIXED = { crosshair: 8000, form: 8000, session: 8000, last: 8000, scoreboard: 12000, top: 8000, fiche: 15000 };
 // Valeurs par défaut, réglables dans le panneau (settings.chatGames.pointsRules).
@@ -26,6 +27,8 @@ export class ChatGames extends EventEmitter {
     this.recentEmotes = [];
     this.lastTrigger = {};
     this.delaySec = () => 0; // délai du stream (branché par hub.js)
+    this.inLive = () => false; // un live est en cours ? (branché par hub.js)
+    this.now = Date.now;
     this.names = new Map(); // login → pseudo affiché, vu dans le chat
 
     gsi.on('warmup', () => this.openMapProno());
@@ -141,6 +144,7 @@ export class ChatGames extends EventEmitter {
     this.emit('change');
   }
   tick() {
+    this.seasonTick();
     let ch = false;
     if (this.trigger && this.trigger.until < Date.now()) { this.trigger = null; ch = true; }
     if (this.rain && this.rain.until < Date.now()) { this.rain = null; ch = true; }
@@ -227,6 +231,45 @@ export class ChatGames extends EventEmitter {
     else this.activeDefi = null;
     this.emit('change');
   }
+  // Nouveau mois : le podium est gardé, le classement copié, puis les points repartent de zéro.
+  // Jamais pendant un live, une game ou un prono.
+  seasonTick() {
+    const se = this.cfg.season;
+    if (!se?.on || this.now() < (this.seasonRetry || 0)) return;
+    const id = seasonId(this.now());
+    if (!isSeason(se.id)) { se.id = id; this.settings.save(); return this.emit('change'); }
+    if (id <= se.id || this.gsi.game?.map || this.mapProno.open || this.inLive()) return;
+    const old = se.id;
+    const board = this.leaderboard();
+    try {
+      if (board.length) this.settings.snapshot?.(`saison-${old}`, { saison: old, points: this.cfg.points, players: this.cfg.players || {} });
+    } catch (e) { // pas de copie, pas de remise à zéro
+      this.seasonRetry = this.now() + 10 * 60_000;
+      console.error(`[saison] copie du classement impossible, points gardés : ${e.message}`);
+      return;
+    }
+    if (board.length) {
+      se.last = { id: old, players: board.length, top: board.slice(0, 3).map(({ user, pts }) => ({ user, pts })) };
+      this.cfg.points = {};
+      this.cfg.players = {};
+      this.emit('season', { id: old, month: monthName(old), best: board[0] });
+    }
+    se.id = id;
+    this.settings.save();
+    this.emit('change');
+  }
+  setSeason(on) {
+    const se = this.cfg.season;
+    if (on && !se.on) se.id = seasonId(this.now()); // pas de remise à zéro surprise en rallumant
+    se.on = !!on;
+  }
+  // Podium de l'écran de Fin : le mois en cours, ou celui d'avant si personne n'a encore de point
+  podium() {
+    const se = this.cfg.season || {};
+    const top = this.top(3).filter((x) => x.pts > 0);
+    if (top.length) return { id: se.on ? se.id : '', top };
+    return se.on && se.last ? { id: se.last.id, top: se.last.top } : null;
+  }
   resetPoints() {
     // Copie du classement avant de l'effacer : data/backups/reglages/points-….json
     if (Object.keys(this.cfg.points || {}).length) this.settings.snapshot?.('points', { points: this.cfg.points, players: this.cfg.players || {} });
@@ -278,6 +321,8 @@ export class ChatGames extends EventEmitter {
       mvp: { open: this.mvp.open, until: this.mvp.until, counts: count(this.mvp.votes, this.mvp.names), names: this.mvp.display || [] },
       vote: { open: this.vote.open, until: this.vote.until, counts: count(this.vote.votes, this.cfg.mapPool), total: this.vote.votes.size },
       top: this.top(),
+      season: this.cfg.season,
+      podium: this.podium(),
       board: this.leaderboard().slice(0, 50),
       players: Object.keys(this.cfg.points || {}).length,
       question: this.shownQuestion,

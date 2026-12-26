@@ -23,26 +23,21 @@
 :is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) .tape, :is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) #scene .stripes, :is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) #cam .br, :is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) #banner .shine, :is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) #follow .shine { display: none !important; }
 :is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) .big { letter-spacing: 0; line-height: .95; }
 :is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) #toast:not(.off), :is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) #follow:not(.off) svg, :is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) #banner:not(.off) .key { animation: none; }
-:is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) #trans.bandes i { left: 0; right: 0; transform: none; animation-name: bandesD; }
-:is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) #trans.bandes i:nth-child(4) { background: var(--ink2); }
-:is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) #trans.volets i { border: 0; }
-:is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) #trans.bandes b { color: var(--paper); }
-:is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) #trans b { font-size: 130px; }
 :is([data-style="antenne"], [data-style="epure"], [data-style="compact"], [data-style="street"], [data-style="filaire"], [data-style="bulles"], [data-style="athle"]) :is(#board, #fiche, #recap) .res.loss { color: #fff; }
-@keyframes bandesD { 0% { transform: translateX(-101%); } 26%, 60% { transform: none; } 88%, 100% { transform: translateX(101%); } }
 
 /* Nom sous la cam (tous sauf Épuré et Filaire) : la musique descend contre la cam, le bandeau se décale */
 :is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) #cam .plate { left: -6px; right: -6px; top: calc(100% + 6px); max-width: none; }
 :is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) #cam .plate .tag { height: 30px; font-size: 19px; }
 :is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) #cam #camName { flex: 1; }
 :is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) #song { top: calc(526px - var(--up, 0px)); }
-:is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) #banner { top: 830px; }
+:is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) :is(#banner, #goal) { top: 830px; }
 :is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) body.menu.bigcam #song { top: 638px; }
-:is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) body.menu.bigcam #banner { top: 1002px; }
+:is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) body.menu.bigcam :is(#banner, #goal) { top: 1002px; }
 :is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) body.sc-bureau #badge { top: 916px; }
 :is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) body.sc-prive #song { top: 976px; }
-:is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) body.sc-prive #banner { top: 804px; }
+:is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) body.sc-prive :is(#banner, #goal) { top: 804px; }
 :is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) body.sc-brb #song { top: 962px; }
+:is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) body.sc-brb #goal { top: 868px; }
 :is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) body.sc-brb #banner { top: 96px; }
 :is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) #follow { top: auto; bottom: calc(562px + var(--up, 0px)); }
 :is([data-style="antenne"], [data-style="compact"], [data-style="street"], [data-style="bulles"], [data-style="athle"]) body.menu.bigcam #follow { top: auto; bottom: 450px; }
@@ -195,10 +190,10 @@
 [data-style="epure"] #banner .key { background: none; color: inherit; padding: 0; font-weight: 600; font-size: 18px; border-bottom: 2px solid currentColor; }
 [data-style="epure"] #follow .fl { padding: 6px 0; }
 /* Dégradé sombre jusqu'au bord de l'écran, pour les fonds clairs */
-[data-style="epure"] #song #songIn, [data-style="epure"] #banner #bannerIn, [data-style="epure"] #follow #followIn, [data-style="epure"] #badge .inner { background: linear-gradient(90deg, var(--veil) 55%, transparent); margin-left: -24px; padding-left: 24px; }
+[data-style="epure"] #song #songIn, [data-style="epure"] #banner #bannerIn, [data-style="epure"] #goal #goalIn, [data-style="epure"] #follow #followIn, [data-style="epure"] #badge .inner { background: linear-gradient(90deg, var(--veil) 55%, transparent); margin-left: -24px; padding-left: 24px; }
 [data-style="epure"] #bannerIn { padding-top: 6px; padding-bottom: 8px; }
 [data-style="epure"] #song .pr { left: 86px; }
-[data-style="epure"] body:is(.sc-prive, .sc-brb) :is(#song, #banner) :is(#songIn, #bannerIn) { background: none; margin-left: 0; padding-left: 0; }
+[data-style="epure"] body:is(.sc-prive, .sc-brb) :is(#song, #banner, #goal) :is(#songIn, #bannerIn, #goalIn) { background: none; margin-left: 0; padding-left: 0; }
 [data-style="epure"] body:is(.sc-prive, .sc-brb) #song .pr { left: 62px; }
 [data-style="epure"] #follow svg { width: 34px; height: 34px; filter: drop-shadow(0 0 4px rgba(var(--sh), .8)); }
 [data-style="epure"] #follow .t { font-weight: 600; font-size: 28px; }
@@ -475,7 +470,7 @@
 [data-style="filaire"] .cap { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 16px; }
 [data-style="filaire"] .val { font-weight: 700; }
 [data-style="filaire"] .big { font-weight: 600; letter-spacing: -.02em; }
-[data-style="filaire"] :is(#rail, #prono, #pop, #menu, #board, #fiche, #recap, #badge) .panel, [data-style="filaire"] #followIn, [data-style="filaire"] #songIn, [data-style="filaire"] #bannerIn { border: 2px solid var(--acc); }
+[data-style="filaire"] :is(#rail, #prono, #pop, #menu, #board, #fiche, #recap, #badge) .panel, [data-style="filaire"] #followIn, [data-style="filaire"] #songIn, [data-style="filaire"] #bannerIn, [data-style="filaire"] #goalIn { border: 2px solid var(--acc); }
 [data-style="filaire"] :is(#spec, #mismatch, #demo) .tag { border: 1px solid var(--dim); padding: 0 8px; }
 [data-style="filaire"] .form { gap: 5px; }
 [data-style="filaire"] .form i { width: 13px; height: 13px; }
@@ -603,6 +598,8 @@
 [data-style="bulles"] #song .ti { font-size: 19px; line-height: 25px; }
 [data-style="bulles"] #song .tx { padding: 4px 22px 0 12px; }
 [data-style="bulles"] #song .pr { display: none; }
+[data-style="bulles"] #goalIn { border-radius: 22px; padding: 9px 18px 12px; }
+[data-style="bulles"] #goal .gb { border-radius: 4px; }
 [data-style="bulles"] #bannerIn { border: 0; border-radius: 22px; padding: 11px 18px 10px; }
 [data-style="bulles"] #banner .t { text-transform: none; font-size: 20px; }
 [data-style="bulles"] #banner .key { border-radius: 99px; padding: 3px 12px 0; font-size: 17px; }

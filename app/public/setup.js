@@ -1,5 +1,5 @@
 import { mountStreamer, setText } from './streamer.js';
-import { watchBuild, mountUpdateBar } from './updates.js';
+import { watchBuild, mountNews, mountUpdateBar } from './updates.js';
 import { mountTabs } from './tabs.js';
 mountTabs(document.getElementById('tabs'), { pager: true });
 // Page Configuration : lit la config (sans les secrets), l'enregistre, lance les actions.
@@ -104,13 +104,13 @@ function collect() {
   return patch;
 }
 
-async function waitForRestart(origin = location.origin) {
+async function waitForRestart(origin = location.origin, page = 'setup.html') {
   setText($('saveMsg'), 'Redémarrage de l’appli…');
   await new Promise((r) => setTimeout(r, 1500));
   for (let i = 0; i < 40; i++) {
     try {
       const r = await fetch(`${origin}/state.json`, { cache: 'no-store' });
-      if (r.ok) { location.href = `${origin}/setup.html`; return; }
+      if (r.ok) { location.href = `${origin}/${page}`; return; }
     } catch {}
     await new Promise((r) => setTimeout(r, 500));
   }
@@ -180,8 +180,8 @@ $('slTest').addEventListener('click', (e) => busy(e.currentTarget, async () => {
   } catch (err) { out('slTestOut', err.message, true); }
 }));
 function renderSlUrls() {
-  $('slUrls').innerHTML = [['Jeu', 'jeu'], ['Fin de map', 'finmap'], ['Bureau', 'bureau'], ['Privé', 'prive'], ['BRB', 'brb'], ['Prélive', 'prelive'], ['Fin', 'fin']].map(([n, id]) => {
-    const url = `http://127.0.0.1:${C.port}/overlay.html?scene=${id}`;
+  $('slUrls').innerHTML = [['Jeu', 'jeu'], ['Fin de map', 'finmap'], ['Bureau', 'bureau'], ['Privé', 'prive'], ['BRB', 'brb'], ['Prélive', 'prelive'], ['Fin', 'fin'], ['Animation, dans toutes les scènes']].map(([n, id]) => {
+    const url = `http://127.0.0.1:${C.port}/${id ? `overlay.html?scene=${id}` : 'transition.html'}`;
     return `<li><b>${n}</b><code>${url}</code><button type="button" data-copy-url="${url}">Copier</button></li>`;
   }).join('');
 }
@@ -241,11 +241,11 @@ $('slRun').addEventListener('click', async (e) => {
   const conn = await askStreamlabs('Une sauvegarde de tes scènes est faite avant. Streamlabs doit être ouvert.');
   if (!conn) return;
   return busy(btn, async () => {
-    out('slOut', 'Sauvegarde, puis création des scènes… (Streamlabs doit être ouvert)');
+    out('slOut', mode === 'animation' ? 'Sauvegarde, puis ajout de l’animation… (Streamlabs doit être ouvert)' : 'Sauvegarde, puis création des scènes… (Streamlabs doit être ouvert)');
     try {
       const r = await api('setupStreamlabs', { mode, ...conn });
       out('slOut', [`Sauvegarde : ${r.backup}`, ...r.report.map((l) => `OK  ${l}`), ...r.warn.map((l) => `!!  ${l}`)].join('\n'));
-      toast('Scènes Streamlabs prêtes');
+      toast(mode === 'animation' ? 'Animation ajoutée' : 'Scènes Streamlabs prêtes');
     } catch (err) { out('slOut', err.message, true); }
     connSaved(conn); // testée juste avant : elle est enregistrée même si la suite échoue
     loadBackups();
@@ -266,7 +266,7 @@ $('slBackup').addEventListener('click', async (e) => {
 });
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' }); } catch { return iso; } };
-const LABELS = { manuel: 'manuelle', 'avant-nouvelle': 'avant nouvelle collection', 'avant-completer': 'avant compléter', 'avant-ecraser': 'avant écraser', 'avant-restauration': 'avant restauration' };
+const LABELS = { manuel: 'manuelle', 'avant-nouvelle': 'avant nouvelle collection', 'avant-completer': 'avant compléter', 'avant-ecraser': 'avant écraser', 'avant-animation': 'avant animation', 'avant-restauration': 'avant restauration' };
 async function loadBackups() {
   try {
     const { backups } = await api('slBackups');
@@ -291,15 +291,16 @@ $('backups').addEventListener('click', async (e) => {
 // ---------- Compte Twitch (clips) ----------
 let twTimer = null;
 function renderTwitch(t) {
+  const missing = [!t.follows && 'voir tes follows', !t.subs && 'lire ton nombre de subs', !t.predictions && 'gérer les prédictions'].filter(Boolean);
   state('twState', t.connected, t.connected ? `connecté${t.login ? ` : ${t.login}` : ''}` : t.pending ? 'en attente de ton accord' : 'pas connecté');
-  $('twSetup').hidden = t.connected && t.follows && !t.pending;
+  $('twSetup').hidden = t.connected && !missing.length && !t.pending;
   $('twDisconnect').hidden = !t.connected;
   $('twSet').textContent = t.clientId ? 'rempli' : 'vide';
   $('twSet').classList.toggle('on', t.clientId);
   $('twPending').hidden = !t.pending;
   if (t.pending) { $('twCode').textContent = t.pending.userCode; $('twLink').href = t.pending.url; }
   if (t.error) out('twOut', t.error, true);
-  else if (t.connected && !t.follows) out('twOut', 'Il manque le droit de voir tes follows : clique « Connecter mon compte Twitch » et valide le nouveau code. Pas besoin de recoller l’ID client.', true);
+  else if (t.connected && missing.length) out('twOut', `Les clips marchent. Il manque le droit de ${missing.join(', de ')} : clique « Connecter mon compte Twitch » et valide le nouveau code. Pas besoin de recoller l’ID client.`, !t.follows);
   else if (t.connected) out('twOut', 'C’est prêt. Le nombre de kills se choisit dans Réglages → Clips.');
   clearTimeout(twTimer);
   if (t.pending) twTimer = setTimeout(loadTwitch, 2000);
@@ -312,7 +313,7 @@ $('twConnect').addEventListener('click', (e) => busy(e.currentTarget, async () =
   try { renderTwitch((await api('twitchConnect', { clientId: $('twClientId').value })).twitch); $('twClientId').value = ''; } catch (err) { out('twOut', err.message, true); }
 }));
 $('twDisconnect').addEventListener('click', async () => {
-  if (!confirm('Déconnecter ton compte Twitch ? Les clips, les alertes de follow et le nombre de viewers s’arrêtent.')) return;
+  if (!confirm('Déconnecter ton compte Twitch ? Les clips, les alertes de follow, le nombre de viewers, les objectifs subs et follows et les prédictions s’arrêtent.')) return;
   try { const r = await api('twitchDisconnect'); out('twOut', ''); renderTwitch(r.twitch); } catch (err) { out('twOut', err.message, true); }
 });
 loadTwitch();
@@ -388,11 +389,12 @@ function renderRegie(r) {
   if (obs) state('obsState', obs.connected, obs.connected ? 'connecté' : obs.enabled ? (obs.error || 'déconnecté') : 'pilotage coupé dans Réglages');
 }
 const watchUpdate = mountUpdateBar(api);
+const watchNews = mountNews(api);
 const watchStreamer = mountStreamer(api);
 function connect() {
   const es = new EventSource('/events?regie=1');
   watchBuild(es);
-  watchUpdate(es);
+  watchUpdate(es); watchNews(es);
   es.addEventListener('state', (ev) => { const s = JSON.parse(ev.data); watchStreamer(s); renderState(s); });
   es.addEventListener('regie', (ev) => renderRegie(JSON.parse(ev.data)));
   es.addEventListener('tunnel', (ev) => renderTunnel(JSON.parse(ev.data)));
@@ -431,7 +433,7 @@ $('updRun').addEventListener('click', (e) => {
     try {
       const r = await api('updateRun');
       out('updOut', `Mise à jour faite : ${r.written} fichier(s) remplacé(s), ${r.same} déjà à jour.\nCopie de sécurité : ${r.backup}`);
-      if (r.restarting) await waitForRestart();
+      if (r.restarting) await waitForRestart(location.origin, 'nouveautes.html');
     } catch (err) { out('updOut', `La mise à jour a échoué : ${err.message}`, true); }
   });
 });

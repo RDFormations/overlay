@@ -58,6 +58,19 @@ export function defaultSettings() {
     follow: { on: true, title: '{pseudo}', text: 'Merci pour le follow', seconds: 6, place: 'cam', color: 'theme', sound: 'aucun', volume: 50, wait: true },
     // Alerte de sub, réabonnement et abonnement offert. {detail} : « se réabonne : 7 mois »
     subAlert: { on: true, title: '{pseudo}', text: '{detail}', seconds: 8, place: 'cam', color: 'theme', sound: 'aucun', volume: 50, wait: true },
+    // Raid et bits : min = nombre de viewers ou de bits à partir duquel l'alerte passe
+    raidAlert: { on: true, title: 'Raid de {pseudo}', text: '{detail}', seconds: 12, place: 'cam', color: 'theme', sound: 'aucun', volume: 50, wait: true, min: 1 },
+    bitsAlert: { on: true, title: '{pseudo}', text: '{detail}', seconds: 8, place: 'cam', color: 'theme', sound: 'aucun', volume: 50, wait: true, min: 1 },
+    // Objectifs à l'écran (shared/goals.js). from = départ de la barre. every = secondes par objectif s'il y en a plusieurs
+    goals: {
+      every: 15,
+      subs: { on: false, title: '', target: 0, from: 0 },
+      follows: { on: false, title: '', target: 0, from: 0 },
+      premier: { on: false, title: '', target: 0, from: 0, account: '' }, // vide = premier compte
+    },
+    // Prédictions Twitch (src/predictions.js). Coupées au départ : elles jouent les points de chaîne des viewers
+    predictions: { on: false, title: 'Victoire sur {map} ?', win: 'Oui', lose: 'Non', seconds: 120, current: null },
+    notes: { from: null, version: null, read: true }, // nouveautés après une mise à jour (src/notes.js)
     playlist: { url: '', title: '' }, // playlist YouTube de !playlist
     clips: { on: true, min: 3 }, // clip Twitch automatique à partir de N kills dans le round
     // Live en cours (src/liveshow.js)
@@ -81,6 +94,8 @@ export function defaultSettings() {
       mixedModules: true,
       points: {},
       players: {},
+      // Saisons d'un mois. id = saison des points actuels, vide au premier lancement : les points déjà gagnés comptent pour le mois en cours
+      season: { on: true, id: '', last: null }, // last : { id, players, top: [{ user, pts }] }
       pointsRules: { map: 3, round: 1, participation: 0, streakEvery: 3, streakBonus: 2 },
       mapPool: ['mirage', 'inferno', 'nuke', 'ancient', 'anubis', 'dust2', 'train'],
     },

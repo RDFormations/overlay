@@ -11,8 +11,12 @@ import { TwitchApi } from './twitch-api.js';
 import { Clips } from './clips.js';
 import { Recap } from './recap.js';
 import { Audience } from './audience.js';
+import { Predictions } from './predictions.js';
 import { LiveShow } from './liveshow.js';
 import { StreamDelay } from './delay.js';
+import { unread } from './notes.js';
+import { goalList } from '../shared/goals.js';
+import { ofMonth } from '../shared/season.js';
 import { themeId, styleId, paletteId, customColors } from '../shared/themes.js';
 import { Foreground } from './regie/foreground.js';
 import { Obs } from './regie/obs.js';
@@ -44,6 +48,8 @@ export class Hub extends EventEmitter {
       capture: () => { const { chat, ...st } = this.state(); return { ...st, pronos: this.games.leaderboard() }; },
     });
     this.games.delaySec = () => this.delay.effective;
+    this.games.inLive = () => this.inLive();
+    this.games.on('season', ({ id, best }) => this.live.event({ type: 'game', text: `Nouvelle saison de pronos : les points repartent de zéro. Saison ${ofMonth(id)} gagnée par ${best.user} (${best.pts} pts)`, thank: false }));
     this.delay.on('change', () => this.changed());
     this.chat = [];
     this.held = []; // premiers messages en attente, pas encore montrés
@@ -60,11 +66,13 @@ export class Hub extends EventEmitter {
     this.toast = null;
     this.errors = {};
     this.chatStatus = false;
+    this.animations = 0; // sources « Animation » ouvertes dans OBS ou Streamlabs
     this.live = new LiveShow(this);
     this.twitchApi = new TwitchApi({ config: demo ? {} : config, save: saveTwitch });
     this.clips = new Clips({ hub: this, api: this.twitchApi });
     this.audience = new Audience({ hub: this, api: this.twitchApi });
-    if (!demo) { this.twitchApi.start(); this.audience.start(); }
+    this.predictions = new Predictions({ hub: this, api: this.twitchApi });
+    if (!demo) { this.twitchApi.start(); this.audience.start(); this.predictions.start(); }
 
     if (!demo && config.twitchChannel) {
       this.twitch = new TwitchChat(config.twitchChannel);
@@ -74,7 +82,7 @@ export class Hub extends EventEmitter {
       this.twitch.on('clear', (c) => this.onClear(c));
     }
 
-    this.gsi.on('change', () => { this.watchAccount(); this.recap.onGame(this.gsi); this.watchMap(); this.clips.onGame(); this.showReadyBoard(); this.changed(); });
+    this.gsi.on('change', () => { this.watchAccount(); this.recap.onGame(this.gsi); this.watchMap(); this.clips.onGame(); if (!demo) this.predictions.onGame(); this.showReadyBoard(); this.changed(); });
     this.gsi.on('roundOver', ({ kills, hs }) => {
       if (kills >= 3) { this.toast = { kills, hs, until: Date.now() + 2500 }; setTimeout(() => this.changed(), 2600).unref(); }
     });
@@ -83,7 +91,7 @@ export class Hub extends EventEmitter {
       this.toast = { death: true, kills, hs, until: Date.now() + 5000 };
       setTimeout(() => this.changed(), 5100).unref();
     });
-    this.gsi.on('gameover', () => this.onGameover());
+    this.gsi.on('gameover', () => { this.onGameover(); if (!demo) this.predictions.onGameover(); });
     this.gsi.on('activity', (a) => { if (a === 'menu' && !this.demo) this.refreshAll(); });
     this.cs2.on('change', () => this.changed());
     this.games.on('change', () => this.changed());
@@ -166,6 +174,7 @@ export class Hub extends EventEmitter {
     this.games.forget({ id, user });
     if (id) this.live.unsay(user);
     else this.live.forget(user);
+    if (!id) this.audience?.forget(user);
     this.emit('chatlog', id ? { type: 'delete', id } : { type: 'clear', user });
     this.changed();
   }
@@ -175,6 +184,20 @@ export class Hub extends EventEmitter {
     if (cmd === 'fiche' && (!this.fiche() || (this.gsi.game?.map && this.gsi.game.activity !== 'menu' && this.gsi.game.mapPhase !== 'gameover'))) return; // grande fiche : jamais en game
     if (cmd === 'session' && !this.settings.data.faceitSession.open) return;
     this.games.showModule(cmd);
+  }
+
+  // Live en cours : Twitch le dit, ou Prélive sans écran de Fin, ou chat actif depuis moins de 30 min
+  inLive(now = Date.now()) {
+    if (this.audience.viewers != null) return true;
+    const d = this.settings.data.live;
+    if (d.endedAt) return false;
+    if (d.by === 'prelive' && now - Date.parse(d.startedAt) < 12 * 3_600_000) return true;
+    return now - (this.chatLog.at(-1)?.ts || 0) < 30 * 60_000;
+  }
+  goals() {
+    const { goals: g, accounts } = this.settings.data;
+    const acc = accounts.find((a) => a.id === g.premier.account) || accounts[0];
+    return { every: g.every, list: goalList(g, { subs: this.audience.subs, follows: this.audience.followers, premier: this.premierByAccount[acc?.id]?.rating ?? null }) };
   }
 
   // Fiche de la dernière game du compte actif, dans la file affichée
@@ -437,11 +460,15 @@ export class Hub extends EventEmitter {
       modules: s.modules,
       spotify: s.modules.spotify === false && !s.modules.youtube ? null : this.spotify.snapshot(),
       banner: s.banner,
-      transition: { style: s.transition, ...this.regie.transition },
+      transition: { style: s.transition, shared: this.animations > 0, ...this.regie.transition },
       scenes: s.scenes,
       live: this.live.snapshot(),
       clips: this.clips.snapshot(),
       audience: this.audience.snapshot(),
+      goals: this.goals(),
+      goalsConfig: s.goals,
+      news: unread(s.notes),
+      predictions: this.predictions.snapshot(),
       playlist: s.playlist,
       nightbot: { connected: !!this.nightbot?.connected },
       twitchChannel: this.config.twitchChannel || '',

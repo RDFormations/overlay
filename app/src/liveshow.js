@@ -69,7 +69,11 @@ export class LiveShow {
   }
   onChat(m) {
     const who = { user: m.displayName, login: m.user, message: m.text };
-    if (m.bits) this.event({ ...who, type: 'bits', text: `envoie ${m.bits} bit${m.bits > 1 ? 's' : ''}` });
+    if (m.bits) {
+      const text = `envoie ${m.bits} bit${m.bits > 1 ? 's' : ''}`;
+      this.event({ ...who, type: 'bits', text });
+      this.hub.audience?.onNotice({ type: 'bits', user: m.displayName, login: m.user, count: m.bits, text });
+    }
     else if (m.reward) this.event({ ...who, type: 'reward', text: 'utilise une récompense de la chaîne' });
     if (m.isFirstMessage && m.role !== 'streamer') this.event({ ...who, type: 'first', text: 'écrit pour la première fois' });
     if (m.role === 'streamer' || BOTS.has(m.user)) return;

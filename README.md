@@ -42,13 +42,14 @@ Toutes les valeurs sont **fictives (exemple)**. Le fond est une capture de CS2 a
 
 ### L'application
 
-Trois pages, avec le même menu en haut :
+Quatre pages, avec le même menu en haut :
 
 | Page | Quand | Ce qu'on y fait |
 |---|---|---|
 | **Live** (`live.html`) | pendant le stream | chat, événements, scènes, questions et défis, vote de map, délai |
 | **Réglages** (`control.html`) | entre deux lives | thème, modules, textes, régie, clips, jeux, points, Nightbot, comptes |
 | **Configuration** (`setup.html`) | à l'installation | Twitch, CS2, clés, Streamlabs, OBS, Cloudflare, mises à jour |
+| **Nouveautés** (`nouveautes.html`) | après une mise à jour | ce qui a changé depuis ta version d'avant |
 
 ![Page Live](docs/screenshots/29-live.jpg)
 
@@ -155,8 +156,12 @@ L'overlay couvre l'écran, la scène change dessous, puis il découvre la nouvel
 
 - Dans OBS ou Streamlabs, mets la transition sur **Coupure** (Cut).
 - **Vers Privé**, la scène change tout de suite et l'animation vient après : ton écran n'attend jamais.
-- **Régie ou boutons de la page Live** : animation complète. **Scène changée dans OBS ou Streamlabs** : seulement la deuxième moitié, car l'appli n'est pas prévenue avant.
-- La webcam est au-dessus de l'overlay : elle reste visible pendant l'animation.
+- **Change de scène avec la régie ou les boutons de la page Live.** Si tu changes dans OBS ou Streamlabs, l'appli n'est pas prévenue avant : pas d'animation.
+
+**Installe la source d'animation, une seule fois.** Sans elle, l'animation est jouée par deux scènes différentes et saute au moment du changement. Avec elle, une seule source couvre tout, webcam comprise, et ne se découvre qu'une fois la nouvelle scène chargée.
+- **Streamlabs** : Configuration → étape 4 → **Ajouter seulement l'animation fluide**. Une source « Overlay CS2 · Animation » est posée tout en haut des scènes de l'overlay. Rien d'autre ne change. Les autres choix de cette étape l'ajoutent aussi.
+- **OBS** : dans une scène, ajoute une source **Navigateur** avec `http://127.0.0.1:4177/transition.html`, en 1920 × 1080. Copie-la, puis dans chaque autre scène : clic droit → **Coller (référence)**. Mets-la tout en haut. Décoche « Éteindre la source quand elle n'est pas visible ».
+- **Réglages → Style** dit si la source est bien détectée.
 
 #### Prélive et Fin
 
@@ -196,6 +201,7 @@ Ensuite, à la même étape (ou avec **`Configurer-Streamlabs.bat`**), choisis c
 |---|---|---|
 | **Nouvelle collection de scènes** (conseillé) | crée une collection « Overlay CS2 » avec les 7 scènes complètes : capture, overlay et webcam (recopiée avec ses réglages) | **intactes** : tu repasses sur ta collection depuis le menu des collections de scènes de Streamlabs |
 | **Compléter, sans écraser** | dans ta collection actuelle, crée les scènes qui manquent ; celles qui existent reçoivent seulement l'overlay, au-dessus | rien n'est supprimé ni déplacé |
+| **Ajouter seulement l'animation fluide** | dans ta collection actuelle, pose la source d'animation en haut des scènes de l'overlay | rien d'autre ne change |
 | **Écraser** | dans ta collection actuelle, refait les 7 scènes de l'overlay de zéro (confirmation demandée) | les 7 scènes sont remplacées ; tes autres scènes ne sont pas touchées |
 
 - **Sauvegarde automatique** : avant chaque action, tes scènes sont sauvegardées dans `app\data\backups\`. Si la sauvegarde échoue, rien n'est modifié. Le bouton **Sauvegarder seulement** en fait une à la demande.
@@ -222,6 +228,8 @@ Chaque bon prono rapporte des points au viewer. L'overlay lit les votes directem
 | Série | — | tous les **3** bons pronos d'affilée (map ou round) | **+2** de bonus |
 | Participation | — | à chaque prono, juste ou pas | **0** (désactivé) |
 
+**Une saison par mois** : le classement repart de zéro au début du mois, jamais pendant un live. L'ancien est copié avant. Le podium du mois s'affiche sur l'écran de **Fin**. Pour garder les points toute l'année, décoche **Repartir de zéro chaque mois**.
+
 Un prono raté remet la série à zéro. Tout se règle dans **Réglages → Points**. Mettre 0 désactive une ligne.
 
 - **À l'écran** : après chaque résultat, l'overlay affiche les points gagnés et le nombre de séries bonus. Le top 3 passe au menu de CS2, en BRB et entre deux games. `!top` dans le chat l'affiche aussi.
@@ -246,15 +254,36 @@ Remplis le Steam64 de chaque compte dans **Réglages → Comptes et CS2**.
 - **Stats regroupées** : le premier compte de la liste (ton main) compte aussi les games du smurf dans sa forme, sa moyenne Leetify et ses dernières games. Son rang et ses notes de profil restent les siens.
 - Les deux options se coupent au même endroit.
 
-### Alertes de follow et de sub, nombre de viewers
+### Alertes de follow, sub, raid et bits, nombre de viewers
 
 ![Alerte de follow](docs/screenshots/31-follow.jpg)
 
 - **Réglages → Alertes**, carte **Follow** : textes, couleur, place, durée, son, et bouton **Tester l'alerte**. Par défaut elle attend la fin du round. Les follows arrivent aussi dans les événements de la page Live, en 10 secondes environ.
 - Carte **Sub, réabonnement et cadeau** : mêmes réglages, à part. `{detail}` écrit ce que le viewer a fait, par exemple « se réabonne : 7 mois ». Les subs viennent du chat : pas besoin de connecter ton compte. Un lot de 5 abonnements offerts fait une seule alerte, et un sub passe avant les follows.
+- Cartes **Raid** et **Bits** : mêmes réglages, avec un minimum de viewers ou de bits. Pas besoin de compte connecté. Si plusieurs alertes attendent, l'ordre est raid, sub, bits, follow.
 - Si Streamlabs affiche déjà ces alertes, coupe-les d'un des deux côtés.
 - **Nombre de viewers** : sur le cadre de la cam et sur la page Live, quand tu es en live. Pour le cacher de l'overlay : **Réglages → À l'écran**.
 - Pour les follows et les viewers, il faut le compte Twitch connecté dans Configuration → Twitch. **Si tu l'avais déjà connecté pour les clips, reconnecte-le une fois** : l'appli a besoin d'un droit en plus.
+
+### Objectifs à l'écran
+
+![Objectif sous la cam](docs/screenshots/35-objectif.jpg)
+
+Une barre sous ta cam pour tes **subs**, tes **follows** ou ton **rang Premier**. **Réglages → Objectifs** : coche ceux que tu veux, mets le nombre à atteindre. **Faire partir la barre d'ici** démarre la barre au nombre actuel. Avec plusieurs objectifs, ils passent chacun leur tour.
+
+- Subs et follows : compte Twitch connecté. Les subs demandent une chaîne affiliée ou partenaire.
+- Rang Premier : il vient de Leetify, donc il change quand Leetify a lu ta game.
+- Si le nombre n'est pas connu, l'objectif reste caché.
+
+### Prédictions Twitch
+
+Au début de chaque map, l'appli ouvre une prédiction en points de chaîne, puis donne le résultat à Twitch à la fin. **Réglages → Prédictions Twitch** : coupées au départ.
+
+- **Il faut** une chaîne affiliée ou partenaire, et le compte Twitch connecté. **Si tu l'avais déjà connecté, reconnecte-le une fois** : l'appli a besoin d'un droit en plus.
+- **Quand** : seulement en live, en Premier, Compétitif, Faceit et Wingman.
+- **Égalité, ou game quittée depuis 15 minutes** : tout le monde récupère ses points.
+- **Abandon avant la fin** : l'appli te demande le résultat sur la page Live. Tu peux aussi y terminer ou annuler à tout moment.
+- Les pronos `!w` / `!l` continuent à côté, avec leurs propres points.
 
 ### Kills du round à ta mort
 
@@ -427,6 +456,10 @@ Quand une nouvelle version est poussée sur `main`, un **bandeau jaune** appara�
 | **`Mettre-a-jour.bat`** | overlay fermé, ou page qui ne s'affiche plus |
 | Configuration, étape 7 : **Mettre à jour maintenant** | pour vérifier et installer tout de suite |
 
+**Après la mise à jour, la page Nouveautés te montre ce qui a changé.** Elle prend tout depuis la version que tu avais, même si tu as sauté plusieurs mises à jour, avec en haut ce qu'il reste à faire de ton côté. Tant que tu ne l'as pas ouverte, un bandeau te le rappelle. Tu la retrouves dans le menu du haut.
+
+![Page Nouveautés](docs/screenshots/36-nouveautes.jpg)
+
 Évite de mettre à jour en plein live : l'overlay disparaît quelques secondes. Si un fichier ne peut pas être remplacé, la version d'avant est remise en place.
 
 **Ta configuration n'est jamais écrasée.**
@@ -441,7 +474,7 @@ Quand une nouvelle version est poussée sur `main`, un **bandeau jaune** appara�
 - **Copies automatiques** dans `app\data\backups\reglages\` (les 20 dernières de chaque sorte) :
   - `settings-….json` : tes réglages (comptes, régie, jeux du chat, points), copiés à chaque lancement ;
   - `config-….json` : `config.json`, copié avant chaque changement fait dans la page Configuration ou par Installer.bat ;
-  - `points-….json` : le classement, copié avant chaque **Remettre les points à zéro**.
+  - `points-….json` : le classement, copié avant chaque remise à zéro, à la main ou en début de mois.
   - Pour revenir en arrière : ferme l'appli, copie le fichier voulu à la place de `app\data\settings.json` (ou `app\config.json`) en enlevant la date du nom, puis relance.
 
 À la main, ça marche aussi. Télécharge le ZIP et copie son contenu par-dessus le dossier, en choisissant « Remplacer ». `config.json` et `data\` ne sont pas dans le ZIP, ils sont donc conservés.

@@ -8,7 +8,11 @@ import { Settings } from './settings.js';
 import { Hub } from './hub.js';
 import { nightbotReply, COMMANDS } from '../shared/nightbot.js';
 import { startDemo } from './demo.js';
-import { cleanAlert } from './audience.js';
+import { ALERTS, cleanAlert } from './audience.js';
+import { cleanPrediction } from './predictions.js';
+import { initNotes, notesStatus } from './notes.js';
+import { acceptSocket } from './push.js';
+import { GOALS, cleanGoal } from '../shared/goals.js';
 import { parsePlaylist, playlistTitle } from './playlist.js';
 import { THEMES, STYLES, PALETTES, customColors, styleId } from '../shared/themes.js';
 import { MAX_BANNERS, cleanBanner, isTaken } from '../shared/banners.js';
@@ -108,6 +112,7 @@ async function useConnection(b) {
   hub.regie.targets.streamlabs.reconfigure(conn);
 }
 
+if (!demo) await initNotes(settings).catch((e) => console.error(`[nouveautés] ${e.message}`));
 const clients = new Set();
 const feed = () => `event: feed\ndata: ${JSON.stringify(settings.data.live.events)}\n\n`;
 const BUILD = buildId();
@@ -189,8 +194,13 @@ const actions = {
     return { result, nightbot: nightbotApi.status() };
   },
   showRecap() { if (!hub.recap.last) throw new Error('Pas encore de récap : il se fait pendant ta prochaine game'); hub.showRecap(); },
-  followTest() { hub.audience.test('follow'); },
-  subTest() { hub.audience.test('sub'); },
+  // ----- nouveautés après une mise à jour
+  notesGet() { return { notes: notesStatus(settings.data.notes) }; },
+  notesRead() { settings.data.notes.read = true; settings.save(); hub.changed(); },
+  alertTest(b) { hub.audience.test(String(b.kind)); },
+  // ----- prédiction Twitch (page Live)
+  async predictionOpen() { if (demo) throw new Error('Pas de prédiction en mode démo.'); await hub.predictions.openNow(); return { predictions: hub.predictions.snapshot() }; },
+  async predictionEnd(b) { await hub.predictions.decide(String(b.result)); return { predictions: hub.predictions.snapshot() }; },
   async playlistSet(b) {
     const url = String(b.url || '').trim() ? parsePlaylist(b.url) : '';
     settings.data.playlist = { url, title: url && !demo ? await playlistTitle(url) : '' };
@@ -313,8 +323,18 @@ const actions = {
         s.chatGames.pointsRules[k] = Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0;
       }
     }
-    if (b.follow && typeof b.follow === 'object') s.follow = cleanAlert(s.follow, b.follow);
-    if (b.subAlert && typeof b.subAlert === 'object') s.subAlert = cleanAlert(s.subAlert, b.subAlert);
+    for (const k of Object.values(ALERTS)) if (b[k] && typeof b[k] === 'object') s[k] = cleanAlert(s[k], b[k]);
+    if (b.goals && typeof b.goals === 'object') {
+      for (const { id } of GOALS) if (b.goals[id] && typeof b.goals[id] === 'object') s.goals[id] = cleanGoal(s.goals[id], b.goals[id]);
+      if ('every' in b.goals) s.goals.every = Math.max(5, Math.min(120, Math.round(Number(b.goals.every) || 15)));
+      if (GOALS.some((g) => g.id === b.goals.fromNow)) { // « Partir d'ici »
+        const v = hub.goals().list.find((g) => g.id === b.goals.fromNow).value;
+        if (v == null) throw new Error('Valeur pas encore connue');
+        s.goals[b.goals.fromNow].from = v;
+      }
+    }
+    if (b.predictions && typeof b.predictions === 'object') s.predictions = cleanPrediction(s.predictions, b.predictions);
+    if (b.chatGames && 'season' in b.chatGames) hub.games.setSeason(!!b.chatGames.season);
     if (b.clips) {
       if ('on' in b.clips) s.clips.on = !!b.clips.on;
       if ([3, 4, 5].includes(Number(b.clips.min))) s.clips.min = Number(b.clips.min);
@@ -327,7 +347,7 @@ const actions = {
   },
   async setDelay(b) { await hub.delay.set(b.seconds); return { delay: hub.delay.status() }; },
   eventDone(b) { hub.live.markDone(String(b.id), b.done !== false); },
-  testTransition() { hub.regie.startTransition('game'); },
+  testTransition() { hub.regie.testTransition(); },
   prelive(b) { hub.live.countdown(b.minutes); }, // 0 = retirer le compte à rebours
   restartStream() { hub.delay.restart(); },
   async refresh() { await hub.refreshAll(); },
@@ -439,6 +459,22 @@ const onMain = async (req, res) => {
   }
 };
 const main = createServer(onMain);
+// Sources de l'overlay (public/link.js). ?animation=1 : la source commune de l'animation entre les scènes.
+const onUpgrade = (req, socket) => {
+  const url = new URL(req.url, 'http://127.0.0.1');
+  if (url.pathname !== '/live' || !req.headers.origin || !sameOrigin(req)) return socket.destroy();
+  const anim = url.searchParams.has('animation');
+  const c = acceptSocket(req, socket, () => {
+    clients.delete(c);
+    if (anim) { hub.animations--; hub.changed(); }
+  });
+  if (!c) return;
+  clients.add(c);
+  if (anim) { hub.animations++; hub.changed(); }
+  c.write(`event: build\ndata: ${BUILD}\n\n`);
+  c.write(`event: state\ndata: ${JSON.stringify(hub.state())}\n\n`);
+};
+main.on('upgrade', onUpgrade);
 
 const onPub = (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
@@ -469,6 +505,7 @@ for (const [srv, port] of [[main, config.port], [pub, config.publicPort]]) {
 // Même chose en IPv6, toujours sur ce PC seulement. Facultatif : sans IPv6, l'appli tourne quand même.
 for (const [fn, port] of [[onMain, config.port], [onPub, config.publicPort]]) {
   const v6 = createServer(fn);
+  if (fn === onMain) v6.on('upgrade', onUpgrade);
   v6.on('error', (e) => { if (!['EADDRNOTAVAIL', 'EAFNOSUPPORT'].includes(e.code)) console.warn(`IPv6 indisponible sur le port ${port} (${e.code}) : utilise 127.0.0.1.`); });
   v6.listen({ port, host: '::1', ipv6Only: true });
 }

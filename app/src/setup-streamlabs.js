@@ -1,6 +1,6 @@
 // En ligne de commande (Configurer-Streamlabs.bat) : demande adresse, port et jeton, teste la connexion,
 // l'enregistre, puis sauvegarde et crée / règle les scènes Streamlabs.
-//   node src/setup-streamlabs.js --mode nouvelle|completer|ecraser|sauvegarde [--sans-question]
+//   node src/setup-streamlabs.js --mode nouvelle|completer|ecraser|animation|sauvegarde [--sans-question]
 // Même code que les boutons de la page Configuration.
 import { createInterface } from 'node:readline';
 import { isIPv6 } from 'node:net';

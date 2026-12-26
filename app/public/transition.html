@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Overlay CS2 · Animation</title>
+<link rel="stylesheet" href="overlay.css">
+<link rel="stylesheet" href="themes.css">
+<link rel="stylesheet" href="trans.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="palettes.css">
+</head>
+<body>
+<!-- Une seule source pour toutes les scènes, tout en haut : elle reste affichée pendant le changement,
+     donc l'animation n'est jamais coupée en deux. -->
+<div id="trans" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
+<script type="module">
+import { applyLook } from './look.js';
+import { transition } from './trans.js';
+import { openLink } from './link.js';
+import { watchBuild } from './updates.js';
+const params = new URLSearchParams(location.search);
+const trans = transition(document.getElementById('trans'));
+// Les polices sont chargées avant la première animation
+document.fonts.load('800 170px "BarlowC"');
+// Ouverte dans un simple navigateur, la page ne compte pas comme la source d'animation
+const real = window.obsstudio || params.has('test');
+(function connect() {
+  const link = openLink(real ? '?animation=1' : '');
+  watchBuild(link);
+  link.addEventListener('state', (e) => {
+    const s = JSON.parse(e.data);
+    const style = applyLook(s, params);
+    // Les polices de chaque style sont demandées ici, pas au milieu de l'animation
+    if (style !== connect.style) { connect.style = style; document.fonts.load(`700 130px ${getComputedStyle(document.body).getPropertyValue('--f1')}`).catch(() => {}); }
+    trans.update(s.transition);
+  });
+  link.onerror = () => { link.close(); setTimeout(connect, 2000); };
+})();
+</script>
+</body>
+</html>

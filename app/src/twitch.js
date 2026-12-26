@@ -78,7 +78,7 @@ export function parseUsernotice(line) {
     case 'giftpaidupgrade': case 'anongiftpaidupgrade': case 'primepaidupgrade': return { ...ev, type: 'sub', text: 'continue son abonnement' };
     case 'submysterygift': { const c = n('mass-gift-count') || 1; return { ...ev, type: 'gift', giftId: p('community-gift-id') || p('origin-id'), text: `offre ${c} abonnement${s(c)}` }; }
     case 'subgift': return { ...ev, type: 'gift', partOf: p('community-gift-id') || p('origin-id'), text: `offre un abonnement à ${p('recipient-display-name') || p('recipient-user-name') || 'un viewer'}` };
-    case 'raid': { const c = n('viewerCount'); return { ...ev, user: p('displayName') || ev.user, type: 'raid', text: `lance un raid avec ${c} viewer${s(c)}` }; }
+    case 'raid': { const c = n('viewerCount'); return { ...ev, user: p('displayName') || ev.user, type: 'raid', count: c, text: `lance un raid avec ${c} viewer${s(c)}` }; }
     case 'viewermilestone': return p('category') === 'watch-streak' ? { ...ev, type: 'streak', text: `suit ${n('value')} lives d’affilée` } : null;
     default: return null;
   }

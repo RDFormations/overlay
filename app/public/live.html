@@ -12,7 +12,7 @@
 <body class="live">
 <header class="top">
   <nav class="pages" aria-label="Pages">
-    <a href="/live.html" aria-current="page">Live</a><a href="/control.html">Réglages</a><a href="/setup.html">Configuration</a>
+    <a href="/live.html" aria-current="page">Live</a><a href="/control.html">Réglages</a><a href="/setup.html">Configuration</a><a href="/nouveautes.html" data-news>Nouveautés</a>
   </nav>
   <div id="sources" class="chips" aria-label="État des sources"></div>
   <nav class="links" aria-label="Autres fenêtres">
@@ -113,6 +113,14 @@
       <div id="shownD"></div>
       <ul id="asks" class="queue"></ul>
     </section>
+
+    <details class="card fold" id="predBox">
+      <summary><h2>Prédiction Twitch</h2><span id="predSum" class="sum"></span></summary>
+      <p id="predTxt" class="hint" role="status"></p>
+      <div class="btns" id="predRun" hidden><button data-pend="win">Map gagnée</button><button data-pend="loss">Map perdue</button><button data-pend="cancel">Annuler et rembourser</button></div>
+      <button id="predOpen" hidden>Ouvrir une prédiction maintenant</button>
+      <p class="hint"><a href="/control.html#predictions">Réglages des prédictions</a></p>
+    </details>
 
     <details class="card fold">
       <summary><h2>Vote de map</h2><span id="voteSum" class="sum"></span></summary>

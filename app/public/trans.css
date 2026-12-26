@@ -1,0 +1,36 @@
+/* Animation entre les scènes (trans.js). Seulement transform et opacity : la carte graphique s'en charge.
+   cover : l'écran se couvre en 710 ms (COVER_MS dans src/regie/engine.js). open : il se découvre. */
+#trans { position: absolute; inset: 0; overflow: hidden; display: none; pointer-events: none; z-index: 50; }
+#trans:is(.bandes, .volets) { display: block; }
+#trans i { position: absolute; background: var(--ink); will-change: transform; animation: 560ms cubic-bezier(.65, 0, .35, 1) both; animation-delay: calc(var(--e, 0s) + var(--n) * 30ms); }
+#trans i:nth-child(1) { --n: 0; } #trans i:nth-child(2) { --n: 1; } #trans i:nth-child(3) { --n: 2; }
+#trans i:nth-child(4) { --n: 3; } #trans i:nth-child(5) { --n: 4; } #trans i:nth-child(6) { --n: 5; }
+#trans i:nth-child(even) { background: var(--ink2); }
+#trans.bandes i { left: -140px; right: -140px; top: calc(var(--n) * 180px); height: 181px; transform: skewX(-20deg); }
+#trans.bandes i:nth-child(4) { background: var(--acc); }
+#trans.bandes.cover i { animation-name: bandesIn; }
+#trans.bandes.open i { animation-name: bandesOut; }
+#trans.volets i { top: 0; bottom: 0; left: calc(var(--n) * 320px); width: 321px; border-top: 10px solid var(--acc); border-bottom: 10px solid var(--acc); }
+#trans.volets i:nth-child(even) { --dir: -1; }
+#trans.volets.cover i { animation-name: voletsIn; }
+#trans.volets.open i { animation-name: voletsOut; }
+#trans b { position: absolute; left: 0; right: 0; top: 50%; text-align: center; font-weight: 800; font-size: 170px; line-height: 180px; text-transform: uppercase; color: var(--paper); will-change: transform, opacity; animation: wordIn 420ms cubic-bezier(.2, .7, .2, 1) both; animation-delay: calc(var(--e, 0s) + 380ms); }
+#trans.open b { animation: wordOut 260ms cubic-bezier(.5, 0, .8, .4) both; }
+#trans.bandes b { top: 540px; color: var(--acc-ink); }
+#trans.volets b { top: 450px; }
+@keyframes bandesIn { from { transform: translateX(-115%) skewX(-20deg); } to { transform: skewX(-20deg); } }
+@keyframes bandesOut { from { transform: skewX(-20deg); } to { transform: translateX(115%) skewX(-20deg); } }
+@keyframes voletsIn { from { transform: translateY(calc(var(--dir, 1) * 101%)); } to { transform: none; } }
+@keyframes voletsOut { from { transform: none; } to { transform: translateY(calc(var(--dir, 1) * -101%)); } }
+@keyframes bandesInD { from { transform: translateX(-101%); } to { transform: none; } }
+@keyframes bandesOutD { from { transform: none; } to { transform: translateX(101%); } }
+@keyframes wordIn { from { opacity: 0; transform: translateX(-70px); } to { opacity: 1; transform: none; } }
+@keyframes wordOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(70px); } }
+/* Styles autres que l'origine : bandes droites, sans liseré */
+:root:not([data-style="origine"]) #trans.bandes i { left: 0; right: 0; transform: none; }
+:root:not([data-style="origine"]) #trans.bandes.cover i { animation-name: bandesInD; }
+:root:not([data-style="origine"]) #trans.bandes.open i { animation-name: bandesOutD; }
+:root:not([data-style="origine"]) #trans.bandes i:nth-child(4) { background: var(--ink2); }
+:root:not([data-style="origine"]) #trans.volets i { border: 0; }
+:root:not([data-style="origine"]) #trans.bandes b { color: var(--paper); }
+:root:not([data-style="origine"]) #trans b { font-size: 130px; }

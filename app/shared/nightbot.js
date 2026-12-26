@@ -1,6 +1,8 @@
 // Réponses Nightbot : texte brut, < 400 caractères, jamais d'erreur technique ni de JSON.
 // Fonction pure : (commande, paramètres, state.json) → texte. Utilisée par le serveur public.
 
+import { ofMonth } from './season.js';
+
 const MAX = 399;
 export const fmtInt = (n) => (n == null ? '?' : Math.round(n).toLocaleString('fr-FR').replace(/\s/g, ' '));
 const signed = (x) => { const v = x == null ? null : Math.round(x * 10) / 10; return v == null ? '?' : v ? (v > 0 ? '+' : '') + v.toFixed(1) : '0.0'; };
@@ -284,8 +286,9 @@ H.points = (s, q) => {
 };
 H.top = (s) => {
   const board = (s.pronos || []).slice(0, 5);
+  const month = s.games?.season?.on ? ofMonth(s.games.season.id) : '';
   if (!board.length) return "Personne n'a encore de point de prono. Prono de map : !w ou !l au début de la game.";
-  return 'Top pronos : ' + board.map((x) => `${x.rank}. ${x.user} ${x.pts}`).join(' · ');
+  return `Top pronos${month ? ` ${month}` : ''} : ` + board.map((x) => `${x.rank}. ${x.user} ${x.pts}`).join(' · ');
 };
 
 export const COMMANDS = Object.keys(H);

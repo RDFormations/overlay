@@ -24,7 +24,7 @@ test('transition : la scène change une fois l’écran couvert, rien entre deux
   assert.deepEqual(obs.sets, ['Jeu']);
   const id = r.transition.id;
   await r.apply(rule('endmap'), 't');
-  assert.deepEqual([obs.sets.at(-1), r.transition.id], ['Fin de map', id]);
+  assert.deepEqual([obs.sets.at(-1), r.transition.id, r.transition.phase], ['Fin de map', id, 'open']);
 });
 
 test('vers Privé : tout de suite, et une scène en attente ne repasse pas par-dessus', async () => {
@@ -36,13 +36,14 @@ test('vers Privé : tout de suite, et une scène en attente ne repasse pas par-d
   assert.deepEqual(obs.sets, ['Privé']); // sans attendre
   assert.equal(r.transition.cut, true);
   await pending; await wait(COVER_MS);
-  assert.deepEqual(obs.sets, ['Privé']);
+  assert.deepEqual([obs.sets, r.transition.phase], [['Privé'], 'open']);
 });
 
 test('scène changée à la main pendant l’animation : l’auto n’insiste pas', async () => {
   const { r, obs, rule } = setup();
   const pending = r.apply(rule('game'), 't');
   r.onExternalScene('obs', 'BRB');
+  assert.equal(r.transition.phase, 'open'); // jamais laissé couvert
   await pending;
   assert.deepEqual(obs.sets, []);
 });
@@ -52,4 +53,20 @@ test('transition coupée : changement direct', () => {
   settings.data.transition = 'aucune';
   r.apply(rule('game'), 't');
   assert.deepEqual([obs.sets, r.transition], [['Jeu'], null]);
+});
+
+test('on découvre seulement quand la scène a vraiment changé, même lentement ou en erreur', async () => {
+  const { r, obs, rule } = setup();
+  let done; obs.setScene = () => new Promise((ok, no) => { done = no; });
+  const p = r.apply(rule('game'), 't');
+  await wait(COVER_MS + 600); assert.equal(r.transition.phase, 'cover');
+  done(new Error('refusé')); await p; assert.equal(r.transition.phase, 'open');
+});
+
+test('retour à la scène d’avant pendant l’animation : l’écran se découvre', async () => {
+  const { r, obs, rule } = setup();
+  obs.current = 'Jeu'; r.shown = 'game';
+  const a = r.apply(rule('desktop'), 't'); await wait(100);
+  await r.apply(rule('game'), 't'); await a;
+  assert.deepEqual([obs.current, r.transition.phase], ['Jeu', 'open']);
 });
