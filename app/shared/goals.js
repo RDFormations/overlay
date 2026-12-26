@@ -12,6 +12,7 @@ export function cleanGoal(cur, n) {
     ...('title' in n && { title: String(n.title ?? '').replace(/\s+/g, ' ').trim().slice(0, 28) }),
     ...('target' in n && { target: int(n.target, cur.target) }),
     ...('from' in n && { from: int(n.from, cur.from) }),
+    ...('place' in n && { place: n.place === 'tour' ? 'tour' : 'plus' }),
     ...('account' in n && { account: String(n.account ?? '').slice(0, 20) }),
   };
 }
@@ -22,7 +23,7 @@ export function goalList(goals, values) {
     const value = values[g.id] ?? null;
     const from = c.from < c.target ? c.from : 0;
     return {
-      id: g.id, title: c.title || g.title, value, target: c.target, from,
+      id: g.id, place: c.place === 'tour' ? 'tour' : 'plus', title: c.title || g.title, value, target: c.target, from,
       shown: !!c.on && c.target > 0 && value != null,
       done: value != null && c.target > 0 && value >= c.target,
       pct: value == null || !c.target ? 0 : Math.max(0, Math.min(100, Math.floor(((value - from) / (c.target - from)) * 100))),

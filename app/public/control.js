@@ -1,6 +1,7 @@
 // Page Réglages : ce qu'on change entre deux lives. Les actions du live sont dans live.js.
 import { ofMonth } from '/shared/season.js';
 import { $, all, api, clean, cur, esc, fill, html, onChange, onClick, RULE_TXT, setText, start, streamerOn, toast } from './admin.js';
+import { withGoals } from '/shared/banners.js';
 import { mountTabs } from './tabs.js';
 import { STYLES, PALETTES, colorWarnings } from '/shared/themes.js';
 import { NB, STATIC, nbText, nbMessage } from '/shared/nightbot-commands.js';
@@ -43,7 +44,7 @@ function renderScreen(s) {
     if (el.type === 'checkbox') el.checked = !!v;
     else if (el.tagName === 'SELECT') pick(el, v);
   }
-  renderBanners(s.banner);
+  renderBanners(s.banner, s.goals.list);
   renderAlert(s.audience); renderGoals(s); renderPredictions(s.predictions); renderSeason(s.games); renderAnim(s.transition);
   $('autoAccount').checked = s.autoAccount;
   $('mergeAccounts').checked = s.mergeAccounts;
@@ -79,7 +80,7 @@ function renderGoals(s) {
     for (const el of card.querySelectorAll('[data-goal]')) {
       const v = c[g.id][el.dataset.goal];
       if (el.type === 'checkbox') el.checked = !!v;
-      else if (el.tagName === 'SELECT') { if (document.activeElement !== el) el.value = v || s.accounts[0]?.id; }
+      else if (el.tagName === 'SELECT') { if (document.activeElement !== el) el.value = v || (el.dataset.goal === 'place' ? 'plus' : s.accounts[0]?.id); }
       else fill(el, el.type === 'number' ? v || '' : v);
     }
     const why = g.id === 'premier' ? 'Rang pas encore reçu de Leetify'
@@ -109,7 +110,7 @@ function renderAnim(t) {
   $('animTxt').textContent = t?.shared ? 'Animation fluide en place : la source commune est ouverte dans ton logiciel.' : 'La source commune n’est pas installée : l’animation est coupée en deux quand la scène change. Le bouton l’ajoute à tes scènes en un clic.';
   $('animLink').hidden = !!t?.shared;
 }
-function renderBanners(b) {
+function renderBanners(b, goals) {
   const box = $('bannerList');
   const ids = b.items.map((x) => x.id).join();
   if (box.dataset.ids !== ids) {
@@ -132,8 +133,9 @@ function renderBanners(b) {
     f.querySelector('[data-bshow]').disabled = !x.title;
     f.querySelector('[data-bcopy]').disabled = !x.command || !x.reply;
   }
-  const n = b.items.filter((x) => x.on && x.title).length;
-  $('bannerTxt').textContent = !b.on ? 'Coupés' : !n ? 'Aucun bandeau dans la rotation : écris au moins un texte du haut.' : n === 1 ? 'Un seul bandeau dans la rotation.'
+  const tour = withGoals(b, goals);
+  const n = tour.items.filter((x) => x.on && x.title).length;
+  $('bannerTxt').textContent = !tour.on ? 'Coupés' : !n ? 'Aucun bandeau dans la rotation : écris au moins un texte du haut.' : n === 1 ? 'Un seul bandeau dans la rotation.'
     : b.every ? `${n} bandeaux tournent : un à chaque passage, puis le suivant. Chacun revient toutes les ${n * b.every} minutes.` : `${n} bandeaux tournent, un nouveau toutes les ${b.seconds} secondes.`;
   $('bannerAdd').disabled = b.items.length >= 8;
 }

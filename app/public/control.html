@@ -216,6 +216,7 @@
           <label class="field">Nombre de subs à atteindre<input type="number" min="0" max="1000000" data-goal="target"></label>
           <label class="field">Départ de la barre<input type="number" min="0" max="1000000" data-goal="from"></label>
           <label class="field">Titre (vide = « Objectif subs »)<input data-goal="title" maxlength="28"></label>
+          <label class="field">Affichage<select data-goal="place"><option value="plus">En plus, sous le bandeau</option><option value="tour">À tour de rôle avec les bandeaux</option></select></label>
         </div>
         <p class="hint">Le nombre vient de Twitch, toutes les minutes. Il faut une chaîne affiliée ou partenaire, et le compte Twitch connecté.</p>
         <div class="btns"><button data-goal-from="subs">Faire partir la barre d'ici</button></div>
@@ -228,6 +229,7 @@
           <label class="field">Nombre de follows à atteindre<input type="number" min="0" max="1000000" data-goal="target"></label>
           <label class="field">Départ de la barre<input type="number" min="0" max="1000000" data-goal="from"></label>
           <label class="field">Titre (vide = « Objectif follows »)<input data-goal="title" maxlength="28"></label>
+          <label class="field">Affichage<select data-goal="place"><option value="plus">En plus, sous le bandeau</option><option value="tour">À tour de rôle avec les bandeaux</option></select></label>
         </div>
         <p class="hint">Le nombre vient de Twitch, en 10 secondes environ. Il faut le compte Twitch connecté.</p>
         <div class="btns"><button data-goal-from="follows">Faire partir la barre d'ici</button></div>
@@ -240,6 +242,7 @@
           <label class="field">Rang à atteindre<input type="number" min="0" max="1000000" data-goal="target"></label>
           <label class="field">Départ de la barre<input type="number" min="0" max="1000000" data-goal="from"></label>
           <label class="field">Titre (vide = « Objectif Premier »)<input data-goal="title" maxlength="28"></label>
+          <label class="field">Affichage<select data-goal="place"><option value="plus">En plus, sous le bandeau</option><option value="tour">À tour de rôle avec les bandeaux</option></select></label>
           <label class="field">Compte<select data-goal="account" id="goalAcc"></select></label>
         </div>
         <p class="hint">Le rang vient de Leetify : il change quand Leetify a fini de lire ta game.</p>
@@ -247,7 +250,8 @@
       </div>
       <div class="card">
         <h2>Rotation</h2>
-        <label class="field">Chaque objectif reste<select id="goalEvery"><option value="10">10 secondes</option><option value="15">15 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option></select></label>
+        <label class="field">Chaque objectif « en plus » reste<select id="goalEvery"><option value="10">10 secondes</option><option value="15">15 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option></select></label>
+        <p class="hint">Les objectifs « à tour de rôle » suivent le rythme réglé dans <a href="#habillage">Bandeau et musique</a>.</p>
       </div>
     </section>
 

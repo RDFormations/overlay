@@ -30,3 +30,16 @@ test('ancien bandeau Discord repris dans la liste ; liste vidée : elle reste vi
   assert.deepEqual([b.on, b.every, b.items[0].title, b.items[0].command, b.items[0].reply], [false, 10, 'Mon Discord', '!dc', 'Rejoins le Discord : https://discord.gg/exemple']);
   assert.deepEqual(load({ items: [] }).items, []);
 });
+
+test('objectifs à tour de rôle avec les bandeaux, ou en plus', async () => {
+  const { withGoals, currentBanner: cur } = await import('../shared/banners.js');
+  const { cleanGoal } = await import('../shared/goals.js');
+  const b = { on: true, every: 0, seconds: 10, items: [{ id: 'b1', on: true, title: 'Discord' }] };
+  const g = (place, shown = true) => ({ id: 'follows', title: 'Follows', shown, place });
+  assert.equal(withGoals(b, [g('plus')]), b); assert.equal(withGoals(b, [g('tour', false)]), b);
+  const r = withGoals(b, [g('tour')]);
+  assert.deepEqual([0, 10_000, 20_000].map((t) => cur(r, t).id), ['b1', 'goal-follows', 'b1']);
+  assert.deepEqual(withGoals({ ...b, on: false }, [g('tour')]).items.map((x) => x.id), ['goal-follows']); // bandeaux coupés : l'objectif tourne seul
+  assert.equal(b.items.length, 1);
+  assert.equal(cleanGoal({}, { place: 'tour' }).place, 'tour'); assert.equal(cleanGoal({}, { place: 'x' }).place, 'plus');
+});

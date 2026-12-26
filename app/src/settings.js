@@ -61,12 +61,13 @@ export function defaultSettings() {
     // Raid et bits : min = nombre de viewers ou de bits à partir duquel l'alerte passe
     raidAlert: { on: true, title: 'Raid de {pseudo}', text: '{detail}', seconds: 12, place: 'cam', color: 'theme', sound: 'aucun', volume: 50, wait: true, min: 1 },
     bitsAlert: { on: true, title: '{pseudo}', text: '{detail}', seconds: 8, place: 'cam', color: 'theme', sound: 'aucun', volume: 50, wait: true, min: 1 },
-    // Objectifs à l'écran (shared/goals.js). from = départ de la barre. every = secondes par objectif s'il y en a plusieurs
+    // Objectifs à l'écran (shared/goals.js). from = départ de la barre. every = secondes par objectif s'il y en a plusieurs.
+    // place : 'plus' = barre en plus sous le bandeau, 'tour' = à tour de rôle avec les bandeaux
     goals: {
       every: 15,
-      subs: { on: false, title: '', target: 0, from: 0 },
-      follows: { on: false, title: '', target: 0, from: 0 },
-      premier: { on: false, title: '', target: 0, from: 0, account: '' }, // vide = premier compte
+      subs: { on: false, place: 'plus', title: '', target: 0, from: 0 },
+      follows: { on: false, place: 'plus', title: '', target: 0, from: 0 },
+      premier: { on: false, place: 'plus', title: '', target: 0, from: 0, account: '' }, // vide = premier compte
     },
     // Prédictions Twitch (src/predictions.js). Coupées au départ : elles jouent les points de chaîne des viewers
     predictions: { on: false, title: 'Victoire sur {map} ?', win: 'Oui', lose: 'Non', seconds: 120, current: null },

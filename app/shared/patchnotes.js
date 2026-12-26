@@ -5,6 +5,12 @@
 //   items : [titre, explication, lien « où le régler » (facultatif)]
 export const NOTES = [
   {
+    at: '2026-12-26T06:18:56Z', title: 'Objectifs à tour de rôle avec les bandeaux',
+    items: [
+      ['Affichage des objectifs', 'Pour chaque objectif, choisis : en plus sous le bandeau, ou à tour de rôle avec Discord et tes autres bandeaux.', '/control.html#objectifs'],
+    ],
+  },
+  {
     at: '2026-12-26T06:14:00Z', title: 'Animations fluides, objectifs, raids, saisons et prédictions',
     todo: [
       ['Installe l’animation fluide', 'Streamlabs ouvert : étape 4, choisis « Ajouter seulement l’animation fluide ». Une sauvegarde est faite avant.', '/setup.html#streamlabs'],

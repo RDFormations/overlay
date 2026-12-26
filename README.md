@@ -271,6 +271,7 @@ Remplis le Steam64 de chaque compte dans **Réglages → Comptes et CS2**.
 
 Une barre sous ta cam pour tes **subs**, tes **follows** ou ton **rang Premier**. **Réglages → Objectifs** : coche ceux que tu veux, mets le nombre à atteindre. **Faire partir la barre d'ici** démarre la barre au nombre actuel. Avec plusieurs objectifs, ils passent chacun leur tour.
 
+- **Affichage**, au choix pour chaque objectif : **En plus, sous le bandeau**, ou **À tour de rôle avec les bandeaux** (Discord et les tiens). À tour de rôle, il suit le rythme réglé dans **Bandeau et musique**.
 - Subs et follows : compte Twitch connecté. Les subs demandent une chaîne affiliée ou partenaire.
 - Rang Premier : il vient de Leetify, donc il change quand Leetify a lu ta game.
 - Si le nombre n'est pas connu, l'objectif reste caché.

@@ -2,7 +2,7 @@ import { ofMonth } from '/shared/season.js';
 import { applyLook } from './look.js';
 import { transition } from './trans.js';
 import { openLink } from './link.js';
-import { currentBanner } from '/shared/banners.js';
+import { currentBanner, withGoals } from '/shared/banners.js';
 import { watchBuild } from './updates.js';
 // Overlay : reçoit l'état en direct (link.js) et met à jour des modules toujours présents dans le DOM.
 // Rien ne bouge pendant un round, sauf le chiffre de kills.
@@ -260,27 +260,29 @@ function renderRecap(r, key) {
 }
 
 // Bandeaux sous la cam : calés sur l'horloge, donc au même moment dans toutes les scènes
+let turnGoal = null;
 function renderBanner(s) {
   if (!s.banner) return;
   const now = Date.now();
   const tr = s.games?.trigger;
   const forced = tr?.module === 'banner' && tr.until > now;
   const always = SCENE === 'prelive' || SCENE === 'fin';
-  const b = (forced && (s.banner.items.find((x) => x.id === tr.item) || currentBanner({ ...s.banner, on: true }, now, true))) || currentBanner(s.banner, now, always);
-  if (b) {
+  const b = (forced && (s.banner.items.find((x) => x.id === tr.item) || currentBanner({ ...s.banner, on: true }, now, true))) || currentBanner(SCENE === 'fin' ? s.banner : withGoals(s.banner, s.goals?.list), now, always);
+  turnGoal = b?.goal || null; // c'est au tour d'un objectif : sa barre prend la place du bandeau
+  if (b && !b.goal) {
     const letters = [...b.command].map((c, i) => `<i style="--i:${i}">${esc(c)}</i>`).join('');
     const low = b.command ? `<div class="c"><span>Tape</span><span class="key">${letters}<u></u></span><span>dans le chat</span></div>` : b.text ? `<div class="c"><span class="free">${esc(b.text)}</span></div>` : '';
     put('bannerIn', `<div class="t">${esc(b.title)}</div>${low}<div class="tape"></div><div class="shine"></div>`);
   }
-  show('banner', !!b);
+  show('banner', !!b && !b.goal);
 }
 document.fonts?.addEventListener('loadingdone', () => { if (prev) render(prev); }); // la police change la hauteur des blocs
 setInterval(() => { if (prev) { renderFollow(prev); renderBanner(prev); renderSong(prev); renderGoal(prev); } }, 1000);
 
 // ---------- Objectif : sous la cam, et sous le bandeau quand il passe ----------
 function renderGoal(s) {
-  const list = (s.goals?.list || []).filter((g) => g.shown);
-  const g = list[Math.floor(Date.now() / 1000 / (s.goals?.every || 15)) % (list.length || 1)];
+  const list = (s.goals?.list || []).filter((g) => g.shown && g.place !== 'tour');
+  const g = turnGoal || list[Math.floor(Date.now() / 1000 / (s.goals?.every || 15)) % (list.length || 1)];
   const banner = !$('banner').classList.contains('off');
   const big = document.body.classList.contains('bigcam') && document.body.classList.contains('menu');
   // Grande cam et Privé : pas la place pour les deux, l'objectif revient quand le bandeau part

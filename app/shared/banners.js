@@ -18,6 +18,12 @@ export function migrateBanners(b) {
   return [cleanBanner({ id: 'b1', title: b.title, command: b.command, reply: b.link ? `Rejoins le Discord : ${b.link}` : '' })];
 }
 
+// Bandeaux + objectifs réglés « à tour de rôle avec les bandeaux ». goals : liste de goalList()
+export function withGoals(b, goals = []) {
+  const tour = goals.filter((g) => g.shown && g.place === 'tour').map((g) => ({ id: `goal-${g.id}`, on: true, title: g.title, goal: g }));
+  return tour.length ? { ...b, on: true, items: [...(b.on ? b.items : []), ...tour] } : b;
+}
+
 // Bandeau à montrer maintenant, ou null. Calé sur l'horloge : le même au même moment dans toutes les scènes.
 // Un passage = un bandeau, le suivant au passage d'après. Affiché en continu : il change toutes les « seconds ».
 export function currentBanner(b, now, always = false) {
