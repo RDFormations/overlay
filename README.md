@@ -261,9 +261,54 @@ Remplis le Steam64 de chaque compte dans **Réglages → Comptes et CS2**.
 - **Réglages → Alertes**, carte **Follow** : textes, couleur, place, durée, son, et bouton **Tester l'alerte**. Par défaut elle attend la fin du round. Les follows arrivent aussi dans les événements de la page Live, en 10 secondes environ.
 - Carte **Sub, réabonnement et cadeau** : mêmes réglages, à part. `{detail}` écrit ce que le viewer a fait, par exemple « se réabonne : 7 mois ». Les subs viennent du chat : pas besoin de connecter ton compte. Un lot de 5 abonnements offerts fait une seule alerte, et un sub passe avant les follows.
 - Cartes **Raid** et **Bits** : mêmes réglages, avec un minimum de viewers ou de bits. Pas besoin de compte connecté. Si plusieurs alertes attendent, l'ordre est raid, sub, bits, follow.
+- Carte **Présenter la chaîne d'un raideur** : juste après un raid, l'overlay montre la photo, le nom, la dernière catégorie et l'adresse de la chaîne. À la main : page **Live** → **Présenter une chaîne**. Sans compte Twitch connecté : le nom et l'adresse seulement.
 - Si Streamlabs affiche déjà ces alertes, coupe-les d'un des deux côtés.
 - **Nombre de viewers** : sur le cadre de la cam et sur la page Live, quand tu es en live. Pour le cacher de l'overlay : **Réglages → À l'écran**.
 - Pour les follows et les viewers, il faut le compte Twitch connecté dans Configuration → Twitch. **Si tu l'avais déjà connecté pour les clips, reconnecte-le une fois** : l'appli a besoin d'un droit en plus.
+
+### Page Live sur téléphone
+
+![Page Live sur téléphone](docs/screenshots/38-telephone.jpg)
+
+Change de scène sans quitter le jeu, et garde sous les yeux le chat, les viewers, le score, les événements et les demandes à valider.
+
+1. **Configuration → 8. Téléphone → Activer.** Si Windows demande une autorisation pour Node.js, coche **Réseaux privés**.
+2. Sur ton téléphone, connecté à la même box, tape l'adresse affichée (`http://…:4179`).
+3. Clique **Voir le code** sur le PC et tape-le sur le téléphone. Il est demandé une fois tous les 30 jours.
+
+- Coupée au départ. Elle ne marche que sur ton réseau, jamais depuis Internet, et le tunnel Cloudflare n'y mène pas.
+- Depuis le téléphone, on ne peut toucher ni aux réglages, ni aux clés, ni à la configuration. 5 codes faux bloquent l'appareil 5 minutes.
+- Quelqu'un a vu le code ? **Changer le code** déconnecte tous les téléphones. Le mode streamer cache le code et l'adresse.
+- La page n'est pas chiffrée : ne l'active pas sur un Wi-Fi public.
+
+### Récompenses en points de chaîne
+
+![Message en grand](docs/screenshots/37-recompense.jpg)
+
+**Réglages → Points de chaîne**. Trois récompenses, coupées au départ : **Message en grand**, **Emote géante**, **Musique Spotify**. L'appli les crée sur ta chaîne et ne touche pas aux tiennes.
+
+- **Il faut** une chaîne affiliée ou partenaire, et le compte Twitch connecté. **Si tu l'avais déjà connecté, reconnecte-le une fois** : l'appli a besoin d'un droit en plus.
+- Rien ne passe pendant un round. Les messages attendent ton accord sur la page Live (réglable). Un message avec un lien l'attend toujours.
+- Une demande refusée, ratée ou trop vieille rend les points au viewer.
+- **Musique** : le viewer colle un lien Spotify ou écrit un titre, et le morceau se met dans ta file d'attente. Il faut Spotify Premium et la connexion de **Configuration → 9. Spotify**. Attention aux droits d'auteur dans tes rediffusions.
+
+### Duels de pronos
+
+`!duel Kyo w 10` : je défie Kyo, je mise 10 points de prono sur la victoire, Kyo a la défaite. Kyo répond `!accepte` ou `!refuse` dans les 2 minutes. Le duel se joue sur la prochaine map : le perdant donne sa mise au gagnant, une égalité rend tout. Mises dans **Réglages → Jeux du chat**. `!duels` donne la liste, une fois les commandes renvoyées à Nightbot.
+
+### Badges de fidélité
+
+Deux badges à côté du pseudo, dans le chat de l'overlay : **10 pronos justes** et **présent à 5 lives**. Nombres réglables dans **Réglages → Badges**. Un live compte quand le viewer écrit dans le chat, une fois par jour.
+
+### Moments de jeu
+
+![Fiche de map](docs/screenshots/39-fiche-map.jpg)
+
+- **Fiche de la map** au début de la game : tes victoires, tes défaites et ta note Leetify moyenne sur cette map, d'après tes 30 dernières games.
+- **Série en cours** : une animation après la game, à partir de 3 victoires d'affilée.
+- **Records du live** : ta game avec le plus de kills et ton plus gros round, sur l'écran de Fin.
+
+Tout se coupe dans **Réglages → À l'écran**. Pas de compteur de clutchs : Leetify donne une note de clutch, pas un nombre, et rien ne confirme ce chiffre chez Faceit.
 
 ### Objectifs à l'écran
 
@@ -423,6 +468,7 @@ Le titre, l'artiste et la pochette de ce que tu écoutes, au-dessus de la cam. *
 Des bandeaux animés juste sous la cam, qui tournent : Discord, Insta, horaires, code promo… Jusqu'à 8. Tout est dans **Réglages → Bandeau et musique**.
 
 - **Ajouter un bandeau** : un texte du haut, puis soit une commande (« Tape !insta dans le chat »), soit une simple ligne de texte.
+- **Bandeaux automatiques** : dernier follow, dernier sub et série de victoires, à tour de rôle avec les tiens. À activer dans la même page.
 - **La rotation** : un bandeau à chaque passage (toutes les 5 minutes au départ, pendant 20 secondes), puis le suivant. En « Tout le temps », ils s'enchaînent. Sur les scènes Prélive et Fin, ils s'enchaînent toujours.
 - **La réponse de Nightbot** : écris-la dans le bandeau, puis **Réglages → Commandes Nightbot → Envoyer toutes les commandes**. Sans compte connecté : **Copier pour le chat**, et colle dans ton chat Twitch. Pas besoin de Cloudflare pour la copie.
 

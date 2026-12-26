@@ -79,6 +79,7 @@ export function normalizePremier(profile, matches, steam64, others = []) {
     ficheFaceit: fiche('faceit'),
     recentMaps: recentRows.map(({ m, note }) => ({ map: m.map_name, outcome: OUT[m.outcome] || '?', leetify: note })),
     matchesForMaps: mm.slice(0, 30).map((x) => matchSummary(x.m, x.o.steam64)),
+    matchesFaceit: list.filter((x) => x.m.data_source === 'faceit').slice(0, 30).map((x) => matchSummary(x.m, x.o.steam64)),
   };
 }
 

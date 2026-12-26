@@ -89,6 +89,7 @@ Colle ensuite l'adresse dans `control.html` → **Commandes Nightbot**. Le bouto
 | `!vote map` | quand tu l'ouvres dans le panneau | conseil de map sur ton map pool |
 | `!q question` / `!defi idée` | n'importe quand | file d'attente, rien ne s'affiche sans validation dans le panneau |
 | `!crosshair` `!form` `!last` `!session` `!top` `!scoreboard` | hors round live | module 8 s (tableau : 12 s), avec un cooldown |
+| `!duel pseudo w` ou `l` + mise | avant la prochaine map | l'autre répond `!accepte` ou `!refuse`, le perdant donne sa mise |
 | 4K / ace | fin du round | pluie des emotes postées dans le chat |
 
 Rien ne s'affiche pendant un round live, sauf le chiffre de kills.
@@ -105,6 +106,13 @@ src/cs2config.js     lecture des fichiers cfg de CS2
 src/twitch.js        chat Twitch en lecture seule
 src/chatgames.js     pronos, votes, questions, défis, modules à la demande
 src/regie/*          fenêtre au premier plan, OBS, Streamlabs, règles
+src/rewards.js       récompenses en points de chaîne (création, demandes, remboursement)
+src/spotify-api.js   compte Spotify (PKCE) : recherche et file d'attente
+src/duels.js         duels de pronos
+src/loyalty.js       badges de fidélité
+src/moments.js       fiche de map, série, records du live
+src/phone.js         page Live sur téléphone : port 4179, réseau local, code d'accès, actions limitées
+shared/options.js    réglages simples : type, valeur de départ, limites
 src/tunnel.js        lance cloudflared pour mettre le port Nightbot en ligne
 src/main.js          point d'entrée : relance le serveur après « Enregistrer »
 src/setup.js         page Configuration : config.json sans renvoyer les secrets, détection CS2
@@ -126,6 +134,7 @@ Tests : `npm test`.
 
 Cette appli a été testée en démo et avec des tests automatiques. Il reste à essayer chez toi, sur ton PC, avec tes clés :
 
+- les récompenses Twitch, la file d'attente Spotify et la page sur un vrai téléphone (testées avec de fausses réponses, ou dans un navigateur sur le même PC) ;
 - les appels réels à Faceit et Leetify ;
 - le pilotage de Streamlabs Desktop ;
 - le pilotage d'OBS ;

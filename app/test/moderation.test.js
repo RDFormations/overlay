@@ -7,6 +7,10 @@ import { Hub } from '../src/hub.js';
 import { LiveShow } from '../src/liveshow.js';
 import { ChatGames } from '../src/chatgames.js';
 import { defaultSettings } from '../src/settings.js';
+import { Audience } from '../src/audience.js';
+import { Rewards } from '../src/rewards.js';
+import { Duels } from '../src/duels.js';
+import { Loyalty } from '../src/loyalty.js';
 
 test('suppressions Twitch : un message, un viewer, tout le chat ; jamais depuis le texte d’un viewer', () => {
   assert.deepEqual(parseClear('@login=Spam;room-id=;target-msg-id=ab-1;tmi-sent-ts=1 :tmi.twitch.tv CLEARMSG #c :achete ici'), { id: 'ab-1', user: 'spam' });
@@ -24,7 +28,12 @@ function hub(firstDelay) {
   const settings = { data, save() {} };
   const h = Object.assign(Object.create(Hub.prototype), { settings, chat: [], held: [], chatLog: [], changed() {} });
   EventEmitter.call(h);
-  h.games = new ChatGames({ settings, gsi: Object.assign(new EventEmitter(), { game: null }) });
+  h.gsi = Object.assign(new EventEmitter(), { game: null });
+  h.games = new ChatGames({ settings, gsi: h.gsi });
+  h.audience = new Audience({ hub: h, api: {} });
+  h.rewards = new Rewards({ hub: h, api: {}, spotify: {} });
+  h.duels = new Duels({ hub: h });
+  h.loyalty = new Loyalty({ hub: h });
   h.live = new LiveShow(h);
   const say = (id, user, text, x = {}) => h.onChat({ id, user, displayName: user, role: 'viewer', text, emotes: [], ...x });
   return { h, say, shown: () => h.chat.map((m) => m.id) };

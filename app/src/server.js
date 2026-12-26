@@ -15,6 +15,9 @@ import { acceptSocket } from './push.js';
 import { GOALS, cleanGoal } from '../shared/goals.js';
 import { parsePlaylist, playlistTitle } from './playlist.js';
 import { THEMES, STYLES, PALETTES, customColors, styleId } from '../shared/themes.js';
+import { OPTIONS, cleanOption, setOption } from '../shared/options.js';
+import { Phone } from './phone.js';
+import { examples } from './examples.js';
 import { MAX_BANNERS, cleanBanner, isTaken } from '../shared/banners.js';
 import { Tunnel } from './tunnel.js';
 import { NightbotApi } from './nightbot-api.js';
@@ -39,7 +42,7 @@ function restartSoon() {
 const demo = process.argv.includes('--demo');
 const config = loadConfig();
 const settings = new Settings(demo ? join(ROOT, 'data', 'settings.demo.json') : undefined);
-const hub = new Hub({ config, settings, demo, saveTwitch: (twitch) => saveConfig({}, { twitch }) });
+const hub = new Hub({ config, settings, demo, saveTwitch: (twitch) => saveConfig({}, { twitch }), saveSpotify: (spotify) => saveConfig({}, { spotify }) });
 if (demo) startDemo(hub);
 const nightbotApi = new NightbotApi({ config: demo ? {} : config, port: config.port, save: (nightbot) => saveConfig({}, { nightbot }) });
 hub.nightbot = nightbotApi;
@@ -184,6 +187,26 @@ const actions = {
     if (demo) throw new Error('Pas de connexion Nightbot en mode démo.');
     return nightbotApi.connect(b);
   },
+  // ----- compte Spotify : récompense « Choisir une musique »
+  spotifyStatus() { return { spotify: hub.spotifyApi.status() }; },
+  spotifyConnect(b) {
+    if (demo) throw new Error('Pas de connexion Spotify en mode démo.');
+    return hub.spotifyApi.connect(b);
+  },
+  async spotifyDisconnect() { await hub.spotifyApi.disconnect(); return { spotify: hub.spotifyApi.status() }; },
+  // ----- page Live sur téléphone
+  phoneStatus() { return { phone: phone.status() }; },
+  phoneCode() { return { code: phone.c.code }; }, // seulement pour cette page, sur le PC
+  async phoneSet(b) { return { phone: await phone.set(b) }; },
+  // ----- réglages simples (shared/options.js)
+  options(b) {
+    for (const [path, v] of Object.entries(b)) if (Object.hasOwn(OPTIONS, path)) setOption(settings.data, path, cleanOption(path, v));
+    settings.save();
+    hub.changed();
+  },
+  async shout(b) { await hub.audience.shout(b.login); },
+  async rewardDecide(b) { await hub.rewards.decide(String(b.id), !!b.ok); },
+  momentTest(b) { examples(hub, String(b.kind)); },
   async nightbotDisconnect() { await nightbotApi.disconnect(); return { nightbot: nightbotApi.status() }; },
   async nightbotJoin() { await nightbotApi.join(); return { nightbot: nightbotApi.status() }; },
   async nightbotSync(b) {
@@ -399,6 +422,9 @@ const actions = {
   demo(b) { hub.demoControl?.(b); },
 };
 
+const phone = new Phone({ hub, actions, config: demo ? { port: config.phone.port } : config.phone, save: demo ? undefined : (p) => saveConfig({}, { phone: p }), build: BUILD });
+if (phone.c.on) phone.start().then(() => console.log(phone.error ? `Téléphone : ${phone.error}` : `Téléphone : page Live ouverte sur le port ${phone.c.port} (code dans Configuration → Téléphone)`));
+
 const onMain = async (req, res) => {
   const url = new URL(req.url, 'http://127.0.0.1');
   try {
@@ -434,6 +460,10 @@ const onMain = async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/oauth/nightbot') {
       await nightbotApi.callback(Object.fromEntries(url.searchParams));
       return send(res, 302, '', 'text/plain', { Location: `http://127.0.0.1:${config.port}/setup.html#nbAccount`, 'Referrer-Policy': 'no-referrer' });
+    }
+    if (req.method === 'GET' && url.pathname === '/oauth/spotify') {
+      await hub.spotifyApi.callback(Object.fromEntries(url.searchParams));
+      return send(res, 302, '', 'text/plain', { Location: `http://127.0.0.1:${config.port}/setup.html#spotify`, 'Referrer-Policy': 'no-referrer' });
     }
     if (url.pathname.startsWith('/nightbot/')) return nightbot(res, url);
     if (req.method === 'POST' && url.pathname.startsWith('/api/')) {

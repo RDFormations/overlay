@@ -2,6 +2,7 @@
 // Les faux paquets GSI passent par le vrai code (gsi.handle) pour tester les transitions.
 
 import { matchFiche } from './fiche.js';
+import { examples } from './examples.js';
 
 const ME = '76561190000000001';
 const MATE = '76561190000000002';
@@ -99,6 +100,10 @@ export function startDemo(hub) {
     cg.players = Object.fromEntries(ex.map(([n, , right, played, streak]) => [n.toLowerCase(), { name: n, right, played, streak, best: Math.max(streak, 2) }]));
   }
   hub.chatStatus = true;
+  s.last = { follow: { name: 'Ines (exemple)', login: 'ines_exemple' }, sub: { name: 'Kyo (exemple)', login: 'kyo_exemple' } };
+  s.loyalty.people = { mila: { name: 'Mila', right: 14, lives: 6, at: Date.now() }, kyo: { name: 'Kyo', right: 11, lives: 3, at: Date.now() }, lou: { name: 'Lou', right: 2, lives: 9, at: Date.now() } }; // exemple
+  s.live.records = { game: { kills: 24, deaths: 12, assists: 6, map: 'de_inferno', score: [13, 7], outcome: 'win' }, round: { kills: 4, map: 'de_mirage', n: 11 } }; // exemple
+  if (!hub.rewards.pending.length) hub.rewards.pending.push({ id: 'exemple', kind: 'message', user: 'Lou (exemple)', login: 'lou', text: 'Allez, on finit sur une victoire ?', done: true });
   hub.fg.available = true;
   hub.spotify.track = { key: 'x', title: 'Titre de la chanson (exemple)', artist: 'Artiste (exemple)', album: '', playing: true, since: Date.now(), duration: 214000, position: 0, at: Date.now() };
   hub.fg.app = 'cs2';
@@ -124,6 +129,7 @@ export function startDemo(hub) {
 
   hub.demoControl = (b) => {
     const sc = b.screen;
+    if (['message', 'emote', 'music', 'shout', 'duel', 'badge', 'map', 'streak'].includes(sc)) return examples(hub, sc);
     if (sc === 'premier' || sc === 'faceit') {
       s.queue = sc;
       hub.lastScoreboard = null;

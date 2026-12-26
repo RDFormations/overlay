@@ -115,9 +115,9 @@ async function setDelay(n) {
 }
 
 // ---------- Questions, défis, vote ----------
-function renderAsks(G) {
-  const items = [...(G.questions || []).map((x) => ({ ...x, kind: 'q', label: 'Question' })), ...(G.defis || []).map((x) => ({ ...x, kind: 'defi', label: 'Défi' }))];
-  html($('asks'), items.map((x) => `<li><span class="kind">${x.label}</span><p><b>${esc(x.user)}</b> ${esc(x.text)}</p><div class="btns"><button class="primary" data-mod="${x.kind}" data-id="${esc(x.id)}" data-act="show">Afficher</button><button data-mod="${x.kind}" data-id="${esc(x.id)}" data-act="drop">Refuser</button></div></li>`).join('') || '<li class="empty">Rien en attente. Les viewers écrivent !q ou !defi.</li>');
+function renderAsks(G, rw = {}) {
+  const items = [...(rw.pending || []).map((x) => ({ ...x, kind: 'reward', label: { message: 'Message', emote: 'Emote', music: 'Musique' }[x.kind] })), ...(G.questions || []).map((x) => ({ ...x, kind: 'q', label: 'Question' })), ...(G.defis || []).map((x) => ({ ...x, kind: 'defi', label: 'Défi' }))];
+  html($('asks'), items.map((x) => `<li><span class="kind">${x.label}</span><p><b>${esc(x.user)}</b> ${esc(x.text)}</p><div class="btns"><button class="primary" data-mod="${x.kind}" data-id="${esc(x.id)}" data-act="show">Afficher</button><button data-mod="${x.kind}" data-id="${esc(x.id)}" data-act="drop">Refuser</button></div></li>`).join('') || '<li class="empty">Rien en attente. Les questions (!q), les défis (!defi) et les demandes en points de chaîne arrivent ici.</li>');
   $('askN').hidden = !items.length;
   $('askN').textContent = items.length;
   html($('shownQ'), G.question ? `<div class="shown"><span>À l'écran au menu : <b>${esc(G.question.user)}</b> ${esc(G.question.text)}</span><button data-clear="q">Retirer</button></div>` : '');
@@ -190,6 +190,7 @@ onClick({
   '#delayOn': () => setDelay(Number($('delaySec').value)),
   '#delayOff': () => setDelay(0),
   '#restartStream': async () => { if (confirm('Couper et relancer le live OBS maintenant ? Les viewers verront une coupure, et Twitch peut compter un nouveau live si elle dure trop.')) await api('restartStream'); },
+  '[data-mod=reward]': (b) => api('rewardDecide', { id: b.dataset.id, ok: b.dataset.act === 'show' }),
   '[data-mod]': (b) => api('moderate', { kind: b.dataset.mod, id: b.dataset.id, action: b.dataset.act }),
   '[data-clear]': (b) => api('clearShown', { kind: b.dataset.clear }),
   '[data-pend]': async (b) => {
@@ -203,13 +204,17 @@ onClick({
   '#feedAll': () => api('eventDone', { id: 'all' }),
   '[data-feed]': (b) => { filter = b.dataset.feed; localStorage.setItem('feedFilter', filter); renderFeed(); },
 });
+$('shoutForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  try { await api('shout', { login: $('shoutLogin').value }); $('shoutLogin').value = ''; clean($('shoutLogin')); toast('Chaîne présentée à l’écran'); } catch (err) { toast(`Échec : ${err.message}`); }
+});
 onChange({
   '#regieOn': (el) => api('regie', { enabled: el.checked }),
   '#account': (el) => api('settings', { activeAccountId: el.value }),
 });
 
 start({
-  state: (s) => { renderStrip(s); renderMode(s); renderDelay(s.delay || {}); renderAsks(s.games || {}); renderPred(s.predictions || {}); renderLinks(); },
+  state: (s) => { renderStrip(s); renderMode(s); renderDelay(s.delay || {}); renderAsks(s.games || {}, s.rewards); renderPred(s.predictions || {}); renderLinks(); },
   regie: (r) => { renderRegie(r); renderLinks(); },
   tunnel: renderLinks,
   feed: (list) => { events = list; renderFeed(); },

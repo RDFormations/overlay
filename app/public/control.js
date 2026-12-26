@@ -44,8 +44,8 @@ function renderScreen(s) {
     if (el.type === 'checkbox') el.checked = !!v;
     else if (el.tagName === 'SELECT') pick(el, v);
   }
-  renderBanners(s.banner, s.goals.list);
-  renderAlert(s.audience); renderGoals(s); renderPredictions(s.predictions); renderSeason(s.games); renderAnim(s.transition);
+  renderBanners(s.banner, s.goals.list, s.last, s.streak);
+  renderOptions(s); renderAlert(s.audience); renderGoals(s); renderPredictions(s.predictions); renderSeason(s.games); renderAnim(s.transition);
   $('autoAccount').checked = s.autoAccount;
   $('mergeAccounts').checked = s.mergeAccounts;
   pick($('transition'), s.transition?.style || 'bandes');
@@ -57,6 +57,23 @@ function renderScreen(s) {
   fill($('liveOp'), Math.round((s.modules?.liveOpacity ?? 0.5) * 100));
   $('liveOpOut').textContent = `${$('liveOp').value} %`;
   $('liveOp').disabled = s.modules?.liveFade === false;
+}
+// Réglages simples : data-opt="chemin" (shared/options.js)
+function renderOptions(s) {
+  for (const el of all('[data-opt]')) { const v = s.options[el.dataset.opt]; if (el.type === 'checkbox') el.checked = !!v; else fill(el, v); }
+  const L = s.last || {};
+  $('lastTxt').textContent = `Dernier follow : ${L.follow?.name || 'pas encore connu (compte Twitch à connecter)'} · Dernier sub : ${L.sub?.name || 'pas encore vu, il arrive par le chat'}`;
+  const y = s.loyalty;
+  $('loyTxt').textContent = y.right || y.lives ? `${y.right} badge${y.right > 1 ? 's' : ''} de pronos · ${y.lives} badge${y.lives > 1 ? 's' : ''} de présence` : 'Aucun badge gagné pour l’instant';
+  const r = s.rewards;
+  const on = ['message', 'emote', 'music'].filter((k) => s.options[`rewards.${k}.on`]);
+  $('rewTxt').textContent = !r.connected ? 'Compte Twitch pas encore connecté' : !r.ready ? 'Il manque un droit' : !on.length ? 'Prêt : active une récompense' : `${on.length} récompense${on.length > 1 ? 's' : ''} active${on.length > 1 ? 's' : ''}`;
+  $('rewHint').textContent = !r.connected || !r.ready ? 'Connecte (ou reconnecte) ton compte Twitch une fois. Ta chaîne doit être affiliée ou partenaire.' : 'Les demandes à valider sont sur la page Live, et sur ton téléphone.';
+  for (const el of all('[data-rerr]')) {
+    const k = el.dataset.rerr;
+    const t = !s.options[`rewards.${k}.on`] ? '' : k === 'music' && !r.spotify ? 'Connecte d’abord ton compte Spotify : sans lui, chaque demande est remboursée.' : r.errors[k] || '';
+    el.hidden = !t; el.textContent = t;
+  }
 }
 const ALERT_KEYS = { follow: 'follow', sub: 'subAlert', raid: 'raidAlert', bits: 'bitsAlert' };
 const alertKind = (el) => el.closest('[data-kind]').dataset.kind;
@@ -110,7 +127,7 @@ function renderAnim(t) {
   $('animTxt').textContent = t?.shared ? 'Animation fluide en place : la source commune est ouverte dans ton logiciel.' : 'La source commune n’est pas installée : l’animation est coupée en deux quand la scène change. Le bouton l’ajoute à tes scènes en un clic.';
   $('animLink').hidden = !!t?.shared;
 }
-function renderBanners(b, goals) {
+function renderBanners(b, goals, last, streak) {
   const box = $('bannerList');
   const ids = b.items.map((x) => x.id).join();
   if (box.dataset.ids !== ids) {
@@ -133,7 +150,7 @@ function renderBanners(b, goals) {
     f.querySelector('[data-bshow]').disabled = !x.title;
     f.querySelector('[data-bcopy]').disabled = !x.command || !x.reply;
   }
-  const tour = withGoals(b, goals);
+  const tour = withGoals(b, goals, last, streak);
   const n = tour.items.filter((x) => x.on && x.title).length;
   $('bannerTxt').textContent = !tour.on ? 'Coupés' : !n ? 'Aucun bandeau dans la rotation : écris au moins un texte du haut.' : n === 1 ? 'Un seul bandeau dans la rotation.'
     : b.every ? `${n} bandeaux tournent : un à chaque passage, puis le suivant. Chacun revient toutes les ${n * b.every} minutes.` : `${n} bandeaux tournent, un nouveau toutes les ${b.seconds} secondes.`;
@@ -328,6 +345,7 @@ onClick({
   '#tunnelCheck': async () => { toast('Test en cours…'); await api('tunnelCheck', {}); },
   '#transTest': async () => { if (cur.S?.transition?.style === 'aucune') return toast('Choisis d’abord Bandes ou Volets'); await api('testTransition'); toast('Animation lancée sur l’overlay'); },
   '[data-atest]': async (b) => { await api('alertTest', { kind: b.dataset.atest }); toast('Alerte envoyée sur l’overlay'); },
+  '[data-mtest]': async (b) => { await api('momentTest', { kind: b.dataset.mtest }); toast('Envoyé sur l’overlay'); },
   '[data-goal-from]': async (b) => { await api('settings', { goals: { fromNow: b.dataset.goalFrom } }); toast('La barre part de maintenant'); },
   '#colorReset': async () => { await api('settings', { customColors: { reset: true } }); toast('Couleurs de départ remises'); },
   '#bannerAdd': async () => {
@@ -394,6 +412,7 @@ onChange({
   '[data-scene-text]': (el) => save(el, { scenes: { [el.dataset.sceneText]: el.value } }, 'Texte mis à jour'),
   '[data-alert]': (el) => save(el, { [ALERT_KEYS[alertKind(el)]]: { [el.dataset.alert]: el.type === 'checkbox' ? el.checked : el.value } }, 'Alerte mise à jour'),
   '[data-goal]': (el) => save(el, { goals: { [el.closest('[data-goal-id]').dataset.goalId]: { [el.dataset.goal]: el.type === 'checkbox' ? el.checked : el.value } } }, 'Objectif mis à jour'),
+  '[data-opt]': async (el) => { await api('options', { [el.dataset.opt]: el.type === 'checkbox' ? el.checked : el.value }); clean(el); if (el.type !== 'checkbox') el.blur(); toast('Enregistré'); },
   '#goalEvery': (el) => save(el, { goals: { every: Number(el.value) } }, 'Rotation mise à jour'),
   '[data-pred]': (el) => save(el, { predictions: { [el.dataset.pred]: el.type === 'checkbox' ? el.checked : el.value } }, 'Prédictions mises à jour'),
   '#seasonOn': (el) => save(el, { chatGames: { season: el.checked } }, el.checked ? 'Saisons activées' : 'Saisons coupées : les points restent'),

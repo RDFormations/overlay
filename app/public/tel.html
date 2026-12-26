@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="referrer" content="no-referrer">
+<title>Live · Téléphone</title>
+<link rel="stylesheet" href="tel.css">
+</head>
+<body>
+<form id="login" hidden>
+  <h1>Page Live</h1>
+  <label for="code">Code d'accès, dans Configuration → Téléphone sur ton PC</label>
+  <input id="code" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="0000 0000" required>
+  <button class="go">Entrer</button>
+  <p id="loginErr" role="alert"></p>
+</form>
+
+<div id="app" hidden>
+  <header>
+    <div class="now"><span id="mapT">Game</span><b id="map">—</b></div>
+    <div class="now"><span>Viewers</span><b id="viewers">—</b></div>
+    <div class="now"><span>K / D / A</span><b id="kda">—</b></div>
+    <div class="now"><span id="timeT">Live</span><b id="time">—</b></div>
+  </header>
+  <p id="lost" role="status" hidden>Connexion au PC perdue. Nouvel essai…</p>
+  <main>
+    <section id="p-scenes" aria-label="Scènes">
+      <div id="scenes" class="grid"></div>
+      <p id="sceneWarn" class="note" hidden></p>
+      <p id="hold" class="note" hidden>Auto en pause : scène choisie à la main. <button id="resume">Reprendre l'auto</button></p>
+      <div class="line"><label><input type="checkbox" id="auto"> Changement automatique</label><button id="clip">Clipper</button></div>
+      <h2>Afficher à l'écran</h2>
+      <div class="grid small" id="shows"></div>
+      <p id="song" class="dim"></p>
+      <button id="out" class="link">Déconnecter ce téléphone</button>
+    </section>
+    <section id="p-chat" aria-label="Chat"><ol id="chat"></ol><button id="down" hidden>Nouveaux messages</button></section>
+    <section id="p-feed" aria-label="Événements"><ol id="feed"></ol></section>
+    <section id="p-asks" aria-label="À valider"><div id="shown"></div><ol id="asks"></ol></section>
+  </main>
+  <nav aria-label="Pages">
+    <button data-p="scenes">Scènes</button><button data-p="chat">Chat</button><button data-p="feed">Événements<i id="nFeed" hidden></i></button><button data-p="asks">À valider<i id="nAsks" hidden></i></button>
+  </nav>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="tel.js" type="module"></script>
+</body>
+</html>

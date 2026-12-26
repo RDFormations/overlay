@@ -5,6 +5,7 @@ import { join, dirname, basename } from 'node:path';
 import { backupFile, backupJson } from './filebackup.js';
 import { ROOT } from './config.js';
 import { migrateBanners } from '../shared/banners.js';
+import { withDefaults } from '../shared/options.js';
 
 export const DEFAULT_RULES = [
   { id: 'game',    label: 'CS2 au premier plan, en jeu',          obs: 'Jeu',        streamlabs: 'Jeu',        delayMs: 0,    enabled: true },
@@ -19,7 +20,7 @@ export const DEFAULT_RULES = [
 ];
 
 export function defaultSettings() {
-  return {
+  return withDefaults({ // + réglages simples de shared/options.js
     queue: 'premier',
     style: 'origine',
     palettes: {}, // style → palette ; vide = celle par défaut, 'perso' = customColors
@@ -75,7 +76,10 @@ export function defaultSettings() {
     playlist: { url: '', title: '' }, // playlist YouTube de !playlist
     clips: { on: true, min: 3 }, // clip Twitch automatique à partir de N kills dans le round
     // Live en cours (src/liveshow.js)
-    live: { startedAt: null, endedAt: null, by: 'app', preliveAt: null, preliveMs: 0, chatters: {}, events: [] },
+    live: { startedAt: null, endedAt: null, by: 'app', preliveAt: null, preliveMs: 0, chatters: {}, events: [], records: {} },
+    last: { follow: null, sub: null }, // { name, login } des bandeaux « Dernier follow » et « Dernier sub »
+    results: [], // dernières games vues par l'appli : { at, map, outcome, queue, account }, pour la série
+    loyalty: { people: null }, // login → { name, right, lives, day, at } (src/loyalty.js)
     regie: {
       enabled: false,
       pausedUntil: null,
@@ -100,7 +104,7 @@ export function defaultSettings() {
       pointsRules: { map: 3, round: 1, participation: 0, streakEvery: 3, streakBonus: 2 },
       mapPool: ['mirage', 'inferno', 'nuke', 'ancient', 'anubis', 'dust2', 'train'],
     },
-  };
+  });
 }
 
 function merge(base, over) {

@@ -44,3 +44,7 @@ button.clear { min-height: 36px; font-size: 14px; color: var(--dim); }
 
 dialog { width: min(560px, calc(100vw - 32px)); background: var(--card); color: var(--text); border: 2px solid var(--acc); padding: 20px; }
 dialog::backdrop { background: rgba(0, 0, 0, .7); }
+.phUrls { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 8px 0; }
+.phUrls code { font-size: 22px; padding: 6px 10px; background: var(--soft); overflow-wrap: anywhere; }
+.phCode { font: 800 32px BarlowC, sans-serif; letter-spacing: .08em; }
+#spRedirect { overflow-wrap: anywhere; min-width: 0; }

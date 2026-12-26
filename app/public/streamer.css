@@ -1,15 +1,15 @@
 /* Mode streamer. Par défaut TOUT champ est couvert ; seuls ceux de la liste :not() restent lisibles
    (utiles en live et sans donnée personnelle). Un nouveau champ est donc caché d'office. */
-.streamer :is(input:not([type=checkbox], [type=radio], [type=range]), textarea, select):not(#delaySec, #chatSeconds, #firstDelay, #spotifySeconds, #transition, #clipsMin, [data-banner], [data-alert], [data-goal], #goalEvery, [data-pred], [data-color], [data-bk]:not([data-bk=reply]), #testText, #testRole, #simApp, #boardFilter, #giveUser, #giveDelta, #mapPool, [data-rule], [data-scene-text], #rules [data-k], .lc-form *, #chat *),
-.streamer :is(#nbList code, #nbList .reply, #sceneList code, #slUrls code, #cfgInfo p, #log li, #nowSub, .target .st, #twCode, #twState, #nbState, #nbAccTxt) {
+.streamer :is(input:not([type=checkbox], [type=radio], [type=range]), textarea, select):not(#delaySec, #chatSeconds, #firstDelay, #spotifySeconds, #transition, #clipsMin, [data-banner], [data-alert], [data-goal], #goalEvery, [data-pred], [data-opt], #shoutLogin, [data-color], [data-bk]:not([data-bk=reply]), #testText, #testRole, #simApp, #boardFilter, #giveUser, #giveDelta, #mapPool, [data-rule], [data-scene-text], #rules [data-k], .lc-form *, #chat *),
+.streamer :is(#nbList code, #nbList .reply, #sceneList code, #slUrls code, #cfgInfo p, #log li, #nowSub, .target .st, #twCode, #twState, #nbState, #nbAccTxt, #phCode, #phUrls code, #spRedirect) {
   color: transparent !important;
   text-shadow: none !important;
   caret-color: var(--text);
   background: repeating-linear-gradient(135deg, #2a2a2e 0 8px, #232326 8px 16px) !important;
 }
-.streamer :is(#nbList code, #nbList .reply, #sceneList code, #slUrls code, #cfgInfo p, #log li, #nowSub, .target .st, #twCode, #twState, #nbState, #nbAccTxt) * { color: transparent !important; }
-.streamer :is(input, textarea, select, code, .reply, #cfgInfo p, #log li, #nowSub, .target .st, #twCode, #twState, #nbState, #nbAccTxt)::selection,
-.streamer :is(code, .reply, #cfgInfo p, #log li, #nowSub, .target .st, #twCode, #twState, #nbState, #nbAccTxt) *::selection { color: transparent; background: #55555c; }
+.streamer :is(#nbList code, #nbList .reply, #sceneList code, #slUrls code, #cfgInfo p, #log li, #nowSub, .target .st, #twCode, #twState, #nbState, #nbAccTxt, #phCode, #phUrls code, #spRedirect) * { color: transparent !important; }
+.streamer :is(input, textarea, select, code, .reply, #cfgInfo p, #log li, #nowSub, .target .st, #twCode, #twState, #nbState, #nbAccTxt, #phCode, #phUrls code, #spRedirect)::selection,
+.streamer :is(code, .reply, #cfgInfo p, #log li, #nowSub, .target .st, #twCode, #twState, #nbState, #nbAccTxt, #phCode, #phUrls code, #spRedirect) *::selection { color: transparent; background: #55555c; }
 .streamer select option { color: transparent; }
 .streamer a[href="/state.json"] { display: none; } /* état brut, avec les comptes */
 

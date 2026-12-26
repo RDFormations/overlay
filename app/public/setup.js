@@ -291,7 +291,7 @@ $('backups').addEventListener('click', async (e) => {
 // ---------- Compte Twitch (clips) ----------
 let twTimer = null;
 function renderTwitch(t) {
-  const missing = [!t.follows && 'voir tes follows', !t.subs && 'lire ton nombre de subs', !t.predictions && 'gérer les prédictions'].filter(Boolean);
+  const missing = [!t.follows && 'voir tes follows', !t.subs && 'lire ton nombre de subs', !t.predictions && 'gérer les prédictions', !t.rewards && 'gérer ses récompenses en points de chaîne'].filter(Boolean);
   state('twState', t.connected, t.connected ? `connecté${t.login ? ` : ${t.login}` : ''}` : t.pending ? 'en attente de ton accord' : 'pas connecté');
   $('twSetup').hidden = t.connected && !missing.length && !t.pending;
   $('twDisconnect').hidden = !t.connected;
@@ -336,6 +336,51 @@ $('nbDisconnect').addEventListener('click', async () => {
   try { renderNb((await api('nightbotDisconnect')).nightbot); } catch (err) { out('nbOut', err.message, true); }
 });
 api('nightbotStatus', { look: true }).then((r) => renderNb(r.nightbot)).catch(() => {});
+
+// ---------- Compte Spotify ----------
+function renderSp(n) {
+  state('spState', n.connected, n.connected ? 'connecté' : 'pas connecté');
+  $('spSetup').hidden = n.connected;
+  $('spDisconnect').hidden = !n.connected;
+  $('spRedirect').textContent = n.redirect;
+  $('spSet').textContent = n.clientId ? 'rempli' : 'vide';
+  $('spSet').classList.toggle('on', n.clientId);
+  out('spOut', n.error || (n.connected ? 'C’est prêt. Active la récompense dans Réglages → Points de chaîne.' : ''), !!n.error);
+}
+$('spCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('spRedirect').textContent); toast('Copié'); } catch { toast('Copie impossible : sélectionne l’adresse à la main'); } });
+$('spConnect').addEventListener('click', (e) => busy(e.currentTarget, async () => {
+  try { location.href = (await api('spotifyConnect', { clientId: $('spClientId').value })).url; } catch (err) { out('spOut', err.message, true); }
+}));
+$('spDisconnect').addEventListener('click', async () => {
+  if (!confirm('Déconnecter Spotify ? Les demandes de musique seront remboursées.')) return;
+  try { renderSp((await api('spotifyDisconnect')).spotify); } catch (err) { out('spOut', err.message, true); }
+});
+api('spotifyStatus').then((r) => renderSp(r.spotify)).catch(() => {});
+
+// ---------- Téléphone ----------
+let phone = null;
+function hideCode() { $('phCode').textContent = '••••••••'; $('phShow').textContent = 'Voir le code'; $('phShow').dataset.on = ''; }
+function renderPhone(p) {
+  phone = p;
+  state('phState', p.running, !p.on ? 'coupé' : p.running ? `prêt${p.phones ? ` · ${p.phones} connecté${p.phones > 1 ? 's' : ''}` : ''}` : 'arrêté');
+  $('phToggle').textContent = p.on ? 'Couper l’accès' : 'Activer';
+  $('phToggle').classList.toggle('primary', !p.on);
+  $('phOn').hidden = !p.on;
+  $('phUrls').innerHTML = p.addresses.map((ip) => `<code>http://${esc(ip)}:${p.port}</code>`).join('') || '<p class="hint">Ce PC n’est sur aucun réseau pour l’instant.</p>';
+  if (document.activeElement !== $('phPort')) $('phPort').value = p.port;
+  out('phOut', p.error, true);
+}
+const phoneSet = async (b) => { try { renderPhone((await api('phoneSet', b)).phone); hideCode(); return true; } catch (e) { out('phOut', e.message, true); } };
+$('phToggle').addEventListener('click', (e) => busy(e.currentTarget, () => phoneSet({ on: !phone?.on })).then(() => phone && renderPhone(phone)));
+$('phShow').addEventListener('click', async () => {
+  if ($('phShow').dataset.on) return hideCode();
+  try { $('phCode').textContent = (await api('phoneCode')).code.replace(/(\d{4})/, '$1 '); $('phShow').textContent = 'Cacher'; $('phShow').dataset.on = '1'; } catch (e) { out('phOut', e.message, true); }
+});
+$('phNew').addEventListener('click', async () => { if (confirm('Changer le code ? Les téléphones déjà connectés devront taper le nouveau.')) { if (await phoneSet({ code: true })) toast('Nouveau code prêt'); } });
+$('phPort').addEventListener('change', async () => { if (await phoneSet({ port: $('phPort').value })) toast('Port changé'); });
+const loadPhone = () => api('phoneStatus').then((r) => renderPhone(r.phone)).catch(() => {});
+loadPhone();
+setInterval(() => { if (!document.hidden && !$('telephone').hidden) loadPhone(); }, 5000);
 
 // ---------- cloudflared ----------
 $('cfInstall').addEventListener('click', (e) => busy(e.currentTarget, async () => {

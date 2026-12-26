@@ -3,7 +3,7 @@
 import { sessionCount } from './faceit.js';
 
 const H = 3_600_000;
-const BOTS = new Set(['nightbot', 'streamelements', 'streamlabs', 'moobot', 'fossabot', 'wizebot', 'sery_bot', 'soundalerts']);
+export const BOTS = new Set(['nightbot', 'streamelements', 'streamlabs', 'moobot', 'fossabot', 'wizebot', 'sery_bot', 'soundalerts']);
 const MAX_CHATTERS = 300;
 const MAX_EVENTS = 100;
 
@@ -25,7 +25,7 @@ export class LiveShow {
     if (from && !d.endedAt && now - from < 12 * H && !(by === 'prelive' && d.by === 'app')) return;
     // Prélive juste après le lancement de l'appli : ce qui est déjà arrivé reste dans le fil
     const events = by === 'prelive' && d.by === 'app' && !d.endedAt && now - from < 12 * H ? d.events : [];
-    Object.assign(d, { startedAt: new Date(now).toISOString(), endedAt: null, by, chatters: {}, events });
+    Object.assign(d, { startedAt: new Date(now).toISOString(), endedAt: null, by, chatters: {}, events, records: {} });
     this.hub.settings.save();
     this.hub.emit('feed');
   }
@@ -57,6 +57,7 @@ export class LiveShow {
     this.hub.emit('feed');
   }
   onNotice(n) {
+    this.hub.audience?.onSub?.(n);
     if (n.giftId) this.gifts.add(n.giftId);
     if (n.partOf && this.gifts.has(n.partOf)) return; // déjà compté dans « offre 5 abonnements »
     this.event(n);
@@ -123,6 +124,7 @@ export class LiveShow {
         games: games.slice(-6).map((m) => ({ map: m.map, score: m.score, outcome: m.outcome, kda: m.me?.kills != null ? [m.me.kills, m.me.deaths, m.me.assists] : null, leetify: m.me?.leetifyRating ?? null })),
       },
       faceit: fc,
+      records: d.records || {},
       chatters: Object.values(d.chatters).sort((a, b) => b.n - a.n).slice(0, 80).map((x) => x.name),
     };
   }

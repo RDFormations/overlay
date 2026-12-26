@@ -66,7 +66,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- Bas de l'en-tête : état des sources, alertes, démo ----------
-const DEMO = [['premier', 'Premier live'], ['faceit', 'Faceit live'], ['freezetime', 'Freezetime (pronos)'], ['kill', '+1 kill'], ['round3k', 'Round à 3 kills'], ['dead', 'Mort après 2 kills'], ['spectate', 'Mort · spectate'], ['mismatch', 'Mauvais compte'], ['gameover', 'Fin de map'], ['menu', 'Menu']];
+const DEMO = [['premier', 'Premier live'], ['faceit', 'Faceit live'], ['freezetime', 'Freezetime (pronos)'], ['kill', '+1 kill'], ['round3k', 'Round à 3 kills'], ['dead', 'Mort après 2 kills'], ['spectate', 'Mort · spectate'], ['mismatch', 'Mauvais compte'], ['gameover', 'Fin de map'], ['menu', 'Menu'], ['message', 'Message de viewer'], ['shout', 'Chaîne d’un raideur'], ['map', 'Fiche de map'], ['streak', 'Série'], ['duel', 'Duel']];
 function renderCommon(s) {
   const src = s.sources || {};
   const chip = (ok, label, title) => `<span class="chip ${ok ? 'ok' : ''}" title="${streamerOn() ? '' : esc(title || '')}">${label}</span>`;

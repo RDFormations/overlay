@@ -195,10 +195,18 @@ const ICONS = {
   sub: 'M12 2.200l3 6.300 6.800.900-5 4.800 1.300 6.900L12 17.700l-6.100 3.400 1.300-6.900-5-4.800 6.800-.900z',
   raid: 'M3 9.500v5h3.500L15 20V4L6.500 9.500zM17 8.200v7.600c1.500-.700 2.500-2.100 2.500-3.800S18.500 8.900 17 8.200zM17 3.500v2.200c2.900.900 5 3.400 5 6.300s-2.100 5.400-5 6.300v2.200c4-.900 7-4.400 7-8.500s-3-7.600-7-8.500z',
   bits: 'M12 1.500L20.500 13 12 22.500 3.500 13zM12 6l-4.300 6.400L12 11.200l4.300 1.200z',
+  message: 'M3 4h18v12.500H11.500L6 21v-4.500H3zM7 8.500v1.800h10V8.500zM7 12v1.800h7V12z',
+  emote: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zM8.300 8a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3zm7.400 0a1.500 1.500 0 1 1 0 3 1.500 1.500 0 0 1 0-3zM6.500 13.500h11a5.500 5.500 0 0 1-11 0z',
+  music: 'M20 2.500v13.200a3.400 3.400 0 1 1-2.200-3.200V7.600l-8 1.700v8.600a3.400 3.400 0 1 1-2.200-3.200V5.200z',
+  duel: 'M3 2.500l4 .600 6 6.500-2.400 2.400L4 6.500zM21 2.500l-.600 4L8.700 17.200l2 2-1.700 1.700-2.500-2.500L3.700 21 3 20.300l2.700-2.800-2.500-2.500 1.700-1.700 2 2L17 3.100zM15.300 13.500l2 2 2-2 1.700 1.700-2.500 2.500 2.500 2.600-.700.700-2.800-2.600-2.500 2.500-1.700-1.700 2-2-1.700-1.700z',
+  shout: 'M3 9.500v5h3.500L15 20V4L6.500 9.500zM17 8.200v7.600c1.500-.700 2.500-2.100 2.500-3.800S18.500 8.900 17 8.200z',
+  streak: 'M12.500 1.500c.600 4-4.700 6.200-6.300 10C4.300 16 7 22.500 12.200 22.500c4.800 0 7.800-3.400 7.800-7.400 0-3.600-2.300-5.200-3-8-1.300 1-1.900 2.300-1.900 3.900-1.700-2.500-1.300-6.400-2.600-9.500z',
+  right: 'M12 1.500A10.500 10.500 0 1 0 12 22.500 10.500 10.500 0 0 0 12 1.500zm-1.600 15.300L5.800 12.200l2-2 2.600 2.600 5.900-5.900 2 2z',
+  lives: 'M12 21C5 15.500 2 12 2 8.200 2 5.300 4.300 3 7.100 3c2 0 3.800 1.100 4.900 2.900C13.100 4.100 14.900 3 16.900 3 19.700 3 22 5.300 22 8.200 22 12 19 15.500 12 21z',
 };
 function renderFollow(s) {
   const f = s.audience?.follow;
-  const a = f && s.audience.alerts?.[f.kind];
+  const a = f && (f.view || s.audience.alerts?.[f.kind]); // view : récompense, duel, badge, moment de jeu
   const on = !!a && !!f && f.until > Date.now();
   show('follow', on);
   if (!on || cache.follow === f.id) return;
@@ -206,9 +214,20 @@ function renderFollow(s) {
   const el = $('follow');
   el.dataset.color = a.color;
   el.dataset.place = a.place;
+  el.dataset.kind = f.kind;
   // Le pseudo en couleur, le reste autour
   const line = (t) => t.replaceAll('{detail}', () => f.detail || '').split('{pseudo}').map(esc).join(`<b>${esc(f.name)}</b>`);
-  $('followIn').innerHTML = `<div class="tape"></div><div class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[f.kind]}"/></svg><div class="ft"><div class="t">${line(a.title)}</div>${a.text ? `<div class="s">${line(a.text)}</div>` : ''}</div></div><i class="shine"></i>`;
+  const emote = (id) => `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(id)}/default/dark/3.0`;
+  const icon = f.kind === 'badge' ? f.badge : f.kind;
+  const pic = f.img ? `<img class="av" src="${esc(f.img)}" alt="">` : ICONS[icon] ? `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[icon]}"/></svg>` : '';
+  const more = [
+    f.body && `<div class="bm">${esc(f.body)}</div>`,
+    f.emote && `<div class="em"><img src="${emote(f.emote.id)}" alt=""></div>`,
+    f.stats && `<div class="st">${f.stats.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div>`,
+    f.count && `<div class="pips">${Array.from({ length: f.count }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>`,
+    f.link && `<div class="ln">${esc(f.link)}</div>`,
+  ].filter(Boolean).join('');
+  $('followIn').innerHTML = `<div class="tape"></div><div class="fl">${pic}<div class="ft"><div class="t">${line(a.title)}</div>${a.text ? `<div class="s">${line(a.text)}</div>` : ''}</div></div>${more}<i class="shine"></i>`;
   // Long pseudo : le texte rétrécit avant d'être coupé
   for (const [t, min] of [[el.querySelector('.t'), 20], [el.querySelector('.s'), 14]]) {
     if (t) for (let px = parseFloat(getComputedStyle(t).fontSize); px > min && t.scrollWidth > t.clientWidth; px -= 1) t.style.fontSize = `${px - 1}px`;
@@ -267,7 +286,7 @@ function renderBanner(s) {
   const tr = s.games?.trigger;
   const forced = tr?.module === 'banner' && tr.until > now;
   const always = SCENE === 'prelive' || SCENE === 'fin';
-  const b = (forced && (s.banner.items.find((x) => x.id === tr.item) || currentBanner({ ...s.banner, on: true }, now, true))) || currentBanner(SCENE === 'fin' ? s.banner : withGoals(s.banner, s.goals?.list), now, always);
+  const b = (forced && (s.banner.items.find((x) => x.id === tr.item) || currentBanner({ ...s.banner, on: true }, now, true))) || currentBanner(withGoals(s.banner, SCENE === 'fin' ? [] : s.goals?.list, s.last, s.streak), now, always);
   turnGoal = b?.goal || null; // c'est au tour d'un objectif : sa barre prend la place du bandeau
   if (b && !b.goal) {
     const letters = [...b.command].map((c, i) => `<i style="--i:${i}">${esc(c)}</i>`).join('');
@@ -406,10 +425,16 @@ function recapHtml(s) {
   const pod = s.games?.podium;
   const month = pod?.id ? ofMonth(pod.id) : '';
   const podium = pod?.top.length ? `<div class="podium"><span class="cap">Podium des pronos${month ? ` ${month}` : ''}</span><div class="steps">${[1, 0, 2].filter((i) => pod.top[i]).map((i) => `<div class="p${i + 1}"><b>${esc(pod.top[i].user)}</b><span>${pod.top[i].pts} pt${pod.top[i].pts > 1 ? 's' : ''}</span><i>${i + 1}</i></div>`).join('')}</div></div>` : '';
+  const R = s.options?.['moments.records'] === false ? {} : l.records || {};
+  const recs = [
+    R.game && `<div><span class="cap">Meilleure game</span><span class="n">${R.game.kills}/${R.game.deaths}/${R.game.assists}</span><span class="x">${esc(mapName(R.game.map))}${R.game.score ? ` ${R.game.score.join('–')}` : ''}</span></div>`,
+    R.round && `<div><span class="cap">Plus gros round</span><span class="n">${R.round.kills >= 5 ? 'ACE' : `${R.round.kills}K`}</span><span class="x">${esc(mapName(R.round.map))}${R.round.n ? `, round ${R.round.n}` : ''}</span></div>`,
+  ].filter(Boolean).join('');
+  const nRecs = !!R.game + !!R.round;
   const next = s.scenes?.finNext;
   const rows = p.games.slice(podium ? -4 : -6).map((m, i) => `<div class="g ${m.outcome === 'win' ? 'w' : m.outcome === 'loss' ? 'l' : ''}" style="--d:${i * 90 + 300}ms"><b>${m.outcome === 'win' ? 'W' : m.outcome === 'loss' ? 'L' : 'N'}</b><span class="m">${esc(mapName(m.map))}</span><span>${m.score ? m.score.join('–') : ''}</span><span>${m.kda ? m.kda.join('/') : ''}</span><span>${m.leetify != null ? signed(m.leetify) : ''}</span></div>`).join('');
   return `${next ? `<div class="next"><span class="cap">Prochain live</span><b>${esc(next)}</b></div>` : ''}
-    <div class="recap">${cards.length ? `<div class="cards">${cards.join('')}</div>` : ''}${podium}${rows ? `<div class="gs"><div class="g hd"><b></b><span class="m">${l.by === 'prelive' ? 'Pendant ce live' : 'Cette session'}</span><span>Score</span><span>K/D/A</span><span>Leetify</span></div>${rows}</div>` : ''}</div>`;
+    <div class="recap">${cards.length || recs ? `<div class="cards${cards.length + nRecs > 2 ? ' many' : ''}">${cards.join('')}${recs}</div>` : ''}${podium}${rows ? `<div class="gs"><div class="g hd"><b></b><span class="m">${l.by === 'prelive' ? 'Pendant ce live' : 'Cette session'}</span><span>Score</span><span>K/D/A</span><span>Leetify</span></div>${rows}</div>` : ''}</div>`;
 }
 // Générique des viewers. Redessiné seulement en fin de boucle pour ne pas sauter.
 let credits = null;
@@ -589,7 +614,7 @@ function renderChat(list, max) {
   const fresh = new Set(ids.filter((id) => !shown.includes(id)));
   box.innerHTML = want.map((m) => {
     const color = m.color && m.role !== 'streamer' ? ` style="color:${esc(m.color)}"` : '';
-    return `<div class="msg fade-t cut-r r-${esc(m.role)}${fresh.has(m.id) ? ' new' : ''}" data-id="${esc(m.id)}"><span class="who"${color}><span>${esc(m.displayName)}</span></span><span class="txt">${emoteHtml(m)}</span></div>`;
+    return `<div class="msg fade-t cut-r r-${esc(m.role)}${fresh.has(m.id) ? ' new' : ''}" data-id="${esc(m.id)}"><span class="who"${color}><span>${esc(m.displayName)}</span>${(m.badges || []).map((b) => `<svg class="bd ${b}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[b]}"/></svg>`).join('')}</span><span class="txt">${emoteHtml(m)}</span></div>`;
   }).join('');
   if (fresh.size && shown.length) {
     let h = 0;

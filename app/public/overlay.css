@@ -467,3 +467,32 @@ body:is(.sc-brb, .sc-prive) #follow .t { font-size: 38px; }
 #recap .timer { height: 4px; background: var(--ink2); }
 #recap .timer b { display: block; height: 100%; background: var(--acc); transform-origin: left; }
 #recap:not(.off) .timer b { animation: drain 20s linear forwards; }
+
+/* ---------- Alertes avec un contenu en plus : récompenses, chaîne d'un raideur, fiche de map, série ---------- */
+#follow .bm { padding: 0 18px 18px; font-family: var(--f2); font-weight: 600; font-size: 30px; line-height: 1.22; overflow-wrap: anywhere; animation: rowIn .45s var(--ease) .3s both; }
+#follow[data-kind="message"][data-place="centre"] .t { font-size: 32px; }
+#follow[data-kind="message"][data-place="centre"] svg, #follow[data-kind="map"][data-place="centre"] svg { width: 40px; height: 40px; }
+#follow .em { padding: 0 0 20px; text-align: center; }
+#follow .em img { height: 180px; min-width: 60px; object-fit: contain; animation: emoteIn 1.6s cubic-bezier(.3, 1.5, .5, 1) .15s both; }
+#follow .av { flex: none; width: 96px; height: 96px; object-fit: cover; background: var(--ink2); }
+#follow .ln { padding: 0 18px 16px; font-weight: 700; font-size: 30px; line-height: 1.1; color: var(--c); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: rowIn .45s var(--ease) .45s both; }
+#follow .st { display: flex; gap: 2px; padding: 0 16px 16px; }
+#follow .st > div { flex: 1; min-width: 0; display: flex; flex-direction: column; animation: rowIn .4s var(--ease) .3s both; }
+#follow .st > div:nth-child(2) { animation-delay: .4s; }
+#follow .st > div:nth-child(3) { animation-delay: .5s; }
+#follow .st b { font-weight: 800; font-size: 58px; line-height: 1; }
+#follow .st span { font-family: var(--f2); font-weight: 600; font-size: 17px; color: var(--dim); }
+#follow .pips { display: flex; gap: 5px; padding: 0 16px 14px; }
+#follow .pips i { flex: 1; max-width: 40px; height: 10px; background: var(--c); transform-origin: left; animation: pip .35s var(--ease) both; animation-delay: calc(var(--i) * 130ms + 350ms); }
+#follow[data-kind="streak"]:not(.off) svg { animation: flame .7s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes pip { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes flame { from { transform: scale(1, .94) rotate(-2deg); } to { transform: scale(.95, 1.08) rotate(2deg); } }
+@keyframes emoteIn { 0% { transform: scale(0) rotate(-25deg); } 45% { transform: scale(1.12) rotate(6deg); } 70% { transform: scale(1) rotate(-3deg); } 100% { transform: none; } }
+/* Badges de fidélité, à côté du pseudo */
+.msg .who .bd { flex: none; width: 16px; height: 16px; margin-left: 5px; fill: currentColor; }
+#sceneIn .cards.many > div { padding-inline: 14px; }
+#sceneIn .cards.many .n, #sceneIn .cards.many .n.name { font-size: 44px; line-height: 1.1; }
+#follow[data-kind="shout"][data-place="centre"] .t, #follow[data-kind="map"][data-place="centre"] .t { font-size: 46px; line-height: 1.1; }
+[data-style="origine"] #follow[data-kind="streak"][data-place="cam"] { top: 376px; }
+[data-style="athle"] #follow[data-kind="streak"] .t { font-size: 28px; }
+[data-style="street"] #follow[data-kind="streak"] .t { font-size: 24px; }

@@ -13,6 +13,12 @@ import { Recap } from './recap.js';
 import { Audience } from './audience.js';
 import { Predictions } from './predictions.js';
 import { LiveShow } from './liveshow.js';
+import { Rewards } from './rewards.js';
+import { SpotifyApi } from './spotify-api.js';
+import { Duels } from './duels.js';
+import { Loyalty } from './loyalty.js';
+import { Moments } from './moments.js';
+import { optionValues } from '../shared/options.js';
 import { StreamDelay } from './delay.js';
 import { unread } from './notes.js';
 import { goalList } from '../shared/goals.js';
@@ -27,7 +33,7 @@ const mapName = (m) => String(m || '').replace(/^(de|cs)_/, '').replace(/^./, (c
 const OUT = { W: 'win', L: 'loss' };
 
 export class Hub extends EventEmitter {
-  constructor({ config, settings, demo = false, saveTwitch }) {
+  constructor({ config, settings, demo = false, saveTwitch, saveSpotify }) {
     super();
     this.config = config;
     this.settings = settings;
@@ -72,7 +78,15 @@ export class Hub extends EventEmitter {
     this.clips = new Clips({ hub: this, api: this.twitchApi });
     this.audience = new Audience({ hub: this, api: this.twitchApi });
     this.predictions = new Predictions({ hub: this, api: this.twitchApi });
-    if (!demo) { this.twitchApi.start(); this.audience.start(); this.predictions.start(); }
+    this.spotifyApi = new SpotifyApi({ config: demo ? {} : config, port: config.port, save: saveSpotify });
+    this.spotifyApi.on('change', () => this.changed());
+    this.rewards = new Rewards({ hub: this, api: this.twitchApi, spotify: this.spotifyApi });
+    this.duels = new Duels({ hub: this });
+    this.loyalty = new Loyalty({ hub: this });
+    this.moments = new Moments({ hub: this });
+    this.games.on('right', (login, name) => this.loyalty.onRight(login, name));
+    if (!demo) { this.twitchApi.start(); this.audience.start(); this.predictions.start(); this.rewards.start(); }
+    else setInterval(() => this.audience.tick(), 500).unref();
 
     if (!demo && config.twitchChannel) {
       this.twitch = new TwitchChat(config.twitchChannel);
@@ -141,6 +155,9 @@ export class Hub extends EventEmitter {
     if (this.chatLog.length > 200) this.chatLog.splice(0, this.chatLog.length - 200);
     this.emit('chatlog', { type: 'msg', m: entry });
     this.games.onMessage(m);
+    this.duels.onMessage(m);
+    this.loyalty.onChat(m);
+    this.rewards.onChat(m);
     this.live.onChat(m);
     this.changed();
   }
@@ -172,6 +189,9 @@ export class Hub extends EventEmitter {
     this.held = this.held.filter((m) => !gone(m));
     for (const m of this.chatLog) if (gone(m)) m.deleted = true;
     this.games.forget({ id, user });
+    // Message effacé qui venait d'une récompense : il ne passe pas en grand non plus
+    if (!id || this.chatLog.some((m) => m.id === id && m.rewardId)) { this.rewards.forget(user); if (id) this.audience.drop((x) => x.login === user && x.kind === 'message'); }
+    if (!id) this.duels.forget(user);
     if (id) this.live.unsay(user);
     else this.live.forget(user);
     if (!id) this.audience?.forget(user);
@@ -310,6 +330,7 @@ export class Hub extends EventEmitter {
     if (this._map === g.map) return;
     this._map = g.map;
     this.live.event({ type: 'game', text: `Début de game sur ${mapName(g.map)}`, thank: false });
+    this.moments.onMap();
   }
   onGameover() {
     const g = this.gsi.game;
@@ -318,6 +339,7 @@ export class Hub extends EventEmitter {
     this.lastScoreboard = null;
     this.readyBoard = null;
     this.recap.onGame(this.gsi);
+    this.moments.onGameover(this.recap.last);
     if (this.recap.last && this.settings.data.modules.recap !== false) this.showRecap();
     const played = this.recap.cur?.startedAt;
     this.pendingScoreboard = { since: Date.now(), tries: 0, queue: this.settings.data.queue, steam64: this.settings.activeAccount?.steam64, map: g.map, after: played || Date.now() - 10 * 60_000, prevIds: this.knownMatchIds() };
@@ -454,12 +476,18 @@ export class Hub extends EventEmitter {
         monitor: s.manual.monitor || null,
         crosshairShareCode: s.manual.crosshairShareCode || null,
       },
-      chat: this.chat.slice(-8).map(({ id, ts, displayName, color, role, text, emotes }) => ({ id, ts, displayName, color, role, text, emotes })),
+      chat: this.chat.slice(-8).map(({ id, ts, user, displayName, color, role, text, emotes }) => ({ id, ts, displayName, color, role, text, emotes, badges: this.loyalty.badges(user.toLowerCase()) })),
       toast: this.toast && this.toast.until > now ? this.toast : null,
       games: this.games.snapshot(),
       modules: s.modules,
       spotify: s.modules.spotify === false && !s.modules.youtube ? null : this.spotify.snapshot(),
       banner: s.banner,
+      last: s.last,
+      streak: this.moments.streak(),
+      options: optionValues(s),
+      rewards: this.rewards.snapshot(),
+      duels: this.duels.snapshot(),
+      loyalty: this.loyalty.snapshot(),
       transition: { style: s.transition, shared: this.animations > 0, ...this.regie.transition },
       scenes: s.scenes,
       live: this.live.snapshot(),

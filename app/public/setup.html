@@ -33,8 +33,8 @@
     </div>
     <p class="hint">Le chat est lu en lecture seule, sans connexion à ton compte.</p>
 
-    <h3>Compte Twitch : clips, follows, subs, prédictions <span id="twState" class="state"></span></h3>
-    <p class="hint">L'appli a besoin de ton accord pour quatre choses : créer des clips, voir tes follows, lire ton nombre de subs, ouvrir et fermer des prédictions. Tu le donnes sur twitch.tv : l'appli ne voit jamais ton mot de passe, et elle reçoit seulement ces droits.</p>
+    <h3>Compte Twitch : clips, follows, subs, prédictions, points de chaîne <span id="twState" class="state"></span></h3>
+    <p class="hint">L'appli a besoin de ton accord pour cinq choses : créer des clips, voir tes follows, lire ton nombre de subs, ouvrir et fermer des prédictions, gérer ses propres récompenses en points de chaîne. Tu le donnes sur twitch.tv : l'appli ne voit jamais ton mot de passe, et elle reçoit seulement ces droits.</p>
     <div id="twSetup">
       <div class="steps"><ol>
         <li>Ouvre la console Twitch et connecte-toi. Twitch demande d'abord d'activer la double authentification sur ton compte.
@@ -247,6 +247,47 @@
         <button type="button" class="clear" data-clear="update.token">Effacer le jeton</button>
       </div>
     </details>
+  </section>
+
+  <!-- 8. Téléphone -->
+  <section class="card step" data-tab="8. Téléphone" data-note="Page Live en poche" id="telephone" aria-labelledby="h-ph">
+    <h2 id="h-ph"><span class="n">8</span> Page Live sur ton téléphone <span id="phState" class="state"></span></h2>
+    <p class="hint">Change de scène, lis le chat, vois tes viewers et valide les demandes sans quitter le jeu. Ton téléphone doit être sur le même réseau que ce PC (ta box, en Wi-Fi). Rien ne passe par Internet.</p>
+    <div class="btns"><button type="button" class="primary" id="phToggle">Activer</button></div>
+    <div id="phOn" hidden>
+      <div class="steps"><ol>
+        <li>Si Windows demande une autorisation pour Node.js, coche <b>Réseaux privés</b> et accepte.</li>
+        <li>Sur ton téléphone, ouvre le navigateur et tape cette adresse :
+          <div id="phUrls" class="phUrls"></div>
+          <p class="hint">Plusieurs adresses ? Essaie la première. Elle doit commencer comme celle de ton téléphone dans ses réglages Wi-Fi.</p></li>
+        <li>Tape ce code d'accès. Il est demandé une fois tous les 30 jours :
+          <div class="tunnel"><b id="phCode" class="phCode">••••••••</b><button type="button" id="phShow">Voir le code</button></div></li>
+      </ol></div>
+      <div class="btns"><button type="button" id="phNew">Changer le code</button></div>
+      <p class="hint">Changer le code déconnecte tous les téléphones. Fais-le si quelqu'un l'a vu en live. Depuis le téléphone, on ne peut pas toucher à tes réglages, à tes clés ni à ta configuration. Ne l'active pas sur un Wi-Fi public : la page n'est pas chiffrée.</p>
+      <label class="field">Port (à changer seulement s'il est déjà pris)<input id="phPort" type="number" min="1024" max="65535"></label>
+    </div>
+    <p class="out" id="phOut" role="status"></p>
+    <h3>La page ne s'ouvre pas ?</h3>
+    <p class="hint">Vérifie que le téléphone est en Wi-Fi et pas en 4G ou 5G, et pas sur un réseau « invité ». Sinon, c'est le pare-feu : dans Windows, cherche <b>Autoriser une application via le Pare-feu</b>, trouve <b>Node.js</b> et coche <b>Privé</b>. Vérifie aussi que ton réseau est en <b>Privé</b> dans Paramètres → Réseau et Internet.</p>
+  </section>
+
+  <!-- 9. Spotify -->
+  <section class="card step" data-tab="9. Spotify" data-note="Musiques des viewers" id="spotify" aria-labelledby="h-sp">
+    <h2 id="h-sp"><span class="n">9</span> Spotify : musiques des viewers <span id="spState" class="state"></span></h2>
+    <p class="hint">Seulement pour la récompense « Choisir une musique ». Pour afficher le titre en cours, il n'y a rien à connecter. Il faut <b>Spotify Premium</b>. L'appli reçoit un seul droit : contrôler la lecture.</p>
+    <div id="spSetup" class="steps"><ol>
+      <li>Ouvre la console Spotify et connecte-toi.
+        <div class="btns"><a class="btn" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Ouvrir Spotify ↗</a></div></li>
+      <li>Crée une application : nom et description au choix, coche <b>Web API</b>, et mets cette adresse de redirection, exactement :
+        <div class="tunnel"><code id="spRedirect"></code><button type="button" id="spCopy">Copier</button></div></li>
+      <li>Copie le <b>Client ID</b> ici. Le « secret » n'est pas utile.
+        <label class="field">ID client <span class="set" id="spSet"></span><input id="spClientId" type="password" autocomplete="off" placeholder="colle l'ID client ici"></label></li>
+      <li>Connecte ton compte.
+        <div class="btns"><button type="button" class="primary" id="spConnect">Connecter mon compte Spotify</button></div></li>
+    </ol></div>
+    <div class="btns"><button type="button" id="spDisconnect" hidden>Déconnecter</button><a class="btn" href="/control.html#recompenses">Régler la récompense</a></div>
+    <p class="out" id="spOut" role="status"></p>
   </section>
 </main>
 </div>

@@ -1,5 +1,6 @@
 // Connexion au compte Twitch du streamer : clips (« clips:edit »), nouveaux follows (« moderator:read:followers »),
-// nombre de subs (« channel:read:subscriptions ») et prédictions (« channel:manage:predictions »).
+// nombre de subs (« channel:read:subscriptions »), prédictions (« channel:manage:predictions »)
+// et récompenses en points de chaîne (« channel:manage:redemptions »).
 // Méthode « code » : le streamer valide sur twitch.tv, l'appli ne voit jamais son mot de passe.
 // Les jetons restent dans config.json. Le jeton de renouvellement change à chaque fois : on l'enregistre avant de s'en servir.
 import { EventEmitter } from 'node:events';
@@ -10,10 +11,11 @@ const SCOPE = 'clips:edit';
 const FOLLOWS = 'moderator:read:followers';
 const SUBS = 'channel:read:subscriptions';
 const PREDICT = 'channel:manage:predictions';
-const SCOPES = [SCOPE, FOLLOWS, SUBS, PREDICT].join(' ');
+const REWARDS = 'channel:manage:redemptions';
+const SCOPES = [SCOPE, FOLLOWS, SUBS, PREDICT, REWARDS].join(' ');
 const RECONNECT = 'La connexion Twitch a expiré. Reconnecte ton compte dans Configuration → Twitch.';
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms).unref?.(); });
-export class TwitchError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+export class TwitchError extends Error { constructor(status, msg, detail = '') { super(msg); this.status = status; this.detail = detail; } }
 
 export class TwitchApi extends EventEmitter {
   constructor({ config, save = async () => {}, fetchFn = fetch, wait = sleep }) {
@@ -26,14 +28,14 @@ export class TwitchApi extends EventEmitter {
     this.login = '';
     this.userId = '';
     // Droits donnés par le streamer. Ceux ajoutés par une mise à jour manquent tant qu'il ne se reconnecte pas : le reste marche quand même.
-    this.canFollows = this.canSubs = this.canPredict = false;
+    this.canFollows = this.canSubs = this.canPredict = this.canRewards = false;
     this.pending = null; // { userCode, url } pendant la connexion
     this.error = '';
     this.ids = new Map();
   }
   get connected() { return !!this.t.refreshToken; }
   status() {
-    return { connected: this.connected, login: this.login, follows: this.canFollows, subs: this.canSubs, predictions: this.canPredict, clientId: !!this.t.clientId, pending: this.pending && { userCode: this.pending.userCode, url: this.pending.url }, error: this.error };
+    return { connected: this.connected, login: this.login, follows: this.canFollows, subs: this.canSubs, predictions: this.canPredict, rewards: this.canRewards, clientId: !!this.t.clientId, pending: this.pending && { userCode: this.pending.userCode, url: this.pending.url }, error: this.error };
   }
   // Vérifie le jeton au lancement puis toutes les heures (Twitch le demande)
   start() {
@@ -90,7 +92,7 @@ export class TwitchApi extends EventEmitter {
     const { clientId, accessToken } = this.t;
     this.pending = null;
     this.login = this.userId = this.error = '';
-    this.canFollows = this.canSubs = this.canPredict = false;
+    this.canFollows = this.canSubs = this.canPredict = this.canRewards = false;
     await this.store({ accessToken: '', refreshToken: '' });
     this.emit('change');
     if (accessToken) await this.post('revoke', { client_id: clientId, token: accessToken }).catch(() => {});
@@ -122,6 +124,7 @@ export class TwitchApi extends EventEmitter {
     this.canFollows = has(FOLLOWS);
     this.canSubs = has(SUBS);
     this.canPredict = has(PREDICT);
+    this.canRewards = has(REWARDS);
     this.error = (b.scopes || []).includes(SCOPE) ? '' : 'Le droit de créer des clips manque. Reconnecte ton compte.';
     this.emit('change');
   }
@@ -133,7 +136,7 @@ export class TwitchApi extends EventEmitter {
     const r = await this.fetch(`${HELIX}/${path}?${new URLSearchParams(params)}`, { method, headers: { Authorization: `Bearer ${this.t.accessToken}`, 'Client-Id': this.t.clientId, ...(json && { 'Content-Type': 'application/json' }) }, ...(json && { body: JSON.stringify(json) }), signal: AbortSignal.timeout(10_000) });
     if (r.status === 401 && again) { await this.refresh(); return this.helixBody(method, path, params, json, false); }
     const body = await r.json().catch(() => ({}));
-    if (!r.ok) throw new TwitchError(r.status, `Twitch a répondu ${r.status}.`);
+    if (!r.ok) throw new TwitchError(r.status, `Twitch a répondu ${r.status}.`, String(body.message || ''));
     return body;
   }
   // La chaîne où faire le clip : celle réglée dans l'appli, sinon celle du compte connecté
@@ -182,6 +185,28 @@ export class TwitchApi extends EventEmitter {
   async lastPrediction(id) {
     const [p] = await this.helix('GET', 'predictions', { broadcaster_id: await this.own(), ...(id ? { id } : { first: 1 }) });
     return p || null;
+  }
+  // ---------- Récompenses en points de chaîne ----------
+  // Twitch ne donne ici que celles créées par cette appli
+  async rewards() { return this.helix('GET', 'channel_points/custom_rewards', { broadcaster_id: await this.own(), only_manageable_rewards: 'true' }); }
+  async createReward(body) {
+    const [r] = await this.helix('POST', 'channel_points/custom_rewards', { broadcaster_id: await this.own() }, body);
+    if (!r?.id) throw new TwitchError(502, 'Twitch n’a pas créé la récompense.');
+    return r;
+  }
+  async updateReward(id, body) { await this.helix('PATCH', 'channel_points/custom_rewards', { broadcaster_id: await this.own(), id }, body); }
+  async redemptions(reward_id) { return this.helix('GET', 'channel_points/custom_rewards/redemptions', { broadcaster_id: await this.own(), reward_id, status: 'UNFULFILLED', sort: 'OLDEST', first: 50 }); }
+  // ok : points gardés. Sinon Twitch les rend au viewer.
+  async answerRedemption({ rewardId, id, ok }) {
+    await this.helix('PATCH', 'channel_points/custom_rewards/redemptions', { broadcaster_id: await this.own(), reward_id: rewardId, id }, { status: ok ? 'FULFILLED' : 'CANCELED' });
+  }
+  // Nom, image et dernière catégorie d'une chaîne. null = elle n'existe pas
+  async channelCard(login) {
+    const [u] = await this.helix('GET', 'users', { login });
+    if (!u) return null;
+    const [c] = await this.helix('GET', 'channels', { broadcaster_id: u.id }).catch(() => []);
+    const img = /^https:\/\/static-cdn\.jtvnw\.net\//.test(u.profile_image_url || '') ? u.profile_image_url : '';
+    return { name: u.display_name || login, img, game: c?.game_name || '' };
   }
   async createClip({ title, duration }) {
     const broadcaster_id = await this.broadcaster();

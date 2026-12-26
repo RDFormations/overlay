@@ -4,7 +4,7 @@ import { NB, STATIC } from './nightbot-commands.js';
 
 export const MAX_BANNERS = 8;
 // Commandes déjà prises : une réponse perso les remplacerait dans Nightbot
-const TAKEN = new Set([...NB, ...STATIC].map(([c]) => c).concat('main', 'smurf', 'w', 'l', '0', '1', '2', '3', 'mvp', 'vote'));
+const TAKEN = new Set([...NB, ...STATIC].map(([c]) => c).concat('main', 'smurf', 'w', 'l', '0', '1', '2', '3', 'mvp', 'vote', 'duel', 'accepte', 'refuse'));
 export const isTaken = (command) => TAKEN.has(String(command).replace(/^!/, '').toLowerCase());
 
 const line = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -19,9 +19,12 @@ export function migrateBanners(b) {
 }
 
 // Bandeaux + objectifs réglés « à tour de rôle avec les bandeaux ». goals : liste de goalList()
-export function withGoals(b, goals = []) {
+// last : { follow, sub } = { name }, et streak = victoires d'affilée. Une ligne inconnue n'est jamais montrée.
+export function withGoals(b, goals = [], last = {}, streak = 0) {
+  const add = (id, on, title, text) => (on && title ? [{ id, on: true, title, command: '', text }] : []);
+  const more = b.on ? [...add('last-follow', b.follow, last?.follow?.name, b.followText), ...add('last-sub', b.sub, last?.sub?.name, b.subText), ...add('streak', b.streak && streak >= 2, `${streak} victoires`, 'D’affilée : série en cours')] : [];
   const tour = goals.filter((g) => g.shown && g.place === 'tour').map((g) => ({ id: `goal-${g.id}`, on: true, title: g.title, goal: g }));
-  return tour.length ? { ...b, on: true, items: [...(b.on ? b.items : []), ...tour] } : b;
+  return tour.length || more.length ? { ...b, on: true, items: [...(b.on ? b.items : []), ...more, ...tour] } : b;
 }
 
 // Bandeau à montrer maintenant, ou null. Calé sur l'horloge : le même au même moment dans toutes les scènes.

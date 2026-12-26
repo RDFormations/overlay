@@ -4,7 +4,7 @@ export const NB = [
   ['rank', 10, 'acc'], ['elo', 10], ['leetify', 15, 'acc'], ['last', 15], ['recap', 15], ['fiche', 30], ['song', 10], ['steam', 15], ['faceit', 15], ['playlist', 15], ['form', 15, 'acc'], ['session', 10],
   ['map', 10], ['kda', 10], ['scoreboard', 30], ['queue', 10],
   ['aim', 20], ['edpi', 20], ['winrate', 30], ['mapstats', 20, 'map'],
-  ['points', 5, 'user'], ['top', 30],
+  ['points', 5, 'user'], ['top', 30], ['duels', 20],
 ];
 export const STATIC = [
   ['hltv', '!addcom -cd=30 !hltv Pas de rating HLTV ici : Leetify et Faceit ne le donnent pas. Le rating Leetify, lui, est dans !leetify'],

@@ -291,6 +291,15 @@ H.top = (s) => {
   return `Top pronos${month ? ` ${month}` : ''} : ` + board.map((x) => `${x.rank}. ${x.user} ${x.pts}`).join(' · ');
 };
 
+// Duels de pronos : état ou mode d'emploi
+H.duels = (s) => {
+  const d = s.duels || {};
+  if (!d.on) return 'Les duels de pronos sont coupés.';
+  const how = `Tape !duel pseudo w (victoire) ou l (défaite) pour défier quelqu'un sur la prochaine map. L'autre répond !accepte. Mise : ${d.stake} pt${d.stake > 1 ? 's' : ''}.`;
+  const list = (d.list || []).slice(0, 5).map((x) => `${x.a} (${x.side === 'w' ? 'victoire' : 'défaite'}) contre ${x.b}, ${x.stake} pt${x.stake > 1 ? 's' : ''}${x.state === 'ask' ? ', attend !accepte' : ''}`);
+  return list.length ? `Duels : ${list.join(' · ')}` : how;
+};
+
 export const COMMANDS = Object.keys(H);
 
 export function nightbotReply(cmd, query, state) {

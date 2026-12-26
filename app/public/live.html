@@ -57,6 +57,13 @@
       </div>
     </section>
 
+    <details class="card fold" id="shoutBox">
+      <summary><h2>Présenter une chaîne</h2></summary>
+      <form id="shoutForm"><label class="field">Pseudo Twitch<input id="shoutLogin" autocomplete="off" placeholder="exemple : nina"></label>
+      <div class="btns"><button class="primary">Afficher</button></div></form>
+      <p class="hint">Après un raid, l'overlay le fait tout seul.</p>
+    </details>
+
     <details class="card fold" id="plBox">
       <summary><h2>Playlist YouTube</h2><span id="plSum" class="sum"></span></summary>
       <label class="field">Lien de la playlist que tu écoutes<input id="plUrl" autocomplete="off" placeholder="colle le lien YouTube ici"></label>
@@ -108,7 +115,7 @@
     </section>
 
     <section class="card" aria-labelledby="h-ask">
-      <div class="head"><h2 id="h-ask">Questions et défis</h2><span id="askN" class="count" hidden></span></div>
+      <div class="head"><h2 id="h-ask">À valider</h2><span id="askN" class="count" hidden></span></div>
       <div id="shownQ"></div>
       <div id="shownD"></div>
       <ul id="asks" class="queue"></ul>

@@ -15,6 +15,9 @@
   "twitch": { "clientId": "", "accessToken": "", "refreshToken": "" },
   "nightbot": { "clientId": "", "clientSecret": "", "accessToken": "", "refreshToken": "" },
 
+  "spotify": { "clientId": "", "accessToken": "", "refreshToken": "" },
+  "phone": { "on": false, "port": 4179, "code": "", "key": "" },
+
   "tunnel": { "mode": "aucun", "token": "", "url": "" },
 
   "obs": { "url": "ws://127.0.0.1:4455", "password": "" },

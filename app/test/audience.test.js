@@ -71,7 +71,7 @@ test('alerte de sub : passe avant les follows, chacune la sienne, sans compte co
 });
 test('raid et bits : raid d’abord, minimum respecté, banni = rien à l’écran', () => {
   const s = setup([]); const d = s.hub.settings.data;
-  d.raidAlert.min = 5; d.bitsAlert.min = 100;
+  d.shout.on = false; d.raidAlert.min = 5; d.bitsAlert.min = 100;
   s.hub.gsi.game = { roundPhase: 'live' };
   s.a.onNotice({ type: 'bits', user: 'Lou', login: 'lou', count: 100, text: 'envoie 100 bits' });
   s.a.onNotice({ type: 'bits', user: 'Pab', login: 'pab', count: 99, text: 'envoie 99 bits' });

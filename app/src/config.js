@@ -18,6 +18,8 @@ const DEFAULTS = {
   streamlabs: { url: 'ws://127.0.0.1:59650/api/websocket', token: '' },
   twitch: { clientId: '', accessToken: '', refreshToken: '' }, // clips : rempli par Configuration → Twitch
   nightbot: { clientId: '', clientSecret: '', accessToken: '', refreshToken: '' }, // Configuration → Nightbot
+  spotify: { clientId: '', accessToken: '', refreshToken: '' }, // Configuration → Spotify
+  phone: { on: false, port: 4179, code: '', key: '' }, // Configuration → Téléphone
   tunnel: { mode: 'aucun', token: '', url: '', exe: '' },
   update: { repo: 'RDFormations/overlay', branch: 'main', token: '', auto: false },
 };
@@ -40,6 +42,8 @@ export function loadConfig(file = join(ROOT, 'config.json')) {
     streamlabs: { ...DEFAULTS.streamlabs, ...(user.streamlabs || {}) },
     twitch: { ...DEFAULTS.twitch, ...(user.twitch || {}) },
     nightbot: { ...DEFAULTS.nightbot, ...(user.nightbot || {}) },
+    spotify: { ...DEFAULTS.spotify, ...(user.spotify || {}) },
+    phone: { ...DEFAULTS.phone, ...(user.phone || {}) },
     tunnel: { ...DEFAULTS.tunnel, ...(user.tunnel || {}) },
     update: { ...DEFAULTS.update, ...(user.update || {}) },
   };

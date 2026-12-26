@@ -51,6 +51,15 @@
         <p class="hint">Il redevient plein au freezetime, à ta mort, en fin de map et au menu.</p>
       </div>
       <div class="card">
+        <h2>Moments de jeu</h2>
+        <label class="tog"><input type="checkbox" data-opt="moments.map"> Fiche de la map au début de la game</label>
+        <label class="tog"><input type="checkbox" data-opt="moments.streak"> Animation de série après une victoire</label>
+        <label class="field">À partir de combien de victoires d’affilée<input type="number" min="2" max="20" step="1" data-opt="moments.streakMin"></label>
+        <label class="tog"><input type="checkbox" data-opt="moments.records"> Records du live sur l’écran de Fin</label>
+        <p class="hint">La fiche compte tes dernières games sur la map, jusqu'à 30 games en tout, d'après Leetify. Records : ta game avec le plus de kills, et ton plus gros round. Seulement en Premier, compétitif et Faceit.</p>
+        <div class="btns"><button data-mtest="map" class="primary">Tester la fiche</button><button data-mtest="streak">Tester la série</button></div>
+      </div>
+      <div class="card">
         <h2>Message test</h2>
       <form id="testForm" class="row">
         <label class="sr" for="testText">Message</label>
@@ -108,6 +117,18 @@
         <select data-banner="seconds"><option value="10">10 secondes</option><option value="20">20 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option></select></label>
       </div>
       <p class="hint" id="bannerTxt"></p>
+      </div>
+      <div class="card">
+        <h2>Bandeaux automatiques</h2>
+        <p class="hint">Ils passent à tour de rôle avec les tiens, au même rythme.</p>
+        <label class="tog"><input type="checkbox" data-opt="banner.follow"> Dernier follow</label>
+        <label class="tog"><input type="checkbox" data-opt="banner.sub"> Dernier sub</label>
+        <label class="tog"><input type="checkbox" data-opt="banner.streak"> Série de victoires en cours, à partir de 2</label>
+        <div class="row2">
+          <label class="field">Ligne sous le pseudo du dernier follow<input data-opt="banner.followText" maxlength="30"></label>
+          <label class="field">Ligne sous le pseudo du dernier sub<input data-opt="banner.subText" maxlength="30"></label>
+        </div>
+        <p id="lastTxt" class="hint"></p>
       </div>
       <div class="card">
         <h2>Tes bandeaux</h2>
@@ -195,6 +216,16 @@
         <p class="hint"><b>{pseudo}</b> donne le nom du viewer, <b>{detail}</b> le nombre. Exemple : « envoie 100 bits ». Son message n’est pas dans l’alerte. Marche sans connecter ton compte.</p>
         <label class="tog"><input type="checkbox" data-alert="wait"> Attendre la fin du round</label>
         <div class="btns"><button data-atest="bits" class="primary">Tester l'alerte</button></div>
+      </div>
+      <div class="card">
+        <h2>Présenter la chaîne d'un raideur</h2>
+        <label class="tog"><input type="checkbox" data-opt="shout.on"> Après un raid, montrer la chaîne qui arrive</label>
+        <div class="row2">
+          <label class="field">À partir de combien de viewers<input type="number" min="1" max="100000" step="1" data-opt="shout.min"></label>
+          <label class="field">Durée, en secondes<input type="number" min="5" max="30" step="1" data-opt="shout.seconds"></label>
+        </div>
+        <p class="hint">Juste après l'alerte de raid : photo, nom, dernière catégorie et adresse de la chaîne. Sans compte Twitch connecté, seulement le nom et l'adresse. Pour présenter une chaîne sans raid : page <a href="/live.html">Live</a>.</p>
+        <div class="btns"><button data-mtest="shout" class="primary">Tester</button></div>
       </div>
       <div class="card">
         <h2>Compte Twitch, pour les follows</h2>
@@ -354,9 +385,72 @@
     <label class="tog"><input type="checkbox" data-game="mixedModules"> Commandes qui affichent un module (!crosshair, !form…)</label>
       </div>
       <div class="card">
+        <h2>Duel de pronos</h2>
+        <label class="tog"><input type="checkbox" data-opt="duel.on"> Les viewers peuvent se défier (!duel)</label>
+        <div class="row2">
+          <label class="field">Mise normale, en points de prono<input type="number" min="1" max="1000" step="1" data-opt="duel.stake"></label>
+          <label class="field">Mise maximum<input type="number" min="1" max="10000" step="1" data-opt="duel.max"></label>
+        </div>
+        <p class="hint">« !duel Kyo w 10 » : je défie Kyo, je mise 10 points sur la victoire, Kyo a la défaite. Kyo répond !accepte ou !refuse. Le duel se joue sur la prochaine map : le perdant donne sa mise au gagnant. Il faut avoir assez de points de prono. !duels donne la liste, une fois les commandes renvoyées à Nightbot.</p>
+        <div class="btns"><button data-mtest="duel" class="primary">Tester</button></div>
+      </div>
+      <div class="card">
         <h2>Vote de map</h2>
         <label class="field">Maps proposées<input id="mapPool"></label>
         <p class="hint">Le vote s'ouvre depuis la page Live.</p>
+      </div>
+    </section>
+
+    <section id="recompenses" data-tab="Points de chaîne" data-note="Message, emote, musique">
+      <h1>Récompenses en points de chaîne</h1>
+      <div class="card">
+        <h2>État</h2>
+        <p id="rewTxt" class="big"></p>
+        <p id="rewHint" class="hint"></p>
+        <div class="btns"><a class="btn" href="/setup.html#twitch">Connexion Twitch</a><a class="btn" href="/setup.html#spotify">Connexion Spotify</a></div>
+        <p class="hint">L'appli crée ses propres récompenses sur ta chaîne et ne touche pas aux tiennes. Rien ne passe pendant un round. Une demande refusée ou ratée rend les points au viewer. Garde l'appli ouverte : les demandes faites pendant qu'elle est fermée sont remboursées au lancement suivant.</p>
+      </div>
+      <div class="card">
+        <h2>Message en grand</h2>
+        <p class="hint">Le viewer écrit un message, il s’affiche en haut au centre.</p>
+        <label class="tog"><input type="checkbox" data-opt="rewards.message.on"> Proposer cette récompense sur Twitch</label>
+        <div class="row2">
+          <label class="field">Nom sur Twitch<input data-opt="rewards.message.title" maxlength="45"></label>
+          <label class="field">Prix en points de chaîne<input type="number" min="1" max="1000000" step="1" data-opt="rewards.message.cost"></label>
+          <label class="field">Attente entre deux demandes, en secondes (0 = aucune)<input type="number" min="0" max="3600" step="5" data-opt="rewards.message.cooldown"></label>
+          <label class="field">Durée à l’écran, en secondes<input type="number" min="4" max="30" step="1" data-opt="rewards.message.seconds"></label>
+        </div>
+        <label class="tog"><input type="checkbox" data-opt="rewards.message.check"> Je valide chaque message sur la page Live</label><p class="hint">Conseillé : sans validation, n’importe quel texte passe en live. Un message avec un lien attend toujours ton accord.</p>
+        <p class="warn" data-rerr="message" hidden></p>
+        <div class="btns"><button data-mtest="message" class="primary">Tester</button></div>
+      </div>
+      <div class="card">
+        <h2>Emote géante</h2>
+        <p class="hint">Le viewer envoie une emote Twitch, elle passe en géant.</p>
+        <label class="tog"><input type="checkbox" data-opt="rewards.emote.on"> Proposer cette récompense sur Twitch</label>
+        <div class="row2">
+          <label class="field">Nom sur Twitch<input data-opt="rewards.emote.title" maxlength="45"></label>
+          <label class="field">Prix en points de chaîne<input type="number" min="1" max="1000000" step="1" data-opt="rewards.emote.cost"></label>
+          <label class="field">Attente entre deux demandes, en secondes (0 = aucune)<input type="number" min="0" max="3600" step="5" data-opt="rewards.emote.cooldown"></label>
+          <label class="field">Durée à l’écran, en secondes<input type="number" min="3" max="20" step="1" data-opt="rewards.emote.seconds"></label>
+        </div>
+        <p class="hint">Les emotes 7TV, BTTV et FFZ ne sont pas des emotes Twitch : elles sont remboursées.</p>
+        <p class="warn" data-rerr="emote" hidden></p>
+        <div class="btns"><button data-mtest="emote" class="primary">Tester</button></div>
+      </div>
+      <div class="card">
+        <h2>Musique Spotify</h2>
+        <p class="hint">Le viewer colle un lien Spotify ou écrit un titre. Le morceau se met dans ta file d’attente, après celui en cours.</p>
+        <label class="tog"><input type="checkbox" data-opt="rewards.music.on"> Proposer cette récompense sur Twitch</label>
+        <div class="row2">
+          <label class="field">Nom sur Twitch<input data-opt="rewards.music.title" maxlength="45"></label>
+          <label class="field">Prix en points de chaîne<input type="number" min="1" max="1000000" step="1" data-opt="rewards.music.cost"></label>
+          <label class="field">Attente entre deux demandes, en secondes (0 = aucune)<input type="number" min="0" max="3600" step="5" data-opt="rewards.music.cooldown"></label>
+          <label class="field">Durée maximum du morceau, en minutes<input type="number" min="1" max="20" step="1" data-opt="rewards.music.minutes"></label>
+        </div>
+        <label class="tog"><input type="checkbox" data-opt="rewards.music.check"> Je valide chaque musique sur la page Live</label><label class="tog"><input type="checkbox" data-opt="rewards.music.explicit"> Accepter les morceaux marqués « explicite »</label><p class="hint">Il faut Spotify Premium, ton compte Spotify connecté, et un morceau lancé. Attention aux droits d’auteur : une musique en live peut couper le son de ta rediffusion.</p>
+        <p class="warn" data-rerr="music" hidden></p>
+        <div class="btns"><button data-mtest="music" class="primary">Tester</button></div>
       </div>
     </section>
 
@@ -409,6 +503,22 @@
       <div class="boardWrap"><table class="board"><thead><tr><th>#</th><th>Pseudo</th><th>Pts</th><th>Justes</th><th></th></tr></thead><tbody id="board"></tbody></table></div>
       <form class="give" onsubmit="return false"><input id="giveUser" placeholder="Pseudo" aria-label="Pseudo à créditer"><input id="giveDelta" type="number" value="5" aria-label="Points à donner (négatif pour retirer)"><button id="giveBtn" type="submit">Donner</button></form>
       <button id="resetPts" class="danger">Remettre les points à zéro</button>
+      </div>
+    </section>
+
+    <section id="badges" data-tab="Badges" data-note="Fidélité des viewers">
+      <h1>Badges de fidélité</h1>
+      <div class="card">
+        <h2>Deux badges à côté du pseudo</h2>
+        <label class="tog"><input type="checkbox" data-opt="loyalty.on"> Afficher les badges dans le chat de l’overlay</label>
+        <div class="row2">
+          <label class="field">Pronos justes pour le premier badge<input type="number" min="1" max="1000" step="1" data-opt="loyalty.right"></label>
+          <label class="field">Lives suivis pour le deuxième badge<input type="number" min="1" max="1000" step="1" data-opt="loyalty.lives"></label>
+        </div>
+        <label class="tog"><input type="checkbox" data-opt="loyalty.alert"> Petite alerte quand un viewer gagne un badge</label>
+        <p id="loyTxt" class="big"></p>
+        <p class="hint">Un live compte quand le viewer écrit dans le chat, une fois par jour. L'appli doit savoir que tu es en live : compte Twitch connecté, ou scène Prélive lancée. Les badges restent d'une saison à l'autre. Les pronos justes de la saison en cours sont déjà comptés ; les lives se comptent à partir de maintenant.</p>
+        <div class="btns"><button data-mtest="badge" class="primary">Tester</button></div>
       </div>
     </section>
 

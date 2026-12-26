@@ -94,6 +94,7 @@ export class ChatGames extends EventEmitter {
         p.streak++;
         p.best = Math.max(p.best, p.streak);
         gain += base;
+        this.emit('right', login, p.name);
         if (r.streakEvery > 0 && r.streakBonus > 0 && p.streak % r.streakEvery === 0) { gain += r.streakBonus; streaks++; }
       } else p.streak = 0;
       if (gain) pts[login] = (pts[login] || 0) + gain;

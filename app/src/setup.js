@@ -69,8 +69,8 @@ export function saveConfig(patch = {}, opts = {}) {
   queue = run.catch(() => {});
   return run;
 }
-// opts.twitch, opts.nightbot : jetons, écrits par le serveur seulement (jamais depuis la page), sans copie de sauvegarde à chaque renouvellement
-async function writeConfig(patch, { twitch, nightbot } = {}) {
+// opts.twitch, opts.nightbot, opts.spotify, opts.phone : jetons et code, écrits par le serveur seulement (jamais depuis la page), sans copie de sauvegarde à chaque renouvellement
+async function writeConfig(patch, { twitch, nightbot, spotify, phone } = {}) {
   const c = await readRaw();
   c.obs = { ...(c.obs || {}) };
   c.streamlabs = { ...(c.streamlabs || {}) };
@@ -122,12 +122,14 @@ async function writeConfig(patch, { twitch, nightbot } = {}) {
   }
   if (twitch) c.twitch = { clientId: twitch.clientId || '', accessToken: twitch.accessToken || '', refreshToken: twitch.refreshToken || '' };
   if (nightbot) c.nightbot = Object.fromEntries(['clientId', 'clientSecret', 'accessToken', 'refreshToken'].map((k) => [k, nightbot[k] || '']));
+  if (spotify) c.spotify = Object.fromEntries(['clientId', 'accessToken', 'refreshToken'].map((k) => [k, spotify[k] || '']));
+  if (phone) c.phone = { on: !!phone.on, port: phone.port, code: phone.code, key: phone.key };
   if (!isSet(c.gsiToken)) c.gsiToken = randomBytes(16).toString('hex');
   const f = CONFIG_FILE();
   const out = JSON.stringify(c, null, 2);
   const before = existsSync(f) ? await readFile(f, 'utf8') : null;
   if (before !== out) {
-    if (before != null && !twitch && !nightbot) backupFile(f, REGLAGES_BACKUP_DIR(), 'config'); // copie avant chaque changement
+    if (before != null && !twitch && !nightbot && !spotify && !phone) backupFile(f, REGLAGES_BACKUP_DIR(), 'config'); // copie avant chaque changement
     await writeFile(f + '.tmp', out);
     await rename(f + '.tmp', f);
   }

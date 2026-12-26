@@ -5,6 +5,24 @@
 //   items : [titre, explication, lien « où le régler » (facultatif)]
 export const NOTES = [
   {
+    at: '2026-12-26T06:41:49Z', title: 'Téléphone, points de chaîne, duels, badges et moments de jeu',
+    todo: [
+      ['Active la page sur ton téléphone', 'Elle est coupée au départ. La page te donne l’adresse et le code.', '/setup.html#telephone'],
+      ['Reconnecte ton compte Twitch', 'Seulement si tu veux les récompenses en points de chaîne : l’appli a besoin d’un droit en plus.', '/setup.html#twitch'],
+      ['Connecte Spotify', 'Seulement pour la récompense « Choisir une musique ». Il faut Spotify Premium.', '/setup.html#spotify'],
+      ['Renvoie les commandes à Nightbot', 'Pour avoir !duels, la liste des duels en cours.', '/control.html#nightbot'],
+    ],
+    items: [
+      ['Page Live sur téléphone', 'Change de scène, lis le chat, vois tes viewers et valide les demandes sans quitter le jeu. Sur ton réseau, avec un code.', '/setup.html#telephone'],
+      ['Récompenses en points de chaîne', 'Message en grand, emote géante ou musique Spotify. Coupées au départ. Chaîne affiliée ou partenaire seulement.', '/control.html#recompenses'],
+      ['Duel de pronos', 'Deux viewers misent leurs points de prono l’un contre l’autre sur la prochaine map, avec !duel.', '/control.html#jeux'],
+      ['Badges de fidélité', '10 pronos justes, présent à 5 lives : un badge à côté du pseudo dans le chat de l’overlay.', '/control.html#badges'],
+      ['Chaîne d’un raideur', 'Après un raid, l’overlay présente la chaîne qui arrive. Aussi à la main, depuis la page Live.', '/control.html#alertes'],
+      ['Dernier follow, dernier sub et série en bandeau', 'À tour de rôle avec Discord et tes autres bandeaux. À activer.', '/control.html#habillage'],
+      ['Moments de jeu', 'Fiche de la map au début de la game, animation de série, et records du live sur l’écran de Fin.', '/control.html#ecran'],
+    ],
+  },
+  {
     at: '2026-12-26T06:18:56Z', title: 'Objectifs à tour de rôle avec les bandeaux',
     items: [
       ['Affichage des objectifs', 'Pour chaque objectif, choisis : en plus sous le bandeau, ou à tour de rôle avec Discord et tes autres bandeaux.', '/control.html#objectifs'],
