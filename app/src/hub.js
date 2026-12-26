@@ -13,7 +13,7 @@ import { Recap } from './recap.js';
 import { Audience } from './audience.js';
 import { LiveShow } from './liveshow.js';
 import { StreamDelay } from './delay.js';
-import { themeId, styleId, paletteId } from '../shared/themes.js';
+import { themeId, styleId, paletteId, customColors } from '../shared/themes.js';
 import { Foreground } from './regie/foreground.js';
 import { Obs } from './regie/obs.js';
 import { Streamlabs } from './regie/streamlabs.js';
@@ -77,6 +77,11 @@ export class Hub extends EventEmitter {
     this.gsi.on('change', () => { this.watchAccount(); this.recap.onGame(this.gsi); this.watchMap(); this.clips.onGame(); this.showReadyBoard(); this.changed(); });
     this.gsi.on('roundOver', ({ kills, hs }) => {
       if (kills >= 3) { this.toast = { kills, hs, until: Date.now() + 2500 }; setTimeout(() => this.changed(), 2600).unref(); }
+    });
+    this.gsi.on('death', ({ kills, hs }) => {
+      if (this.settings.data.modules.deathKills === false) return;
+      this.toast = { death: true, kills, hs, until: Date.now() + 5000 };
+      setTimeout(() => this.changed(), 5100).unref();
     });
     this.gsi.on('gameover', () => this.onGameover());
     this.gsi.on('activity', (a) => { if (a === 'menu' && !this.demo) this.refreshAll(); });
@@ -379,7 +384,8 @@ export class Hub extends EventEmitter {
       streamerName: this.config.streamerName || acc?.label || '',
       queue: s.queue,
       style: styleId(s.style),
-      palette: styleId(s.style) === 'origine' ? themeId(s.theme) : paletteId(styleId(s.style), s.palettes?.[s.style]),
+      customColors: customColors(styleId(s.style), s.customColors?.[s.style]),
+      palette: s.palettes?.[s.style] === 'perso' ? 'perso' : styleId(s.style) === 'origine' ? themeId(s.theme) : paletteId(styleId(s.style), s.palettes?.[s.style]),
       theme: themeId(s.theme),
       streamerMode: !!s.streamerMode,
       delay: this.delay.status(),

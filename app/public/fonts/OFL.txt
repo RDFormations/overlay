@@ -1,6 +1,10 @@
-Barlow, Archivo Narrow, Instrument Sans, IBM Plex Sans Condensed : SIL Open Font License 1.1 (texte ci-dessous)
+Barlow, Archivo, Archivo Narrow, Instrument Sans, IBM Plex Sans Condensed, Titillium Web, Overpass, Oswald : SIL Open Font License 1.1 (texte ci-dessous)
 Copyright 2019 The Archivo Narrow Project Authors (https://github.com/Omnibus-Type/ArchivoNarrow)
 Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
+Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+Copyright (c) 2009-2011 by Accademia di Belle Arti di Urbino and students of MA course of Visual design (Titillium Web)
+Copyright 2021 The Overpass Project Authors (https://github.com/RedHatOfficial/Overpass)
+Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)
 Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 

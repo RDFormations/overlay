@@ -60,3 +60,18 @@ test('compte : suit CS2 une fois, garde ensuite un choix fait à la main ; table
   const p = { prevIds: new Set(['vu']), after: 1000, map: 'de_nuke' };
   assert.deepEqual([h.isNew(p, 'vu', 2000), h.isNew(p, 'x', 500), h.isNew(p, 'x', 2000, 'de_mirage'), h.isNew(p, 'x', 2000, 'de_nuke'), h.isNew(p, 'x', NaN)], [false, false, false, true, true]);
 });
+test('alerte de sub : passe avant les follows, chacune la sienne, sans compte connecté', () => {
+  const s = setup([]);
+  s.hub.gsi.game = { roundPhase: 'live' };
+  for (const n of ['a', 'b', 'c', 'd', 'e']) s.a.queue.push({ name: n, at: 1000, kind: 'follow' });
+  s.a.onNotice({ type: 'raid', user: 'R', text: 'raid' });
+  s.a.onNotice({ type: 'sub', user: 'Kyo', text: 'se réabonne : 7 mois' }); s.a.onNotice({ type: 'gift', user: 'Mila', text: 'offre 5 abonnements' });
+  assert.equal(s.a.current, null); s.hub.gsi.game.roundPhase = 'over';
+  s.go(100); assert.deepEqual([s.a.current.kind, s.a.current.name, s.a.current.detail], ['sub', 'Kyo', 'se réabonne : 7 mois']);
+  s.go(9000); assert.equal(s.a.current.name, 'Mila'); s.go(9000); assert.equal(s.a.current.name, 'a + 4 autres');
+});
+test('liens : seulement le premier compte, jamais le smurf', () => {
+  const st = { accounts: [{ id: 'main', steam64: '76561190000000001', faceitNickname: 'Ra yan' }, { id: 'smurf', steam64: '76561190000000002', faceitNickname: 'cache' }], activeAccount: { id: 'smurf' } };
+  assert.match(nightbotReply('steam', { acc: 'smurf' }, st), /profiles\/76561190000000001$/); assert.match(nightbotReply('faceit', {}, st), /players\/Ra%20yan$/);
+  assert.match(nightbotReply('steam', {}, { accounts: [] }), /pas encore/);
+});

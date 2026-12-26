@@ -60,6 +60,7 @@ export class LiveShow {
     if (n.giftId) this.gifts.add(n.giftId);
     if (n.partOf && this.gifts.has(n.partOf)) return; // déjà compté dans « offre 5 abonnements »
     this.event(n);
+    this.hub.audience?.onNotice(n);
   }
   markDone(id, done = true) {
     for (const e of this.d.events) if (e.thank && (id === 'all' || e.id === id)) e.done = !!done;

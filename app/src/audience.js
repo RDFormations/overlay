@@ -1,5 +1,5 @@
 // Viewers et follows de la chaîne, lus sur Twitch avec le compte connecté.
-// Les follows passent un par un à l'écran, et attendent la fin du round si le streamer le veut.
+// Les follows et les subs passent un par un à l'écran, et attendent la fin du round si le streamer le veut.
 const STREAM_MS = 30_000;   // Twitch ne met pas ce nombre à jour plus vite
 const FOLLOW_MS = 10_000;
 const ERROR_MS = 60_000;
@@ -34,11 +34,11 @@ export class Audience {
     this.followers = null;
     this.error = '';
     this.seen = null;      // null = premier passage : on ne salue pas les anciens
-    this.queue = [];       // { name, at }
-    this.current = null;   // { id, name, until }
+    this.queue = [];       // { name, at, kind: 'follow' | 'sub', detail }
+    this.current = null;   // { id, name, kind, detail, until }
     this.n = 0;
   }
-  get cfg() { return this.hub.settings.data.follow; }
+  cfg(kind) { return this.hub.settings.data[kind === 'sub' ? 'subAlert' : 'follow']; }
 
   start() {
     const loop = (fn, ms) => {
@@ -80,36 +80,48 @@ export class Audience {
     const names = fresh.map((f) => f.user_name || f.user_login);
     if (fresh.length > 10) this.hub.live.event({ type: 'follow', user: names[0], text: `et ${names.length - 1} autres suivent la chaîne` });
     else for (const f of fresh) this.hub.live.event({ type: 'follow', user: f.user_name || f.user_login, login: f.user_login || '', text: 'suit la chaîne' });
-    if (this.cfg.on) this.queue.push(...names.map((name) => ({ name, at: this.now() })));
+    if (this.cfg('follow').on) this.queue.push(...names.map((name) => ({ name, at: this.now(), kind: 'follow' })));
     this.tick();
   }
-  test() {
+  // Subs, réabonnements et cadeaux : reçus par le chat, sans compte connecté
+  onNotice(n) {
+    if (!['sub', 'gift'].includes(n.type) || !this.cfg('sub').on) return;
+    this.queue.push({ name: n.user, at: this.now(), kind: 'sub', detail: n.text });
+    this.tick();
+  }
+  test(kind) {
     this.current = null;
-    this.show('Pseudo (exemple)');
+    this.show(kind === 'sub' ? { kind, name: 'Pseudo (exemple)', detail: 'se réabonne : 7 mois' } : { kind: 'follow', name: 'Pseudo (exemple)' });
   }
   tick() {
     const now = this.now();
     if (this.current && now < this.current.until + GAP) return;
-    if (!this.cfg.on) this.queue = [];
+    this.queue = this.queue.filter((x) => this.cfg(x.kind).on);
     if (!this.queue.length) return;
     const g = this.hub.gsi.game;
-    if (this.cfg.wait && g?.roundPhase === 'live' && !g.spectating && now - this.queue[0].at < MAX_WAIT) return;
-    if (this.queue.length > GROUP) {
-      const all = this.queue.splice(0);
-      return this.show(`${all[0].name} + ${all.length - 1} autres`);
+    const inRound = g?.roundPhase === 'live' && !g.spectating;
+    const ready = this.queue.filter((x) => !(this.cfg(x.kind).wait && inRound && now - x.at < MAX_WAIT));
+    // Les subs d'abord, chacun le sien ; une vague de follows fait une seule alerte
+    const next = ready.find((x) => x.kind === 'sub') || ready[0];
+    if (!next) return;
+    if (next.kind === 'follow' && ready.length > GROUP) {
+      this.queue = this.queue.filter((x) => !ready.includes(x));
+      return this.show({ ...next, name: `${next.name} + ${ready.length - 1} autres` });
     }
-    this.show(this.queue.shift().name);
+    this.queue.splice(this.queue.indexOf(next), 1);
+    this.show(next);
   }
-  show(name) {
+  show({ name, kind, detail = '' }) {
     const now = this.now();
-    this.current = { id: `${now}-${++this.n}`, name, at: now, until: now + this.cfg.seconds * 1000 };
+    const ms = this.cfg(kind).seconds * 1000;
+    this.current = { id: `${now}-${++this.n}`, name, kind, detail, at: now, until: now + ms };
     this.hub.changed();
-    setTimeout(() => this.hub.changed(), this.cfg.seconds * 1000 + 50).unref?.();
+    setTimeout(() => this.hub.changed(), ms + 50).unref?.();
   }
   snapshot() {
     return {
       viewers: this.viewers, followers: this.followers, error: this.error, connected: this.api.connected, canFollows: this.api.canFollows,
-      alert: { ...this.cfg }, follow: this.current && this.current.until > this.now() ? this.current : null,
+      alert: { ...this.cfg('follow') }, subAlert: { ...this.cfg('sub') }, follow: this.current && this.current.until > this.now() ? this.current : null,
     };
   }
 }

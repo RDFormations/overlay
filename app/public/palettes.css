@@ -17,7 +17,31 @@
 :root[data-style="compact"][data-palette="violet"] { --ink: #29253a; --ink2: #3d3755; --panel: #29253a; --paper: #f5f3fa; --dim: #b9b2cf; --acc: #bda8f7; --win: #bda8f7; --page: #1b1828; }
 :root[data-style="compact"][data-palette="clair"] { --ink: #ffffff; --ink2: #e1e6ea; --panel: #ffffff; --paper: #1c2227; --dim: #59636b; --acc: #1d63b0; --acc-faceit: #b84a0c; --acc-ink: #ffffff; --win: #1d63b0; --loss: #c43c37; --page: #edf0f2; }
 
+:root[data-style="street"][data-palette="jaune"] { --ink: #ffffff; --paper: #0c0c0c; --dim: #5a5a57; --acc: #0c0c0c; --key: #ffd500; }
+:root[data-style="street"][data-palette="vert"] { --ink: #ffffff; --paper: #0c0c0c; --dim: #5a5a57; --acc: #0c0c0c; --key: #2fd47a; }
+:root[data-style="street"][data-palette="bleu"] { --ink: #ffffff; --paper: #0c0c0c; --dim: #5a5a57; --acc: #0c0c0c; --key: #1f4fe0; --keyink: #ffffff; }
+:root[data-style="street"][data-palette="noir"] { --ink: #111111; --paper: #f6f6f4; --dim: #b4b4b0; --acc: #f6f6f4; --ink2: #2b2b2b; --panel: #111111; --acc-faceit: #f6f6f4; --acc-ink: #111111; --win: #f6f6f4; --loss: #ff7a63; --key: #e3261b; --keyink: #ffffff; }
+
+:root[data-style="filaire"][data-palette="jaune"] { --ink: #0e1113; --dim: #b9c1c6; --acc: #ffe14d; --acc-faceit: #ffe14d; --win: #ffe14d; }
+:root[data-style="filaire"][data-palette="cyan"] { --ink: #0e1113; --dim: #b9c1c6; --acc: #6fe3ee; --acc-faceit: #6fe3ee; --win: #6fe3ee; }
+:root[data-style="filaire"][data-palette="vert"] { --ink: #0e1113; --dim: #b9c1c6; --acc: #7fe896; --acc-faceit: #7fe896; --win: #7fe896; }
+:root[data-style="filaire"][data-palette="orange"] { --ink: #0e1113; --dim: #b9c1c6; --acc: #ffa257; --acc-faceit: #ffa257; --win: #ffa257; }
+
+:root[data-style="bulles"][data-palette="menthe"] { --ink: #1d2a29; --ink2: #30413f; --panel: #1d2a29; --paper: #f3fbf8; --dim: #b0c6c0; --acc: #8ee0bd; --acc-faceit: #8ee0bd; --acc-ink: #10261e; --win: #8ee0bd; --page: #14201f; }
+:root[data-style="bulles"][data-palette="ciel"] { --ink: #1e2737; --ink2: #324056; --panel: #1e2737; --paper: #f4f8fd; --dim: #b3c1d3; --acc: #93c9ff; --acc-faceit: #93c9ff; --acc-ink: #0f2136; --win: #93c9ff; --page: #161d2a; }
+:root[data-style="bulles"][data-palette="rose"] { --ink: #30222b; --ink2: #493642; --panel: #30222b; --paper: #fdf5f9; --dim: #d0b9c5; --acc: #ff9fc0; --acc-faceit: #ff9fc0; --acc-ink: #3a1022; --win: #ff9fc0; --page: #231920; }
+:root[data-style="bulles"][data-palette="creme"] { --ink: #fffaf2; --ink2: #eee3d3; --panel: #fffaf2; --paper: #33271f; --dim: #6f6055; --acc: #a8480f; --acc-faceit: #a8480f; --acc-ink: #ffffff; --win: #c4601f; --loss: #b23b3b; --page: #f3e7d6; }
+
+:root[data-style="athle"][data-palette="rouge"] { --ink: #17171a; --ink2: #303036; --panel: #17171a; --dim: #bcbcc4; --acc: #ff5247; --acc-faceit: #ff5247; --acc-ink: #17171a; --win: #ff5247; --loss: #8e8e99; --page: #101012; }
+:root[data-style="athle"][data-palette="vert"] { --ink: #0d3324; --ink2: #1c5039; --panel: #0d3324; --dim: #a9cdbb; --acc: #ffffff; --acc-faceit: #ffffff; --acc-ink: #0d3324; --win: #ffffff; --page: #0a281c; }
+:root[data-style="athle"][data-palette="violet"] { --ink: #2b1750; --ink2: #442a74; --panel: #2b1750; --dim: #c7b7e4; --acc: #7fd6f5; --acc-faceit: #7fd6f5; --acc-ink: #2b1750; --win: #7fd6f5; --page: #200f3e; }
+:root[data-style="athle"][data-palette="blanc"] { --ink: #ffffff; --ink2: #dce5f1; --panel: #ffffff; --paper: #10233f; --dim: #52657f; --acc: #1b4fa8; --acc-faceit: #1b4fa8; --acc-ink: #ffffff; --win: #1b4fa8; --loss: #c43c37; --page: #eef3f9; }
+
 /* Fonds clairs : les couleurs de pseudo Twitch sont calculées pour un fond sombre */
 :root[data-palette="jour"] .msg .who { background: #14243a; color: #ffffff; }
-:root[data-palette="clair"] .msg:not(.r-streamer) .who { color: #1c2227 !important; }
-:root:is([data-palette="jour"], [data-palette="clair"]) #dim { background: rgba(0, 0, 0, .35); }
+:root:is([data-palette="clair"], [data-palette="creme"], [data-style="athle"][data-palette="blanc"]) .msg:not(.r-streamer) .who { color: #1c2227 !important; }
+:root:is([data-palette="jour"], [data-palette="clair"], [data-palette="creme"]) #dim { background: rgba(0, 0, 0, .35); }
+/* « Mes couleurs » sur fond clair (data-light est posé par overlay.js) */
+:root[data-light]:not([data-style="antenne"], [data-style="origine"]) .msg:not(.r-streamer) .who { color: var(--paper) !important; }
+:root[data-light]:is([data-style="antenne"], [data-style="origine"]) .msg .who { background: var(--paper); color: var(--ink) !important; }
+:root[data-light] #dim { background: rgba(0, 0, 0, .35); }

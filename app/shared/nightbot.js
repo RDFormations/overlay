@@ -121,6 +121,15 @@ const H = {
     if (f?.elo == null) return 'Faceit répond pas, retente dans une minute.';
     return `Faceit · ${fmtInt(f.elo)} ELO · lvl ${f.level}${f.region ? ' · ' + f.region : ''}`;
   },
+  // Liens du premier compte (le main) seulement : jamais celui du smurf
+  steam(s) {
+    const id = s.accounts?.[0]?.steam64;
+    return id ? `Mon profil Steam : https://steamcommunity.com/profiles/${id}` : "Le lien Steam n'est pas encore renseigné.";
+  },
+  faceit(s) {
+    const n = s.accounts?.[0]?.faceitNickname;
+    return n ? `Mon profil Faceit : https://www.faceit.com/fr/players/${encodeURIComponent(n)}` : "Le lien Faceit n'est pas encore renseigné.";
+  },
   leetify(s, q) {
     const acc = account(s, q.acc);
     if (!acc) return unknownAcc(s);

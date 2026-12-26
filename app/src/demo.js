@@ -143,6 +143,12 @@ export function startDemo(hub) {
       hub.gsi.handle(payload({ kills, roundKills: 3, roundPhase: 'over' }));
     } else if (sc === 'spectate') {
       hub.gsi.handle(payload({ kills, spectate: true }));
+    } else if (sc === 'dead') {
+      hub.gsi.handle(payload({ kills, roundPhase: 'freezetime' }));
+      hub.gsi.handle(payload({ kills, roundPhase: 'live' }));
+      kills += 2;
+      hub.gsi.handle(payload({ kills, roundKills: 2 }));
+      hub.gsi.handle(payload({ kills, spectate: true }));
     } else if (sc === 'gameover') {
       hub.gsi.handle(payload({ kills, phase: 'gameover', roundPhase: 'over', round: 22, ct: 13, t: 9 }));
       hub.pendingScoreboard = null; // en démo, pas d'API : tableau d'exemple tout de suite

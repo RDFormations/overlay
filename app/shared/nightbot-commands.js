@@ -1,7 +1,7 @@
 // Les commandes à mettre dans Nightbot : même liste pour la page Réglages et pour l'envoi automatique.
 export const NB = [
   ['crosshair', 15], ['res', 15], ['sens', 15], ['dpi', 15], ['viewmodel', 15], ['config', 30],
-  ['rank', 10, 'acc'], ['elo', 10], ['leetify', 15, 'acc'], ['last', 15], ['recap', 15], ['fiche', 30], ['song', 10], ['playlist', 15], ['form', 15, 'acc'], ['session', 10],
+  ['rank', 10, 'acc'], ['elo', 10], ['leetify', 15, 'acc'], ['last', 15], ['recap', 15], ['fiche', 30], ['song', 10], ['steam', 15], ['faceit', 15], ['playlist', 15], ['form', 15, 'acc'], ['session', 10],
   ['map', 10], ['kda', 10], ['scoreboard', 30], ['queue', 10],
   ['aim', 20], ['edpi', 20], ['winrate', 30], ['mapstats', 20, 'map'],
   ['points', 5, 'user'], ['top', 30],

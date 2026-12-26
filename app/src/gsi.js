@@ -12,6 +12,7 @@ export class Gsi extends EventEmitter {
     this.lastAt = 0;
     this.ownRoundKills = 0;    // round_kills du streamer pendant le round en cours
     this.ownRoundHs = 0;
+    this.died = false;         // mort pendant le round en cours
     this.lastMe = null;        // dernier K/D/A connu du streamer (gardé en spectate)
     setInterval(() => this.checkStale(), 5000).unref();
   }
@@ -40,6 +41,7 @@ export class Gsi extends EventEmitter {
     if (roundPhase === 'freezetime' && prev?.roundPhase !== 'freezetime') {
       this.ownRoundKills = 0;
       this.ownRoundHs = 0;
+      this.died = false;
     }
     if (own && player.state) {
       this.ownRoundKills = player.state.round_kills ?? this.ownRoundKills;
@@ -85,6 +87,13 @@ export class Gsi extends EventEmitter {
     if (prev?.me && game.me && game.me.kills > prev.me.kills) this.emit('kill', game.me.kills - prev.me.kills);
     if (roundPhase === 'over' && prev?.roundPhase !== 'over') {
       this.emit('roundOver', { kills: this.ownRoundKills, hs: this.ownRoundHs, winTeam: game.winTeam, playerTeam: game.playerTeam });
+    }
+    // Mort : vie à 0, ou passage direct à la vue d'un coéquipier. Une seule fois par round.
+    const wasAlive = prev?.roundPhase === 'live' && !prev.spectating && prev.me?.health > 0;
+    const dead = spectating || (own && player.state?.health === 0);
+    if (dead && wasAlive && !this.died && roundPhase === 'live' && game.mapPhase === 'live' && game.mode !== 'deathmatch') {
+      this.died = true;
+      this.emit('death', { kills: this.ownRoundKills, hs: this.ownRoundHs });
     }
     if (roundPhase === 'freezetime' && prev?.roundPhase !== 'freezetime') this.emit('freezetime', game);
     if (roundPhase === 'live' && prev?.roundPhase !== 'live') this.emit('roundLive', game);

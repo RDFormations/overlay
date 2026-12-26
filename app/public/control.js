@@ -1,7 +1,7 @@
 // Page Réglages : ce qu'on change entre deux lives. Les actions du live sont dans live.js.
 import { $, all, api, clean, cur, esc, fill, html, onChange, onClick, RULE_TXT, setText, start, streamerOn, toast } from './admin.js';
 import { mountTabs } from './tabs.js';
-import { STYLES, PALETTES } from '/shared/themes.js';
+import { STYLES, PALETTES, colorWarnings } from '/shared/themes.js';
 import { NB, STATIC, nbText, nbMessage } from '/shared/nightbot-commands.js';
 
 mountTabs($('tabs'));
@@ -15,10 +15,23 @@ function renderPalettes(s) {
   if (palFor !== s.style) {
     palFor = s.style;
     $('palTitle').textContent = `Couleurs du style ${STYLES.find((t) => t.id === s.style).label}`;
-    $('themes').innerHTML = PALETTES[s.style].map((t) => `<button data-palette-id="${t.id}"><span class="sw" aria-hidden="true">${t.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span><b>${t.label}</b><span class="hint">${t.note}</span></button>`).join('');
+    $('themes').innerHTML = [...PALETTES[s.style], { id: 'perso', label: 'Mes couleurs', note: 'Tu les choisis', colors: [] }].map((t) => `<button data-palette-id="${t.id}"><span class="sw" aria-hidden="true">${t.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span><b>${t.label}</b><span class="hint">${t.note}</span></button>`).join('');
   }
   for (const b of all('[data-palette-id]')) b.setAttribute('aria-pressed', String(b.dataset.paletteId === s.palette));
+  const c = s.customColors;
+  $('themes').querySelector('[data-palette-id=perso] .sw').innerHTML = [c.bg, c.accent, c.faceit, c.text].map((x) => `<i style="background:${x}"></i>`).join('');
+  $('ownColors').hidden = s.palette !== 'perso';
+  for (const el of all('[data-color]')) if (document.activeElement !== el) el.value = c[el.dataset.color];
+  $('colorWarn').textContent = colorWarnings(s.style, c).join(' ') || 'Les couleurs se lisent bien. Les teintes intermédiaires se calculent toutes seules.';
 }
+// Le sélecteur de couleur envoie beaucoup de valeurs : on garde la dernière, l'overlay suit en direct
+let colorT = null;
+document.addEventListener('input', (e) => {
+  const el = e.target.closest?.('[data-color]');
+  if (!el) return;
+  clearTimeout(colorT);
+  colorT = setTimeout(() => api('settings', { customColors: { [el.dataset.color]: el.value } }).catch((x) => toast(x.message)), 120);
+});
 function renderScreen(s) {
   for (const b of all('[data-style-id]')) b.setAttribute('aria-pressed', String(b.dataset.styleId === s.style));
   renderPalettes(s);
@@ -43,9 +56,10 @@ function renderScreen(s) {
   $('liveOpOut').textContent = `${$('liveOp').value} %`;
   $('liveOp').disabled = s.modules?.liveFade === false;
 }
+const alertKey = (el) => (el.closest('[data-kind]').dataset.kind === 'sub' ? 'subAlert' : 'follow');
 function renderAlert(a) {
   for (const el of all('[data-alert]')) {
-    const v = a.alert[el.dataset.alert];
+    const v = (alertKey(el) === 'subAlert' ? a.subAlert : a.alert)[el.dataset.alert];
     if (el.type === 'checkbox') el.checked = !!v;
     else if (el.tagName === 'SELECT') pick(el, v);
     else fill(el, v);
@@ -267,6 +281,8 @@ onClick({
   '#tunnelCheck': async () => { toast('Test en cours…'); await api('tunnelCheck', {}); },
   '#transTest': async () => { if (cur.S?.transition?.style === 'aucune') return toast('Choisis d’abord Bandes ou Volets'); await api('testTransition'); toast('Animation lancée sur l’overlay'); },
   '#followTest': async () => { await api('followTest'); toast('Alerte envoyée sur l’overlay'); },
+  '#subTest': async () => { await api('subTest'); toast('Alerte envoyée sur l’overlay'); },
+  '#colorReset': async () => { await api('settings', { customColors: { reset: true } }); toast('Couleurs de départ remises'); },
   '#bannerAdd': async () => {
     await api('settings', { banner: { add: true } });
     setTimeout(() => $('bannerList').querySelector('.bn:last-child [data-bk=title]')?.focus(), 300);
@@ -329,7 +345,7 @@ const save = async (el, body, msg) => { await api('settings', body); clean(el); 
 onChange({
   '[data-module]': (el) => save(el, { modules: { [el.dataset.module]: el.checked } }),
   '[data-scene-text]': (el) => save(el, { scenes: { [el.dataset.sceneText]: el.value } }, 'Texte mis à jour'),
-  '[data-alert]': (el) => save(el, { follow: { [el.dataset.alert]: el.type === 'checkbox' ? el.checked : el.value } }, 'Alerte mise à jour'),
+  '[data-alert]': (el) => save(el, { [alertKey(el)]: { [el.dataset.alert]: el.type === 'checkbox' ? el.checked : el.value } }, 'Alerte mise à jour'),
   '#autoAccount': (el) => save(el, { autoAccount: el.checked }),
   '#mergeAccounts': (el) => save(el, { mergeAccounts: el.checked }, 'Stats recalculées'),
   '[data-banner]': (el) => save(el, { banner: { [el.dataset.banner]: el.type === 'checkbox' ? el.checked : el.value } }, 'Bandeaux mis à jour'),

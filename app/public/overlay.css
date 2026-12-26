@@ -141,6 +141,9 @@ body.sc-brb #banner { left: auto; right: 64px; top: 96px; width: 440px; }
 #toast .inner { background: var(--acc); color: var(--acc-ink); padding: 8px 14px; display: flex; align-items: baseline; gap: 12px; }
 #toast .big { font-size: 54px; }
 #toast .t { font-weight: 800; font-size: 20px; text-transform: uppercase; }
+#toast.dead .inner { align-items: center; }
+#toast.dead .t { font-size: 18px; line-height: 1.15; width: 130px; }
+#toast.dead .t:last-child { width: auto; white-space: nowrap; }
 #toast:not(.off) { animation: slam .2s var(--ease); }
 @keyframes slam { from { transform: scale(1.12); } to { transform: scale(1); } }
 

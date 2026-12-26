@@ -10,7 +10,7 @@ import { nightbotReply, COMMANDS } from '../shared/nightbot.js';
 import { startDemo } from './demo.js';
 import { cleanAlert } from './audience.js';
 import { parsePlaylist, playlistTitle } from './playlist.js';
-import { THEMES, STYLES, PALETTES } from '../shared/themes.js';
+import { THEMES, STYLES, PALETTES, customColors, styleId } from '../shared/themes.js';
 import { MAX_BANNERS, cleanBanner, isTaken } from '../shared/banners.js';
 import { Tunnel } from './tunnel.js';
 import { NightbotApi } from './nightbot-api.js';
@@ -189,7 +189,8 @@ const actions = {
     return { result, nightbot: nightbotApi.status() };
   },
   showRecap() { if (!hub.recap.last) throw new Error('Pas encore de récap : il se fait pendant ta prochaine game'); hub.showRecap(); },
-  followTest() { hub.audience.test(); },
+  followTest() { hub.audience.test('follow'); },
+  subTest() { hub.audience.test('sub'); },
   async playlistSet(b) {
     const url = String(b.url || '').trim() ? parsePlaylist(b.url) : '';
     settings.data.playlist = { url, title: url && !demo ? await playlistTitle(url) : '' };
@@ -244,7 +245,13 @@ const actions = {
     const s = settings.data;
     if (STYLES.some((t) => t.id === b.style)) s.style = b.style;
     if (THEMES.some((t) => t.id === b.theme)) s.theme = b.theme;
-    if (b.palette && PALETTES[s.style]?.some((p) => p.id === b.palette)) { if (s.style === 'origine') s.theme = b.palette; else s.palettes = { ...s.palettes, [s.style]: b.palette }; }
+    if (b.palette && PALETTES[s.style]?.some((p) => p.id === b.palette)) { if (s.style === 'origine') s.theme = b.palette; s.palettes = { ...s.palettes, [s.style]: b.palette }; }
+    if (b.palette === 'perso') s.palettes = { ...s.palettes, [s.style]: 'perso' };
+    if (b.customColors && typeof b.customColors === 'object') {
+      const st = styleId(s.style);
+      s.customColors = { ...s.customColors, [st]: b.customColors.reset ? customColors(st) : customColors(st, { ...s.customColors?.[st], ...b.customColors }) };
+      s.palettes = { ...s.palettes, [st]: 'perso' };
+    }
     if (TRANSITIONS.includes(b.transition)) s.transition = b.transition;
     if (typeof b.streamerMode === 'boolean') s.streamerMode = b.streamerMode;
     if (b.queue === 'premier' || b.queue === 'faceit') s.queue = b.queue;
@@ -258,7 +265,7 @@ const actions = {
       }));
       if (!s.accounts.some((a) => a.id === s.activeAccountId)) s.activeAccountId = s.accounts[0]?.id;
     }
-    if (b.modules) for (const k of ['chat', 'cam', 'stats', 'fiche', 'spotify', 'liveFade', 'viewers', 'recap', 'youtube']) if (k in b.modules) s.modules[k] = !!b.modules[k];
+    if (b.modules) for (const k of ['chat', 'cam', 'stats', 'fiche', 'spotify', 'liveFade', 'viewers', 'recap', 'youtube', 'deathKills']) if (k in b.modules) s.modules[k] = !!b.modules[k];
     if (b.scenes) for (const k of ['priveTitle', 'priveSub', 'brbTitle', 'brbSub', 'preliveTitle', 'preliveSub', 'finTitle', 'finSub', 'finNext']) if (k in b.scenes) s.scenes[k] = String(b.scenes[k] ?? '').slice(0, 60);
     if (b.scenes && 'preliveMinutes' in b.scenes) s.scenes.preliveMinutes = Math.max(0, Math.min(180, Math.round(Number(b.scenes.preliveMinutes) || 0)));
     if (b.banner && typeof b.banner === 'object') {
@@ -307,6 +314,7 @@ const actions = {
       }
     }
     if (b.follow && typeof b.follow === 'object') s.follow = cleanAlert(s.follow, b.follow);
+    if (b.subAlert && typeof b.subAlert === 'object') s.subAlert = cleanAlert(s.subAlert, b.subAlert);
     if (b.clips) {
       if ('on' in b.clips) s.clips.on = !!b.clips.on;
       if ([3, 4, 5].includes(Number(b.clips.min))) s.clips.min = Number(b.clips.min);

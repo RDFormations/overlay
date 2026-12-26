@@ -33,6 +33,7 @@
         <label class="tog"><input type="checkbox" data-module="chat"> Chat</label>
         <label class="tog"><input type="checkbox" data-module="viewers"> Nombre de viewers, sur le cadre de la cam</label>
         <label class="tog"><input type="checkbox" data-module="recap"> Récap dès la fin de la game (tes stats lues dans CS2)</label>
+        <label class="tog"><input type="checkbox" data-module="deathKills"> À ta mort, tes kills du round</label>
         <label class="tog"><input type="checkbox" data-module="fiche"> Fiche de la game après le tableau de fin de map</label>
       </div>
       <div class="card">
@@ -72,6 +73,18 @@
       <div class="card">
         <h2 id="palTitle">Couleurs</h2>
         <div id="themes" class="themes" role="group" aria-label="Couleurs du style"></div>
+        <div id="ownColors" hidden>
+          <h3>Mes couleurs</h3>
+          <div class="colors">
+            <label>Fond<input type="color" data-color="bg"></label>
+            <label>Texte<input type="color" data-color="text"></label>
+            <label>Couleur principale<input type="color" data-color="accent"></label>
+            <label>Couleur Faceit<input type="color" data-color="faceit"></label>
+            <label>Défaite<input type="color" data-color="loss"></label>
+          </div>
+          <p class="hint" id="colorWarn" role="status"></p>
+          <div class="btns"><button id="colorReset">Revenir aux couleurs de départ</button></div>
+        </div>
       </div>
       <div class="card">
         <h2>Animation entre les scènes</h2>
@@ -113,10 +126,10 @@
       </div>
     </section>
 
-    <section id="alertes" data-tab="Alerte de follow" data-note="Texte, couleur, son">
-      <h1>Alerte de follow</h1>
-      <div class="card">
-        <h2>À l'écran</h2>
+    <section id="alertes" data-tab="Alertes" data-note="Follow et sub">
+      <h1>Alertes</h1>
+      <div class="card" data-kind="follow">
+        <h2>Follow</h2>
         <label class="tog"><input type="checkbox" data-alert="on"> Afficher une alerte à chaque nouveau follow</label>
         <div class="row2">
           <label class="field">Ligne du haut<input data-alert="title" maxlength="40"></label>
@@ -131,12 +144,28 @@
         <label class="tog"><input type="checkbox" data-alert="wait"> Attendre la fin du round</label>
         <div class="btns"><button id="followTest" class="primary">Tester l'alerte</button></div>
       </div>
+      <div class="card" data-kind="sub">
+        <h2>Sub, réabonnement et cadeau</h2>
+        <label class="tog"><input type="checkbox" data-alert="on"> Afficher une alerte à chaque sub</label>
+        <div class="row2">
+          <label class="field">Ligne du haut<input data-alert="title" maxlength="40"></label>
+          <label class="field">Ligne du bas (vide = aucune)<input data-alert="text" maxlength="40"></label>
+          <label class="field">Couleur<select data-alert="color"><option value="theme">Celle du thème</option><option value="violet">Violet</option><option value="rose">Rose</option><option value="rouge">Rouge</option><option value="vert">Vert</option><option value="bleu">Bleu</option></select></label>
+          <label class="field">Place<select data-alert="place"><option value="cam">Au-dessus de la cam</option><option value="centre">En haut, au centre, en grand</option></select></label>
+          <label class="field">Durée<select data-alert="seconds"><option value="4">4 secondes</option><option value="6">6 secondes</option><option value="8">8 secondes</option><option value="12">12 secondes</option></select></label>
+          <label class="field">Son<select data-alert="sound"><option value="aucun">Aucun</option><option value="ding">Ding</option><option value="arcade">Arcade</option><option value="grave">Grave</option></select></label>
+          <label class="field">Volume du son, de 0 à 100<input type="number" min="0" max="100" step="5" data-alert="volume"></label>
+        </div>
+        <p class="hint"><b>{pseudo}</b> donne le nom du viewer, <b>{detail}</b> ce qu'il a fait. Exemple : « se réabonne : 7 mois ». Marche sans connecter ton compte.</p>
+        <label class="tog"><input type="checkbox" data-alert="wait"> Attendre la fin du round</label>
+        <div class="btns"><button id="subTest" class="primary">Tester l'alerte</button></div>
+      </div>
       <div class="card">
-        <h2>Compte Twitch</h2>
+        <h2>Compte Twitch, pour les follows</h2>
         <p id="followTxt" class="big"></p>
         <p class="hint" id="followHint"></p>
         <div class="btns"><a class="btn" href="/setup.html#twitch">Connexion Twitch</a></div>
-        <p class="hint">Si tu utilises déjà les alertes de Streamlabs, coupe les follows d'un des deux côtés pour ne pas les voir en double.</p>
+        <p class="hint">Si tu utilises déjà les alertes de Streamlabs, coupe les follows et les subs d'un des deux côtés pour ne pas les voir en double.</p>
       </div>
     </section>
 

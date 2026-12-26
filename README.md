@@ -113,7 +113,7 @@ Tout se règle depuis cette page : tu n'as jamais besoin d'ouvrir un fichier. Le
 `http://127.0.0.1:4177/live.html` s'ouvre toute seule au lancement quand ta chaîne est réglée. C'est la seule page à garder ouverte en live.
 
 **Événements** : subs, abonnements offerts, raids, bits, récompenses de la chaîne avec un message, séries de lives et premiers messages. L'appli y ajoute le début et la fin de tes games. Clique **Vu** quand tu as remercié la personne : le compteur dans l'onglet du navigateur indique combien il en reste. La liste repart de zéro à chaque nouveau live.
-**Les follows et les dons n'y sont pas** : Twitch ne les envoie pas dans le chat, et l'appli lit le chat sans se connecter à ton compte.
+**Les dons n'y sont pas** : Twitch ne les envoie pas dans le chat. Les follows y sont si ton compte Twitch est connecté.
 
 **Actions** : changer de scène, reprendre la régie auto, compte à rebours du Prélive, afficher un module, mode Premier ou Faceit, session, délai, questions et défis à valider, vote de map.
 
@@ -246,13 +246,23 @@ Remplis le Steam64 de chaque compte dans **Réglages → Comptes et CS2**.
 - **Stats regroupées** : le premier compte de la liste (ton main) compte aussi les games du smurf dans sa forme, sa moyenne Leetify et ses dernières games. Son rang et ses notes de profil restent les siens.
 - Les deux options se coupent au même endroit.
 
-### Alerte de follow et nombre de viewers
+### Alertes de follow et de sub, nombre de viewers
 
 ![Alerte de follow](docs/screenshots/31-follow.jpg)
 
-- **Réglages → Alerte de follow** : textes, couleur, place, durée, son, et bouton **Tester l'alerte**. Par défaut elle attend la fin du round. Les follows arrivent aussi dans les événements de la page Live, en 10 secondes environ.
+- **Réglages → Alertes**, carte **Follow** : textes, couleur, place, durée, son, et bouton **Tester l'alerte**. Par défaut elle attend la fin du round. Les follows arrivent aussi dans les événements de la page Live, en 10 secondes environ.
+- Carte **Sub, réabonnement et cadeau** : mêmes réglages, à part. `{detail}` écrit ce que le viewer a fait, par exemple « se réabonne : 7 mois ». Les subs viennent du chat : pas besoin de connecter ton compte. Un lot de 5 abonnements offerts fait une seule alerte, et un sub passe avant les follows.
+- Si Streamlabs affiche déjà ces alertes, coupe-les d'un des deux côtés.
 - **Nombre de viewers** : sur le cadre de la cam et sur la page Live, quand tu es en live. Pour le cacher de l'overlay : **Réglages → À l'écran**.
-- Il faut le compte Twitch connecté dans Configuration → Twitch. **Si tu l'avais déjà connecté pour les clips, reconnecte-le une fois** : l'appli a besoin d'un droit en plus.
+- Pour les follows et les viewers, il faut le compte Twitch connecté dans Configuration → Twitch. **Si tu l'avais déjà connecté pour les clips, reconnecte-le une fois** : l'appli a besoin d'un droit en plus.
+
+### Kills du round à ta mort
+
+Quand tu meurs, l'overlay montre pendant 5 secondes combien de kills tu as faits dans ce round. Le nombre reste ensuite dans le bandeau « Mort » tant que tu regardes un coéquipier. Rien en Deathmatch ni à l'échauffement. Pour le couper : **Réglages → À l'écran**.
+
+### Liens Steam et Faceit
+
+`!steam` et `!faceit` donnent le lien de tes profils. Ils utilisent le premier compte de **Réglages → Comptes et CS2** (ton main), jamais celui du smurf. Renvoie les commandes à Nightbot une fois pour les ajouter : **Réglages → Commandes Nightbot**.
 
 ### Playlist YouTube
 
@@ -287,7 +297,7 @@ Tant qu'un délai est actif, Nightbot répond avec les données que les viewers 
 
 ### Styles d'affichage
 
-Quatre styles, dans **Réglages → Style**. Le changement est immédiat, rien à refaire dans OBS ou Streamlabs : la cam et les scènes restent à la même place.
+Huit styles, dans **Réglages → Style**. Le changement est immédiat, rien à refaire dans OBS ou Streamlabs : la cam et les scènes restent à la même place.
 
 | Style | Ce qui change |
 |---|---|
@@ -295,8 +305,12 @@ Quatre styles, dans **Réglages → Style**. Le changement est immédiat, rien �
 | **Antenne** | habillage de chaîne sport : bandeaux bleu nuit, étiquettes blanches, nom sous la cam, une case par game au menu |
 | **Épuré** | sans cadre : du texte fin sur un léger dégradé sombre, points pour la forme |
 | **Compact** | tes stats posées sur la cam, le côté droit du jeu reste libre, pseudo au-dessus de chaque message |
+| **Street** | très grosse typo, grands aplats de couleur, écrans de pause en pleine couleur |
+| **Filaire** | traits fins, étiquettes posées sur le trait, fond presque transparent |
+| **Bulles** | tout en pastilles arrondies, chat en bulles, nom centré sous la cam |
+| **Athlé** | police haute et tranche verticale avec le nom de la file, comme un maillot |
 
-![Les quatre styles](docs/screenshots/32-styles.jpg)
+![Les huit styles](docs/screenshots/32-styles.jpg)
 
 ### Couleurs de chaque style
 
@@ -306,6 +320,14 @@ Juste en dessous du choix du style. Chaque style a ses palettes, et l'appli reti
 - **Antenne** : Bleu nuit, Noir et or, Vert terrain, Bordeaux, Jour (fond clair)
 - **Épuré** : Blanc, Ambre, Menthe, Ciel, Corail
 - **Compact** : Graphite et bleu, Graphite et vert, Graphite et jaune, Violet, Clair
+- **Street** : Blanc et orange, Blanc et jaune, Blanc et vert, Blanc et bleu, Noir et rouge
+- **Filaire** : Blanc, Jaune, Cyan, Vert, Orange
+- **Bulles** : Pêche, Menthe, Ciel, Rose, Crème (fond clair)
+- **Athlé** : Marine et or, Noir et rouge, Vert et blanc, Violet et ciel, Blanc et bleu (fond clair)
+
+**Mes couleurs**, dernière case de la liste : tu choisis le fond, le texte, la couleur principale, la couleur Faceit et celle des défaites. L'overlay change en direct. L'appli calcule les teintes intermédiaires et te prévient si le texte se lit mal. Chaque style garde ses propres couleurs.
+
+![Mes couleurs](docs/screenshots/34-mes-couleurs.jpg)
 
 ![Les palettes des nouveaux styles](docs/screenshots/33-palettes.jpg)
 

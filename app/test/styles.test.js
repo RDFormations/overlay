@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { STYLES, styleId, PALETTES, paletteId } from '../shared/themes.js';
+import { STYLES, styleId, PALETTES, paletteId, customColors, customVars, colorWarnings, contrast } from '../shared/themes.js';
 import { defaultSettings } from '../src/settings.js';
 
 test('styles : celui d’origine par défaut, les autres complets', () => {
@@ -38,4 +38,15 @@ test('palettes : chaque style a les siennes, toutes écrites, texte lisible sur 
       assert.ok(contrast(v('acc', '#ffffff'), ink) > 4.5, `${p.id} couleur forte`);
     }
   }
+});
+
+test('mes couleurs : départ lisible pour chaque style, valeurs fausses refusées, avertissement', () => {
+  for (const { id } of STYLES) {
+    assert.deepEqual(colorWarnings(id, {}), [], id);
+    const light = customVars(id, { bg: '#ffffff', text: '#101010', accent: '#1d4ed8' });
+    assert.ok(contrast(light['--dim'], light['--ink']) > 4.5, id);
+  }
+  assert.equal(customColors('bulles', { bg: 'red;}', text: '#ABCDEF' }).bg, '#26232c');
+  assert.equal(customColors('bulles', { text: '#ABCDEF' }).text, '#abcdef');
+  assert.equal(colorWarnings('bulles', { bg: '#222222', text: '#333333' }).length, 1);
 });

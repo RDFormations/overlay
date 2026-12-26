@@ -1,3 +1,4 @@
+import { customVars, isLight } from '/shared/themes.js';
 import { currentBanner } from '/shared/banners.js';
 import { watchBuild } from './updates.js';
 // Overlay : lit /events (SSE) et met à jour des modules toujours présents dans le DOM.
@@ -95,6 +96,20 @@ addEventListener('obsSourceActiveChanged', (e) => {
   else reveal();
 });
 
+// « Mes couleurs » : variables posées sur la page, retirées dès qu'une palette prête est choisie
+let ownVars = [];
+function applyColors(style, colors) {
+  const root = document.documentElement;
+  const key = colors ? style + JSON.stringify(colors) : '';
+  if (cache.colors === key) return;
+  cache.colors = key;
+  for (const k of ownVars) root.style.removeProperty(k);
+  const vars = colors ? customVars(style, colors) : {};
+  ownVars = Object.keys(vars);
+  for (const k of ownVars) root.style.setProperty(k, vars[k]);
+  root.toggleAttribute('data-light', !!colors && isLight(vars['--ink']));
+}
+
 function render(s) {
   onTransition(s.transition);
   const screen = screenOf(s);
@@ -107,9 +122,10 @@ function render(s) {
   const style = params.get('style') || s.style || 'origine';
   document.documentElement.dataset.style = style;
   document.documentElement.dataset.palette = style === 'origine' ? '' : params.get('palette') || s.palette || '';
-  document.documentElement.dataset.theme = style === 'origine' ? params.get('theme') || s.theme || 'tactique' : '';
+  document.documentElement.dataset.theme = style === 'origine' ? params.get('theme') || (s.palette === 'perso' ? 'tactique' : s.theme) || 'tactique' : '';
+  applyColors(style, !params.get('palette') && !params.get('theme') && s.palette === 'perso' && style === s.style ? s.customColors : null);
   // Transparence pendant que le streamer joue : round live, en vie, pas en spectate
-  const playing = !AWAY && mods.liveFade !== false && screen === 'live' && liveRound && !g?.spectating;
+  const playing = !AWAY && mods.liveFade !== false && screen === 'live' && liveRound && !g?.spectating && g?.me?.health !== 0;
   document.body.classList.toggle('playing', playing);
   document.body.style.setProperty('--live-op', String(mods.liveOpacity ?? 0.5));
   document.body.classList.toggle('menu', !AWAY && screen === 'menu');
@@ -135,7 +151,8 @@ function render(s) {
   // ----- bandeaux discrets
   show('mismatch', !AWAY && screen === 'live' && s.accountCheck?.matchesActive === false && !g?.spectating);
   show('spec', !AWAY && screen === 'live' && !!g?.spectating);
-  $('specTxt').textContent = g?.spectatedName ? `Mort · regarde ${g.spectatedName}` : 'Mort · spectate';
+  const rk = mods.deathKills !== false && s.game?.mode !== 'deathmatch' ? g?.me?.roundKills : null;
+  $('specTxt').textContent = ['Mort', rk == null ? '' : `${rk} kill${rk > 1 ? 's' : ''}`, g?.spectatedName ? `regarde ${g.spectatedName}` : 'spectate'].filter(Boolean).join(' · ');
   show('demo', !!s.demo);
 
   // ----- rail
@@ -151,8 +168,9 @@ function render(s) {
   const t = s.toast;
   show('toast', !AWAY && !!t && screen === 'live');
   if (t) {
-    const label = t.kills >= 5 ? 'ACE' : `${t.kills}K`;
-    put('toastIn', `<div class="tape" style="position:absolute;left:0;right:0;top:0;background:repeating-linear-gradient(-45deg,#0d0d0e 0 7px,transparent 7px 14px)"></div><span class="big">${label}</span><span class="t">ce round</span><span class="t" style="margin-left:auto">${t.hs ? t.hs + ' HS' : ''}</span>`);
+    const label = t.death ? t.kills : t.kills >= 5 ? 'ACE' : `${t.kills}K`;
+    $('toast').classList.toggle('dead', !!t.death);
+    put('toastIn', `<div class="tape" style="position:absolute;left:0;right:0;top:0;background:repeating-linear-gradient(-45deg,#0d0d0e 0 7px,transparent 7px 14px)"></div><span class="big">${label}</span><span class="t">${t.death ? `kill${t.kills > 1 ? 's' : ''} avant de mourir` : 'ce round'}</span><span class="t" style="margin-left:auto">${t.hs ? t.hs + ' HS' : ''}</span>`);
   }
 
   // ----- pronos / votes (jamais pendant un round live)
@@ -217,9 +235,10 @@ function render(s) {
 // ---------- Alerte de follow ----------
 let sourceActive = true; // OBS prévient quand la source n'est pas à l'écran : pas de son en double
 addEventListener('obsSourceActiveChanged', (e) => { sourceActive = !!e.detail?.active; });
+const HEART = 'M12 21C5 15.500 2 12 2 8.200 2 5.300 4.300 3 7.100 3c2 0 3.800 1.100 4.900 2.900C13.100 4.100 14.900 3 16.900 3 19.700 3 22 5.300 22 8.200 22 12 19 15.500 12 21z';
 function renderFollow(s) {
-  const a = s.audience?.alert;
   const f = s.audience?.follow;
+  const a = f?.kind === 'sub' ? s.audience.subAlert : s.audience?.alert;
   const on = !!a && !!f && f.until > Date.now();
   show('follow', on);
   if (!on || cache.follow === f.id) return;
@@ -228,11 +247,12 @@ function renderFollow(s) {
   el.dataset.color = a.color;
   el.dataset.place = a.place;
   // Le pseudo en couleur, le reste autour
-  const line = (t) => t.split('{pseudo}').map(esc).join(`<b>${esc(f.name)}</b>`);
-  $('followIn').innerHTML = `<div class="tape"></div><div class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 2 12 2 8.200 2 5.300 4.300 3 7.100 3c2 0 3.800 1.100 4.900 2.900C13.100 4.100 14.900 3 16.900 3 19.700 3 22 5.300 22 8.200 22 12 19 15.500 12 21z"/></svg><div class="ft"><div class="t">${line(a.title)}</div>${a.text ? `<div class="s">${line(a.text)}</div>` : ''}</div></div><i class="shine"></i>`;
+  const line = (t) => t.replaceAll('{detail}', () => f.detail || '').split('{pseudo}').map(esc).join(`<b>${esc(f.name)}</b>`);
+  $('followIn').innerHTML = `<div class="tape"></div><div class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${f.kind === 'sub' ? 'M12 2.200l3 6.300 6.800.900-5 4.800 1.300 6.900L12 17.700l-6.100 3.400 1.300-6.900-5-4.800 6.800-.900z' : HEART}"/></svg><div class="ft"><div class="t">${line(a.title)}</div>${a.text ? `<div class="s">${line(a.text)}</div>` : ''}</div></div><i class="shine"></i>`;
   // Long pseudo : le texte rétrécit avant d'être coupé
-  const t = el.querySelector('.t');
-  for (let px = parseFloat(getComputedStyle(t).fontSize); px > 20 && t.scrollWidth > t.clientWidth; px -= 2) t.style.fontSize = `${px - 2}px`;
+  for (const [t, min] of [[el.querySelector('.t'), 20], [el.querySelector('.s'), 14]]) {
+    if (t) for (let px = parseFloat(getComputedStyle(t).fontSize); px > min && t.scrollWidth > t.clientWidth; px -= 1) t.style.fontSize = `${px - 1}px`;
+  }
   if (Date.now() - f.at < 2000 && sourceActive) playSound(a.sound, a.volume / 100);
 }
 // Sons fabriqués ici, sans fichier : [note en Hz, départ, durée]
@@ -294,6 +314,7 @@ function renderBanner(s) {
   }
   show('banner', !!b);
 }
+document.fonts?.addEventListener('loadingdone', () => { if (prev) render(prev); }); // la police change la hauteur des blocs
 setInterval(() => { if (prev) { renderFollow(prev); renderBanner(prev); renderSong(prev); } }, 1000);
 
 // ---------- Spotify : au-dessus de la cam, seulement pendant la lecture ----------

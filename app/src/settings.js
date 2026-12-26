@@ -22,7 +22,8 @@ export function defaultSettings() {
   return {
     queue: 'premier',
     style: 'origine',
-    palettes: {}, // style → palette ; vide = celle par défaut
+    palettes: {}, // style → palette ; vide = celle par défaut, 'perso' = customColors
+    customColors: {}, // style → { bg, text, accent, faceit, loss }
     theme: 'tactique',
     transition: 'bandes', // entre les scènes : bandes, volets ou aucune
     streamerMode: false, // panneau et Configuration : valeurs cachées
@@ -35,7 +36,7 @@ export function defaultSettings() {
       { id: 'smurf', label: 'Smurf', steam64: '', faceitNickname: '' },
     ],
     faceitSession: { open: false, startedAt: null, startElo: null },
-    modules: { chat: true, cam: true, stats: true, fiche: true, chatSeconds: 0, firstDelay: 3, viewers: true, recap: true, spotify: true, youtube: false, spotifySeconds: 0, liveFade: true, liveOpacity: 0.5 },
+    modules: { chat: true, cam: true, stats: true, fiche: true, chatSeconds: 0, firstDelay: 3, viewers: true, recap: true, deathKills: true, spotify: true, youtube: false, spotifySeconds: 0, liveFade: true, liveOpacity: 0.5 },
     manual: { dpi: null, aspectLabel: '', monitor: '1920x1080', crosshairShareCode: '' },
     // Bandeaux sous la cam : la liste est dans banner.items (shared/banners.js). title, command et link : ancien réglage, repris dans la liste.
     // every = minutes entre deux passages (0 = toujours affiché), seconds = durée
@@ -55,6 +56,8 @@ export function defaultSettings() {
     },
     // Alerte de follow (src/audience.js). {pseudo} est remplacé. wait : attend la fin du round
     follow: { on: true, title: '{pseudo}', text: 'Merci pour le follow', seconds: 6, place: 'cam', color: 'theme', sound: 'aucun', volume: 50, wait: true },
+    // Alerte de sub, réabonnement et abonnement offert. {detail} : « se réabonne : 7 mois »
+    subAlert: { on: true, title: '{pseudo}', text: '{detail}', seconds: 8, place: 'cam', color: 'theme', sound: 'aucun', volume: 50, wait: true },
     playlist: { url: '', title: '' }, // playlist YouTube de !playlist
     clips: { on: true, min: 3 }, // clip Twitch automatique à partir de N kills dans le round
     // Live en cours (src/liveshow.js)
