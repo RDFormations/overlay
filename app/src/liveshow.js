@@ -78,6 +78,15 @@ export class LiveShow {
     c[m.user] = { name: m.displayName, n: (known ? c[m.user].n : 0) + 1 };
     if (!known) this.hub.settings.save();
   }
+  // Un seul message supprimé : il ne compte plus. Si c'était le seul, le viewer sort du générique et des « premiers messages ».
+  unsay(login) {
+    const c = login && Object.hasOwn(this.d.chatters, login) ? this.d.chatters[login] : null;
+    if (!c || --c.n > 0) return;
+    delete this.d.chatters[login];
+    this.d.events = this.d.events.filter((e) => !(e.type === 'first' && e.login === login));
+    this.hub.settings.save();
+    this.hub.emit('feed');
+  }
   // Viewer banni, exclu ou chat vidé : pas de remerciement
   forget(user) {
     if (!user) return;

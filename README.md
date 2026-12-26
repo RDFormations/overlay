@@ -149,7 +149,7 @@ Les titres des écrans Privé, BRB, Prélive et Fin se changent dans **Réglages
 
 #### Animation entre les scènes
 
-L'overlay couvre l'écran, la scène change dessous, puis il découvre la nouvelle, aux couleurs du thème. **Réglages → Thème** → **Animation entre les scènes** : Bandes, Volets ou Aucune.
+L'overlay couvre l'écran, la scène change dessous, puis il découvre la nouvelle, aux couleurs du thème. **Réglages → Style** → **Animation entre les scènes** : Bandes, Volets ou Aucune.
 
 ![Animation entre les scènes](docs/screenshots/27-transition.jpg)
 
@@ -285,9 +285,22 @@ Pour éviter qu'un adversaire regarde ton live. Page Live, carte **Délai** : ch
 
 Tant qu'un délai est actif, Nightbot répond avec les données que les viewers voient, pas celles du direct. Les votes `!w` / `!l`, `!mvp` et `!vote` restent ouverts plus longtemps. Le prono de round est en pause : le round serait déjà fini quand les viewers le voient commencer.
 
-### Thèmes
+### Styles d'affichage
 
-Six thèmes au choix, dans **Réglages → Thème** : **Tactique brut**, **Néon**, **Arctique**, **Désert**, **Rétro**, **Papier**. Les éléments et leur place ne changent pas : seulement les couleurs, les coins et les effets. Le changement est immédiat, rien à refaire dans OBS ou Streamlabs. Chaque thème garde une couleur pour Premier et une pour Faceit.
+Quatre styles, dans **Réglages → Style**. Le changement est immédiat, rien à refaire dans OBS ou Streamlabs : la cam et les scènes restent à la même place.
+
+| Style | Ce qui change |
+|---|---|
+| **D'origine** (par défaut) | blocs pleins, angles coupés, six thèmes de couleur |
+| **Antenne** | habillage de chaîne sport : bandeaux bleu nuit, étiquettes blanches, nom sous la cam, une case par game au menu |
+| **Épuré** | sans cadre : du texte fin sur un léger dégradé sombre, points pour la forme |
+| **Compact** | tes stats posées sur la cam, le côté droit du jeu reste libre, pseudo au-dessus de chaque message |
+
+![Les quatre styles](docs/screenshots/32-styles.jpg)
+
+### Couleurs du style d'origine
+
+Six thèmes, juste en dessous : **Tactique brut**, **Néon**, **Arctique**, **Désert**, **Rétro**, **Papier**. Chacun garde une couleur pour Premier et une pour Faceit. Les autres styles ont leurs propres couleurs.
 
 ![Les six thèmes](docs/screenshots/19-themes.jpg)
 
@@ -355,6 +368,12 @@ Des bandeaux animés juste sous la cam, qui tournent : Discord, Insta, horaires,
 ### Durée des messages du chat
 
 **Réglages → À l'écran** → **Les messages du chat restent à l'écran** : toujours (par défaut), ou de 5 secondes à 5 minutes. Seul l'overlay change : le chat de la page Live garde tout.
+
+### Modération du chat
+
+Un message supprimé par Nightbot ou un modo disparaît aussitôt de l'overlay, comme tous ceux d'un viewer exclu ou banni. Sa question ou son défi disparaît aussi.
+
+Le **tout premier message** d'un viewer sur ta chaîne attend 3 secondes avant de s'afficher : si Nightbot le supprime, les viewers ne le voient jamais dans l'overlay. Durée réglable dans **Réglages → À l'écran** (0 à 10 secondes). Les modos, VIP et subs passent tout de suite, et la page Live montre chaque message sans attendre.
 
 ### Mode streamer
 

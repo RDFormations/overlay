@@ -84,6 +84,16 @@ export function parseUsernotice(line) {
   }
 }
 
+// Message supprimé (CLEARMSG), viewer exclu ou banni (CLEARCHAT + pseudo), chat vidé (CLEARCHAT seul).
+// Lecture stricte : un viewer qui écrit « CLEARCHAT » dans son message ne doit rien effacer.
+export function parseClear(line) {
+  const m = /^(?:@(\S+) )?:tmi\.twitch\.tv (CLEARCHAT|CLEARMSG) #\S+(?: :(.*))?$/.exec(line);
+  if (!m) return null;
+  const t = parseTags(m[1] || '');
+  if (m[2] === 'CLEARMSG') return t['target-msg-id'] ? { id: t['target-msg-id'], user: (t.login || '').toLowerCase() } : null;
+  return { user: (m[3] || '').trim().toLowerCase() || null };
+}
+
 export class TwitchChat extends EventEmitter {
   constructor(channel) {
     super();
@@ -124,7 +134,8 @@ export class TwitchChat extends EventEmitter {
         if (!line) continue;
         if (line.startsWith('PING')) { ws.send('PONG :tmi.twitch.tv'); continue; }
         if (/ 366 /.test(line)) { this.connected = true; this.backoff = 1000; this.emit('status', true); continue; }
-        if (line.includes(' CLEARCHAT ') || line.includes(' CLEARMSG ')) { this.emit('clear', line); continue; }
+        const clear = parseClear(line);
+        if (clear) { this.emit('clear', clear); continue; }
         const notice = parseUsernotice(line);
         if (notice) { this.emit('notice', notice); continue; }
         const msg = parsePrivmsg(line);

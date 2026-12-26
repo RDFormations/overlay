@@ -39,6 +39,9 @@
         <h2>Messages du chat</h2>
       <label class="field">Les messages du chat restent à l'écran
         <select id="chatSeconds"><option value="0">Toujours (les nouveaux poussent les anciens)</option><option value="5">5 secondes</option><option value="10">10 secondes</option><option value="15">15 secondes</option><option value="20">20 secondes</option><option value="30">30 secondes</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select></label>
+      <label class="field">Attente avant d'afficher le tout premier message d'un viewer
+        <select id="firstDelay"><option value="0">Aucune</option><option value="2">2 secondes</option><option value="3">3 secondes</option><option value="5">5 secondes</option><option value="10">10 secondes</option></select></label>
+      <p class="hint">Le temps que Nightbot modère : un message supprimé pendant l'attente n'apparaît jamais. Supprimé plus tard, il disparaît aussitôt de l'overlay. Toi, tu vois tout de suite chaque message dans la page Live.</p>
       </div>
       <div class="card">
         <h2>Pendant que je joue</h2>
@@ -59,10 +62,15 @@
       </div>
     </section>
 
-    <section id="theme" data-tab="Thème" data-note="Couleurs et animations">
-      <h1>Thème</h1>
+    <section id="theme" data-tab="Style" data-note="Affichage, couleurs, animations">
+      <h1>Style</h1>
       <div class="card">
-        <h2>Thème de l'overlay</h2>
+        <h2>Style d'affichage</h2>
+        <div id="styles" class="themes looks" role="group" aria-label="Style d'affichage"></div>
+        <p class="hint">Le changement est immédiat, rien à refaire dans OBS ou Streamlabs : la cam et les scènes restent à la même place.</p>
+      </div>
+      <div class="card" id="themeCard">
+        <h2>Couleurs du style d'origine</h2>
         <div id="themes" class="themes" role="group" aria-label="Thème de l'overlay"></div>
       </div>
       <div class="card">

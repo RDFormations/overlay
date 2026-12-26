@@ -21,6 +21,7 @@ export const DEFAULT_RULES = [
 export function defaultSettings() {
   return {
     queue: 'premier',
+    style: 'origine',
     theme: 'tactique',
     transition: 'bandes', // entre les scènes : bandes, volets ou aucune
     streamerMode: false, // panneau et Configuration : valeurs cachées
@@ -33,7 +34,7 @@ export function defaultSettings() {
       { id: 'smurf', label: 'Smurf', steam64: '', faceitNickname: '' },
     ],
     faceitSession: { open: false, startedAt: null, startElo: null },
-    modules: { chat: true, cam: true, stats: true, fiche: true, chatSeconds: 0, viewers: true, recap: true, spotify: true, youtube: false, spotifySeconds: 0, liveFade: true, liveOpacity: 0.5 },
+    modules: { chat: true, cam: true, stats: true, fiche: true, chatSeconds: 0, firstDelay: 3, viewers: true, recap: true, spotify: true, youtube: false, spotifySeconds: 0, liveFade: true, liveOpacity: 0.5 },
     manual: { dpi: null, aspectLabel: '', monitor: '1920x1080', crosshairShareCode: '' },
     // Bandeaux sous la cam : la liste est dans banner.items (shared/banners.js). title, command et link : ancien réglage, repris dans la liste.
     // every = minutes entre deux passages (0 = toujours affiché), seconds = durée

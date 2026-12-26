@@ -10,7 +10,7 @@ import { nightbotReply, COMMANDS } from '../shared/nightbot.js';
 import { startDemo } from './demo.js';
 import { cleanAlert } from './audience.js';
 import { parsePlaylist, playlistTitle } from './playlist.js';
-import { THEMES } from '../shared/themes.js';
+import { THEMES, STYLES } from '../shared/themes.js';
 import { MAX_BANNERS, cleanBanner, isTaken } from '../shared/banners.js';
 import { Tunnel } from './tunnel.js';
 import { NightbotApi } from './nightbot-api.js';
@@ -242,6 +242,7 @@ const actions = {
   async settings(b) {
     // Patch des champs que control.html a le droit de changer
     const s = settings.data;
+    if (STYLES.some((t) => t.id === b.style)) s.style = b.style;
     if (THEMES.some((t) => t.id === b.theme)) s.theme = b.theme;
     if (TRANSITIONS.includes(b.transition)) s.transition = b.transition;
     if (typeof b.streamerMode === 'boolean') s.streamerMode = b.streamerMode;
@@ -283,6 +284,7 @@ const actions = {
     if ('autoAccount' in b) { s.autoAccount = !!b.autoAccount; hub._seenSteam = null; }
     if ('mergeAccounts' in b) { s.mergeAccounts = !!b.mergeAccounts; hub.buildPremier(); }
     if (b.modules && 'spotifySeconds' in b.modules) s.modules.spotifySeconds = Math.max(0, Math.min(120, Math.round(Number(b.modules.spotifySeconds) || 0))); // 0 = tout le morceau
+    if (b.modules && 'firstDelay' in b.modules) s.modules.firstDelay = Math.max(0, Math.min(15, Math.round(Number(b.modules.firstDelay) || 0))); // 0 = tout de suite
     if (b.modules && 'chatSeconds' in b.modules) s.modules.chatSeconds = Math.max(0, Math.min(3600, Math.round(Number(b.modules.chatSeconds) || 0))); // 0 = ils restent
     if (b.modules && 'liveOpacity' in b.modules) s.modules.liveOpacity = Math.max(0.15, Math.min(1, Number(b.modules.liveOpacity) || 0.5));
     if (b.manual) {
@@ -355,7 +357,7 @@ const actions = {
     if (!text) return;
     const role = ['viewer', 'sub', 'vip', 'mod', 'streamer'].includes(b.role) ? b.role : 'viewer';
     const name = b.name ? String(b.name).slice(0, 25) : 'test';
-    hub.onChat({ id: `test-${Date.now()}-${Math.random()}`, user: name.toLowerCase(), displayName: name, color: null, role, badges: [], text, emotes: [], isFirstMessage: false });
+    hub.onChat({ id: `test-${Date.now()}-${Math.random()}`, user: name.toLowerCase(), displayName: name, color: null, role, badges: [], text, emotes: [], isFirstMessage: b.first === true });
   },
   showModule(b) { hub.games.showModule(String(b.module), true, b.item ? String(b.item) : undefined); },
   showScoreboard() { if (hub.lastScoreboard) { hub.scoreboardUntil = Date.now() + 12_000; setTimeout(() => hub.changed(), 12_100); hub.changed(); } },

@@ -8,6 +8,8 @@
 @font-face { font-family: 'Barlow'; src: url(fonts/barlow-600.woff2) format('woff2'); font-weight: 600; }
 
 :root {
+  --f1: 'BarlowC', 'Arial Narrow', sans-serif; /* titres et chiffres */
+  --f2: 'Barlow', sans-serif;                 /* phrases */
   --ink: #0d0d0e;
   --ink2: #1b1b1d;
   --panel: rgba(13, 13, 14, 0.9);
@@ -26,7 +28,7 @@ body.faceit { --acc: var(--acc-faceit); }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: transparent; }
-body { position: relative; font-family: 'BarlowC', 'Arial Narrow', sans-serif; color: var(--paper); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
+body { position: relative; font-family: var(--f1); color: var(--paper); -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; }
 
 /* ---------- formes ---------- */
 .cut { clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut))); }
@@ -76,7 +78,7 @@ body.menu.bigcam #cam { top: 712px; width: 448px; height: 252px; }
 #song .ti span { display: inline-block; }
 #song .ti.long span { animation: songRun var(--t) ease-in-out 1.5s infinite alternate; }
 @keyframes songRun { 0%, 12% { transform: none; } 88%, 100% { transform: translateX(var(--shift)); } }
-#song .ar { font-family: 'Barlow'; font-weight: 600; font-size: 16px; line-height: 20px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#song .ar { font-family: var(--f2); font-weight: 600; font-size: 16px; line-height: 20px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #song .pr { position: absolute; left: 60px; right: 0; bottom: 0; height: 4px; background: var(--ink2); }
 #song .pr b { display: block; height: 100%; background: var(--acc); transform: scaleX(0); transform-origin: left; transition: transform 1s linear; }
 body.menu.bigcam #song { top: 610px; }
@@ -88,8 +90,8 @@ body.sc-brb #song { left: 1016px; top: 962px; width: 360px; }
 #banner.off { clip-path: inset(0 0 100% 0); transform: translateY(-16px); }
 #bannerIn { position: relative; overflow: hidden; border-left: 5px solid var(--acc); padding: 7px 12px 13px; }
 #banner .t { font-weight: 800; font-size: 24px; line-height: 1.1; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#banner .c { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-family: 'Barlow'; font-weight: 600; font-size: 17px; white-space: nowrap; }
-#banner .key { display: inline-flex; align-items: center; min-width: 0; height: 28px; padding: 0 8px; background: var(--acc); color: var(--acc-ink); font-family: 'BarlowC'; font-weight: 800; font-size: 21px; }
+#banner .c { display: flex; align-items: center; gap: 7px; margin-top: 4px; font-family: var(--f2); font-weight: 600; font-size: 17px; white-space: nowrap; }
+#banner .key { display: inline-flex; align-items: center; min-width: 0; height: 28px; padding: 0 8px; background: var(--acc); color: var(--acc-ink); font-family: var(--f1); font-weight: 800; font-size: 21px; }
 #banner .free { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 #banner .key i { font-style: normal; }
 #banner .key u { width: 2px; height: 18px; margin-left: 2px; background: currentColor; }
@@ -130,7 +132,7 @@ body.sc-brb #banner { left: auto; right: 64px; top: 96px; width: 440px; }
 #rail .kda .k { font-weight: 800; font-size: 26px; }
 #rail .kda .k.bump { animation: bump .32s var(--ease); }
 @keyframes bump { 0% { background: var(--acc); color: var(--acc-ink); } 100% { background: transparent; } }
-#rail .note { font-family: 'Barlow'; font-weight: 600; font-size: 14px; color: var(--dim); }
+#rail .note { font-family: var(--f2); font-weight: 600; font-size: 14px; color: var(--dim); }
 #rail .defi { margin: 0 -14px 0 -16px; padding: 6px 14px 6px 16px; background: var(--acc); color: var(--acc-ink); font-weight: 800; font-size: 17px; text-transform: uppercase; letter-spacing: .03em; }
 #spec { right: 24px; top: 268px; }
 
@@ -152,8 +154,8 @@ body.sc-brb #banner { left: auto; right: 64px; top: 96px; width: 440px; }
 /* ---------- chat ---------- */
 #chat { right: 24px; bottom: 262px; width: 400px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; transition: right .42s var(--ease), bottom .42s var(--ease), width .42s var(--ease), clip-path .28s, opacity .2s; clip-path: none; }
 body.menu #chat { right: 40px; bottom: 120px; width: 460px; }
-.msg { max-width: 100%; display: flex; background: var(--panel); font-family: 'Barlow'; font-weight: 500; font-size: 17px; line-height: 1.3; }
-.msg .who { flex: none; display: flex; align-items: center; padding: 0 9px; font-family: 'BarlowC'; font-weight: 800; font-size: 17px; text-transform: uppercase; letter-spacing: .03em; background: var(--ink2); }
+.msg { max-width: 100%; display: flex; background: var(--panel); font-family: var(--f2); font-weight: 500; font-size: 17px; line-height: 1.3; }
+.msg .who { flex: none; display: flex; align-items: center; padding: 0 9px; font-family: var(--f1); font-weight: 800; font-size: 17px; text-transform: uppercase; letter-spacing: .03em; background: var(--ink2); }
 .msg[hidden] { display: none; }
 .msg .who { max-width: 170px; }
 .msg .who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -184,11 +186,11 @@ body.board #dim { opacity: 1; }
 #board th { text-align: right; font-weight: 800; font-size: 15px; letter-spacing: .08em; color: var(--dim); padding: 2px 10px; }
 #board th:first-child { text-align: left; }
 #board td { text-align: right; padding: 4px 10px; }
-#board td:first-child { text-align: left; font-family: 'Barlow'; font-weight: 600; }
+#board td:first-child { text-align: left; font-family: var(--f2); font-weight: 600; }
 #board tr.me td { background: var(--acc); color: var(--acc-ink); }
 #board tr.sep td { padding: 0; height: 10px; }
 #board tr.team th { color: var(--paper); text-align: left; padding-top: 6px; }
-#board .src { font-family: 'Barlow'; font-size: 13px; color: var(--dim); }
+#board .src { font-family: var(--f2); font-size: 13px; color: var(--dim); }
 #board .timer { height: 4px; background: var(--ink2); }
 #board .timer b { display: block; height: 100%; width: 100%; background: var(--acc); transform-origin: left; }
 #board:not(.off) .timer b { animation: drain 12s linear forwards; }
@@ -211,21 +213,21 @@ body.board #dim { opacity: 1; }
 #fiche .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 32px; }
 #fiche .gt { font-weight: 800; font-size: 24px; text-transform: uppercase; color: var(--acc); border-bottom: 3px solid var(--acc); margin-bottom: 4px; }
 #fiche .fr { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; padding: 5px 0; animation: rowIn .3s var(--ease) both; animation-delay: var(--d); }
-#fiche .l { font-family: 'Barlow'; font-weight: 600; font-size: 17px; }
+#fiche .l { font-family: var(--f2); font-weight: 600; font-size: 17px; }
 #fiche .v { font-weight: 800; font-size: 21px; text-align: right; line-height: 1.1; }
 #fiche .gauge { position: relative; align-self: center; height: 7px; background: linear-gradient(var(--dim), var(--dim)) 50% / 2px 100% no-repeat, var(--ink2); }
 #fiche .gauge b { position: absolute; top: 0; bottom: 0; background: var(--dim); animation: grow .6s var(--ease) both; animation-delay: calc(var(--d) + 150ms); }
 #fiche .up .gauge b { left: 50%; background: var(--acc); transform-origin: left; }
 #fiche .down .gauge b { right: 50%; background: var(--loss); transform-origin: right; }
 @keyframes grow { from { transform: scaleX(0); } }
-#fiche .u { font-family: 'Barlow'; font-weight: 600; font-size: 14px; color: var(--dim); min-width: 96px; text-align: right; }
+#fiche .u { font-family: var(--f2); font-weight: 600; font-size: 14px; color: var(--dim); min-width: 96px; text-align: right; }
 #fiche .cnt { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-#fiche .cnt span { background: var(--ink2); padding: 3px 9px; font-family: 'Barlow'; font-weight: 600; font-size: 15px; }
-#fiche .cnt b { font-family: 'BarlowC'; font-weight: 800; font-size: 18px; }
-#fiche .ft { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 24px; font-family: 'Barlow'; font-weight: 600; font-size: 18px; }
+#fiche .cnt span { background: var(--ink2); padding: 3px 9px; font-family: var(--f2); font-weight: 600; font-size: 15px; }
+#fiche .cnt b { font-family: var(--f1); font-weight: 800; font-size: 18px; }
+#fiche .ft { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 24px; font-family: var(--f2); font-weight: 600; font-size: 18px; }
 #fiche .ft b { font-weight: 800; font-size: 22px; color: var(--acc); }
 #fiche .notes { display: flex; align-items: baseline; gap: 14px; }
-#fiche .src { font-family: 'Barlow'; font-size: 13px; color: var(--dim); }
+#fiche .src { font-family: var(--f2); font-size: 13px; color: var(--dim); }
 #fiche .timer { height: 4px; background: var(--ink2); }
 #fiche .timer b { display: block; height: 100%; background: var(--acc); transform-origin: left; }
 #fiche:not(.off) .timer b { animation: drain 15s linear forwards; }
@@ -248,14 +250,14 @@ body.sc-brb.fiche #scene .cmds { visibility: hidden; }
 #menu .form i { width: 26px; height: 26px; }
 #menu .last { display: flex; flex-direction: column; }
 #menu .last .row { padding: 6px 0; border-bottom: 2px solid var(--ink2); font-size: 20px; font-weight: 700; }
-#menu .q { grid-column: 1 / -1; background: var(--ink2); padding: 10px 14px; font-family: 'Barlow'; font-weight: 600; font-size: 20px; }
+#menu .q { grid-column: 1 / -1; background: var(--ink2); padding: 10px 14px; font-family: var(--f2); font-weight: 600; font-size: 20px; }
 #menu .q .cap { display: block; margin-bottom: 2px; }
 
 /* ---------- modules à la demande (chat) ---------- */
 #pop { left: 360px; top: 560px; min-width: 300px; max-width: 540px; }
 #pop .inner { padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
 #pop canvas { background: #39404a; display: block; }
-#pop .code { font-family: 'Barlow'; font-weight: 600; font-size: 15px; color: var(--paper); background: var(--ink2); padding: 6px 8px; }
+#pop .code { font-family: var(--f2); font-weight: 600; font-size: 15px; color: var(--paper); background: var(--ink2); padding: 6px 8px; }
 #pop .form i { width: 30px; height: 30px; }
 
 /* ---------- divers ---------- */
@@ -295,10 +297,10 @@ body.sc-prive.nocam #scene { clip-path: none; }
 #sceneIn .head { display: flex; }
 #sceneIn .head .tag { height: 34px; font-size: 22px; padding: 0 14px; }
 #sceneIn .title { margin-top: 18px; font-weight: 800; font-size: 150px; line-height: .86; text-transform: uppercase; letter-spacing: -.01em; animation: swap .5s var(--ease) both; }
-#sceneIn .sub { margin-top: 14px; font-family: 'Barlow'; font-weight: 600; font-size: 30px; color: var(--dim); }
+#sceneIn .sub { margin-top: 14px; font-family: var(--f2); font-weight: 600; font-size: 30px; color: var(--dim); }
 #sceneIn .away { margin-top: 28px; display: flex; align-items: baseline; gap: 16px; }
 #sceneIn .clock { font-weight: 800; font-size: 72px; color: var(--acc); }
-#sceneIn .cmds { position: absolute; left: 0; top: 900px; font-family: 'Barlow'; font-weight: 600; font-size: 22px; color: var(--paper); white-space: nowrap; }
+#sceneIn .cmds { position: absolute; left: 0; top: 900px; font-family: var(--f2); font-weight: 600; font-size: 22px; color: var(--paper); white-space: nowrap; }
 body.sc-prive #sceneIn .cmds { top: 830px; }
 #sceneIn .cmds .cap { margin-right: 10px; }
 
@@ -405,7 +407,7 @@ body.sc-prive #demo, body.sc-brb #demo { left: auto; right: 64px; top: 40px; }
 #follow .ft { min-width: 0; flex: 1; }
 #follow .t { font-weight: 800; font-size: 32px; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #follow .t b { color: var(--c); font-weight: 800; }
-#follow .s { font-family: 'Barlow'; font-weight: 600; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#follow .s { font-family: var(--f2); font-weight: 600; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #follow .shine { position: absolute; inset: 0 auto 0 0; width: 90px; transform: translateX(-140px) skewX(-20deg); background: linear-gradient(90deg, transparent, var(--c), transparent); opacity: .35; }
 #follow:not(.off) .tape { animation: tapeRun 1.2s linear infinite; }
 #follow:not(.off) svg { animation: beat .9s var(--ease) 3; }
@@ -435,7 +437,7 @@ body:is(.sc-brb, .sc-prive) #follow .t { font-size: 38px; }
 #recap .tls { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 8px; }
 #recap .tl { background: var(--ink2); padding: 8px 14px 9px; animation: rowIn .35s var(--ease) both; }
 #recap .tl b { display: block; font-weight: 800; font-size: 36px; line-height: 1; white-space: nowrap; }
-#recap .tl span { font-family: 'Barlow'; font-weight: 600; font-size: 16px; color: var(--dim); }
+#recap .tl span { font-family: var(--f2); font-weight: 600; font-size: 16px; color: var(--dim); }
 #recap .tl.main { background: var(--acc); color: var(--acc-ink); }
 #recap .tl.main span { color: inherit; }
 #recap .bars { display: flex; align-items: flex-end; gap: 4px; height: 96px; margin-top: 4px; }
@@ -445,14 +447,14 @@ body:is(.sc-brb, .sc-prive) #follow .t { font-size: 38px; }
 #recap .rb.w i, #recap .lg .w { background: var(--acc); }
 #recap .rb.l i, #recap .lg .l { background: var(--loss); }
 @keyframes growY { from { transform: scaleY(0); } }
-#recap .lg { display: flex; gap: 18px; margin-top: 6px; font-family: 'Barlow'; font-weight: 600; font-size: 15px; color: var(--dim); }
+#recap .lg { display: flex; gap: 18px; margin-top: 6px; font-family: var(--f2); font-weight: 600; font-size: 15px; color: var(--dim); }
 #recap .lg i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; }
 #recap .mid { display: flex; flex-wrap: wrap; gap: 14px 44px; }
 #recap .sd { display: flex; flex-direction: column; gap: 2px; }
 #recap .sd em { font-style: normal; color: var(--acc); }
 #recap .mks { display: flex; flex-wrap: wrap; gap: 6px; max-width: 200px; }
 #recap .mk { font-weight: 800; font-size: 20px; padding: 1px 10px; background: var(--acc); color: var(--acc-ink); }
-#recap .src { font-family: 'Barlow'; font-size: 14px; color: var(--dim); }
+#recap .src { font-family: var(--f2); font-size: 14px; color: var(--dim); }
 #recap .timer { height: 4px; background: var(--ink2); }
 #recap .timer b { display: block; height: 100%; background: var(--acc); transform-origin: left; }
 #recap:not(.off) .timer b { animation: drain 20s linear forwards; }

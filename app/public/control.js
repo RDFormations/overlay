@@ -1,7 +1,7 @@
 // Page Réglages : ce qu'on change entre deux lives. Les actions du live sont dans live.js.
 import { $, all, api, clean, cur, esc, fill, html, onChange, onClick, RULE_TXT, setText, start, streamerOn, toast } from './admin.js';
 import { mountTabs } from './tabs.js';
-import { THEMES } from '/shared/themes.js';
+import { THEMES, STYLES } from '/shared/themes.js';
 import { NB, STATIC, nbText, nbMessage } from '/shared/nightbot-commands.js';
 
 mountTabs($('tabs'));
@@ -9,8 +9,11 @@ const list = (v) => v.split(/[,\n]/).map((x) => x.trim()).filter(Boolean);
 const pick = (el, v) => { if (document.activeElement !== el) el.value = String(v); };
 
 // ---------- Écran, thème, bandeau, musique ----------
+$('styles').innerHTML = STYLES.map((t) => `<button data-style-id="${t.id}"><img src="styles/${t.id}.jpg" alt="" width="480" height="270"><span>${t.label}</span><span class="hint">${t.note}</span></button>`).join('');
 $('themes').innerHTML = THEMES.map((t) => `<button data-theme-id="${t.id}"><span class="sw" aria-hidden="true">${t.colors.map((c) => `<i style="background:${c}"></i>`).join('')}</span><b>${t.label}</b><span class="hint">${t.note}</span></button>`).join('');
 function renderScreen(s) {
+  for (const b of all('[data-style-id]')) b.setAttribute('aria-pressed', String(b.dataset.styleId === s.style));
+  $('themeCard').hidden = s.style !== 'origine';
   for (const b of all('[data-theme-id]')) b.setAttribute('aria-pressed', String(b.dataset.themeId === s.theme));
   for (const el of all('[data-module]')) el.checked = s.modules?.[el.dataset.module] !== false;
   for (const el of all('[data-scene-text]')) fill(el, s.scenes?.[el.dataset.sceneText]);
@@ -25,6 +28,7 @@ function renderScreen(s) {
   $('mergeAccounts').checked = s.mergeAccounts;
   pick($('transition'), s.transition?.style || 'bandes');
   pick($('spotifySeconds'), s.modules?.spotifySeconds || 0);
+  pick($('firstDelay'), s.modules?.firstDelay ?? 3);
   pick($('chatSeconds'), s.modules?.chatSeconds || 0);
   const t = s.spotify;
   $('songTxt').textContent = s.modules?.spotify === false && !s.modules?.youtube ? 'Coupé' : t ? `${t.playing ? 'En lecture' : 'En pause'} : ${t.title}${t.artist ? ` · ${t.artist}` : ''}` : 'Rien en lecture';
@@ -273,6 +277,7 @@ onClick({
     await navigator.clipboard.writeText(b.dataset.copy);
     toast(b.closest('#sceneList') ? 'Adresse copiée' : b.hasAttribute('data-site') ? 'Copié : colle-le dans « Message » sur nightbot.tv' : 'Copié : colle-le dans ton chat Twitch');
   },
+  '[data-style-id]': (b) => api('settings', { style: b.dataset.styleId }),
   '[data-theme-id]': (b) => api('settings', { theme: b.dataset.themeId }),
   '#addFg': async () => {
     const app = cur.R?.foreground?.app;
@@ -324,6 +329,7 @@ onChange({
   '[data-bk]': (el) => save(el, { banner: { item: { id: el.closest('.bn').dataset.id, [el.dataset.bk]: el.type === 'checkbox' ? el.checked : el.value } } }, 'Bandeau mis à jour'),
   '#transition': (el) => save(el, { transition: el.value }, 'Animation mise à jour'),
   '#spotifySeconds': (el) => save(el, { modules: { spotifySeconds: Number(el.value) } }, 'Affichage de la musique mis à jour'),
+  '#firstDelay': (el) => save(el, { modules: { firstDelay: Number(el.value) } }),
   '#chatSeconds': (el) => save(el, { modules: { chatSeconds: Number(el.value) } }, 'Durée des messages mise à jour'),
   '#liveOp': (el) => save(el, { modules: { liveOpacity: Number(el.value) / 100 } }),
   '#clipsOn': (el) => save(el, { clips: { on: el.checked } }),

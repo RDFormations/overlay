@@ -103,7 +103,10 @@ function render(s) {
   const liveRound = g?.roundPhase === 'live';
   const mods = s.modules || { chat: true, cam: true, stats: true };
   document.body.classList.toggle('faceit', faceit);
-  document.documentElement.dataset.theme = params.get('theme') || s.theme || 'tactique';
+  // Les thèmes de couleur vont avec le style d'origine ; les autres styles ont leurs propres couleurs
+  const style = params.get('style') || s.style || 'origine';
+  document.documentElement.dataset.style = style;
+  document.documentElement.dataset.theme = style === 'origine' ? params.get('theme') || s.theme || 'tactique' : '';
   // Transparence pendant que le streamer joue : round live, en vie, pas en spectate
   const playing = !AWAY && mods.liveFade !== false && screen === 'live' && liveRound && !g?.spectating;
   document.body.classList.toggle('playing', playing);
@@ -139,6 +142,9 @@ function render(s) {
   show('rail', railOn);
   $('rail').classList.toggle('spec', !!g?.spectating);
   if (railOn) renderRail(s, faceit);
+  // Style Compact : le bloc de stats est posé sur la cam, la musique et l'alerte montent d'autant
+  const railLeft = style === 'compact';
+  document.body.style.setProperty('--up', railLeft && railOn ? `${$('rail').offsetHeight + 6}px` : '0px');
 
   // ----- toast fin de round
   const t = s.toast;
@@ -152,7 +158,7 @@ function render(s) {
   renderProno(s, screen, liveRound);
 
   // ----- colonne de droite empilée : rail → toast → prono, puis le chat se réduit
-  const column = AWAY ? { extra: 0, y: 0 } : stackRight(screen);
+  const column = AWAY ? { extra: 0, y: 0 } : stackRight(screen, railLeft);
 
   // ----- chat
   show('chat', mods.chat);
@@ -446,8 +452,8 @@ function renderRail(s, faceit) {
     html = `<div class="head"><span class="tag">Faceit</span><span class="tag ghost">${f.level != null ? 'Lvl ' + f.level : '—'}</span></div>
       <div><span class="big num">${fmt(f.elo)}</span><span class="unit">ELO</span></div>
       ${se.open
-        ? `<div class="row"><span class="cap">Session</span><span class="val">${se.wins}-${se.losses}${se.eloDelta != null ? ` <span style="color:var(--acc)">${se.eloDelta >= 0 ? '+' : ''}${se.eloDelta}</span>` : ''}</span></div>`
-        : `<div class="row"><span class="cap">Session</span><span class="val" style="color:var(--dim)">fermée</span></div>`}
+        ? `<div class="row r-form"><span class="cap">Session</span><span class="val">${se.wins}-${se.losses}${se.eloDelta != null ? ` <span style="color:var(--acc)">${se.eloDelta >= 0 ? '+' : ''}${se.eloDelta}</span>` : ''}</span></div>`
+        : `<div class="row r-form"><span class="cap">Session</span><span class="val" style="color:var(--dim)">fermée</span></div>`}
       ${f.elo == null ? '<div class="note">Faceit pas encore chargé</div>' : ''}`;
   } else {
     const p = s.premier;
@@ -457,9 +463,9 @@ function renderRail(s, faceit) {
     else if (p.privacy === 'private' && !p.form?.length) html = `${head}<div><span class="big num">${fmt(p.rating)}</span><span class="unit">CS</span></div><div class="note">Profil Leetify privé</div>`;
     else {
       html = `${head}<div><span class="big num">${fmt(p.rating)}</span><span class="unit">CS</span></div>
-        ${p.form?.length ? `<div class="row">${formHtml(p.form)}<span class="val">${p.wins}-${p.losses}</span></div>` : '<div class="note">Pas encore de forme</div>'}
-        ${p.leetifyAvg != null ? `<div class="row"><span class="cap">Leetify moy.</span><span class="val">${signed(p.leetifyAvg)}</span></div>` : ''}
-        ${p.lastMatch ? `<div class="row"><span class="cap">Dernière</span><span class="val">${esc(mapName(p.lastMatch.map))} ${p.lastMatch.score ? p.lastMatch.score.join('-') : ''}</span></div>` : ''}`;
+        ${p.form?.length ? `<div class="row r-form">${formHtml(p.form)}<span class="val">${p.wins}-${p.losses}</span></div>` : '<div class="note">Pas encore de forme</div>'}
+        ${p.leetifyAvg != null ? `<div class="row r-avg"><span class="cap">Leetify moy.</span><span class="val">${signed(p.leetifyAvg)}</span></div>` : ''}
+        ${p.lastMatch ? `<div class="row r-last"><span class="cap">Dernière</span><span class="val">${esc(mapName(p.lastMatch.map))} ${p.lastMatch.score ? p.lastMatch.score.join('-') : ''}</span></div>` : ''}`;
     }
   }
   if (s.games?.defi) html += `<div class="defi">Défi · ${esc(s.games.defi.text)}</div>`;
@@ -475,10 +481,10 @@ function renderRail(s, faceit) {
 }
 
 // Place toast et prono sous le rail. Renvoie le nombre de modules ajoutés et le premier pixel libre dessous.
-function stackRight(screen) {
+function stackRight(screen, railLeft) {
   let y = 300;
   let extra = 0;
-  if (!$('rail').classList.contains('off')) y += $('rail').offsetHeight + 10;
+  if (!railLeft && !$('rail').classList.contains('off')) y += $('rail').offsetHeight + 10;
   for (const id of ['toast', 'prono']) {
     const el = $(id);
     if (el.classList.contains('off')) continue;

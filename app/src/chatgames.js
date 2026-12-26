@@ -187,18 +187,28 @@ export class ChatGames extends EventEmitter {
       if (this.cfg.mapPool.includes(m)) { this.vote.votes.set(user, m); ch = true; }
     } else if (cmd === 'q' && arg) {
       if (this.questions.length < 50 && !this.questions.some((q) => q.user === msg.displayName)) {
-        this.questions.push({ id: msg.id, user: msg.displayName, text: arg.slice(0, 140) });
+        this.questions.push({ id: msg.id, login: user, user: msg.displayName, text: arg.slice(0, 140) });
         ch = true;
       }
     } else if (cmd === 'defi' && arg) {
       if (this.defis.length < 50 && !this.defis.some((q) => q.user === msg.displayName)) {
-        this.defis.push({ id: msg.id, user: msg.displayName, text: arg.slice(0, 80) });
+        this.defis.push({ id: msg.id, login: user, user: msg.displayName, text: arg.slice(0, 80) });
         ch = true;
       }
     } else if (cmd in MIXED) {
       this.emit('mixed', cmd);
     }
     if (ch) this.emit('change');
+  }
+  // Message supprimé, viewer banni ou chat vidé : sa question et son défi partent, même déjà affichés
+  forget({ id, user }) {
+    if (!id && !user) return; // chat vidé : la file du streamer reste
+    const keep = (x) => (id ? x.id !== id : x.login !== user);
+    this.questions = this.questions.filter(keep);
+    this.defis = this.defis.filter(keep);
+    if (this.shownQuestion && !keep(this.shownQuestion)) this.shownQuestion = null;
+    if (this.activeDefi && !keep(this.activeDefi)) this.activeDefi = null;
+    this.emit('change');
   }
   // Pour control.html
   moderate(kind, id, action) {

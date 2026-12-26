@@ -8,4 +8,12 @@ export const THEMES = [
   { id: 'retro', label: 'Rétro', note: 'Écran vert, lignes de balayage', colors: ['#04120a', '#5dff8f', '#ffb547', '#d6ffe2'] },
   { id: 'papier', label: 'Papier', note: 'Fond clair, encre rouge', colors: ['#f4f0e6', '#d92b1f', '#c24a00', '#17150f'] },
 ];
+// Styles : mise en page, police et formes différentes (public/styles.css). Les thèmes ci-dessus vont avec « origine ».
+export const STYLES = [
+  { id: 'origine', label: "D'origine", note: 'Blocs pleins, angles coupés, six thèmes de couleur' },
+  { id: 'antenne', label: 'Antenne', note: 'Habillage de chaîne sport : bandeaux bleu nuit, étiquettes blanches, nom sous la cam' },
+  { id: 'epure', label: 'Épuré', note: 'Sans cadre : du texte fin posé sur le jeu, avec une ombre pour rester lisible' },
+  { id: 'compact', label: 'Compact', note: 'Tes stats posées sur la cam, le côté droit du jeu reste libre' },
+];
+export const styleId = (x) => (STYLES.some((t) => t.id === x) ? x : 'origine');
 export const themeId = (x) => (THEMES.some((t) => t.id === x) ? x : 'tactique');

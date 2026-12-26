@@ -13,7 +13,7 @@ import { Recap } from './recap.js';
 import { Audience } from './audience.js';
 import { LiveShow } from './liveshow.js';
 import { StreamDelay } from './delay.js';
-import { themeId } from '../shared/themes.js';
+import { themeId, styleId } from '../shared/themes.js';
 import { Foreground } from './regie/foreground.js';
 import { Obs } from './regie/obs.js';
 import { Streamlabs } from './regie/streamlabs.js';
@@ -46,6 +46,7 @@ export class Hub extends EventEmitter {
     this.games.delaySec = () => this.delay.effective;
     this.delay.on('change', () => this.changed());
     this.chat = [];
+    this.held = []; // premiers messages en attente, pas encore montrés
     this.chatLog = []; // historique plus long pour l'onglet chat du panneau (pas envoyé à l'overlay)
     this.premierByAccount = {};
     this.leetifyRaw = {}; // compte → { profile, matches, steam64 }, tel que reçu
@@ -70,7 +71,7 @@ export class Hub extends EventEmitter {
       this.twitch.on('message', (m) => this.onChat(m));
       this.twitch.on('notice', (n) => this.live.onNotice(n));
       this.twitch.on('status', (ok) => { this.chatStatus = ok; this.changed(); });
-      this.twitch.on('clear', (line) => this.onClear(line));
+      this.twitch.on('clear', (c) => this.onClear(c));
     }
 
     this.gsi.on('change', () => { this.watchAccount(); this.recap.onGame(this.gsi); this.watchMap(); this.clips.onGame(); this.showReadyBoard(); this.changed(); });
@@ -121,8 +122,7 @@ export class Hub extends EventEmitter {
   // ---------- Chat ----------
   onChat(m) {
     m = { ...m, ts: Date.now() };
-    this.chat.push(m);
-    if (this.chat.length > 30) this.chat.splice(0, this.chat.length - 30);
+    this.toOverlay(m);
     const entry = { ...m };
     this.chatLog.push(entry);
     if (this.chatLog.length > 200) this.chatLog.splice(0, this.chatLog.length - 200);
@@ -131,19 +131,37 @@ export class Hub extends EventEmitter {
     this.live.onChat(m);
     this.changed();
   }
-  onClear(line) {
-    const id = /target-msg-id=([^; ]+)/.exec(line)?.[1];
-    if (id) {
-      this.chat = this.chat.filter((m) => m.id !== id);
-      for (const m of this.chatLog) if (m.id === id) m.deleted = true;
-      this.emit('chatlog', { type: 'delete', id });
-    } else {
-      const user = / CLEARCHAT #\S+ :(\S+)/.exec(line)?.[1];
-      this.chat = user ? this.chat.filter((m) => m.user.toLowerCase() !== user.toLowerCase()) : [];
-      this.live.forget(user);
-      for (const m of this.chatLog) if (!user || m.user.toLowerCase() === user.toLowerCase()) m.deleted = true;
-      this.emit('chatlog', { type: 'clear', user: user || null });
+  // Montre le message dans l'overlay. Le tout premier message d'un viewer attend quelques secondes :
+  // si Nightbot ou un modo le supprime entre-temps, il n'apparaît jamais.
+  toOverlay(m) {
+    const wait = (this.settings.data.modules.firstDelay ?? 3) * 1000;
+    const isNew = m.isFirstMessage && m.role === 'viewer';
+    if (wait > 0 && (isNew || this.held.some((h) => h.user === m.user))) { // la suite de ses messages attend aussi, dans l'ordre
+      this.held.push(m);
+      setTimeout(() => {
+        if (!this.held.includes(m)) return;
+        this.held = this.held.filter((h) => h !== m);
+        this.pushChat({ ...m, ts: Date.now() });
+        this.changed();
+      }, wait).unref();
+      return;
     }
+    this.pushChat(m);
+  }
+  pushChat(m) {
+    this.chat.push(m);
+    if (this.chat.length > 30) this.chat.splice(0, this.chat.length - 30);
+  }
+  // { id, user } : un message supprimé. { user } : viewer exclu ou banni. { user: null } : chat vidé.
+  onClear({ id, user }) {
+    const gone = (m) => (id ? m.id === id : !user || m.user.toLowerCase() === user);
+    this.chat = this.chat.filter((m) => !gone(m));
+    this.held = this.held.filter((m) => !gone(m));
+    for (const m of this.chatLog) if (gone(m)) m.deleted = true;
+    this.games.forget({ id, user });
+    if (id) this.live.unsay(user);
+    else this.live.forget(user);
+    this.emit('chatlog', id ? { type: 'delete', id } : { type: 'clear', user });
     this.changed();
   }
   onMixed(cmd) {
@@ -360,6 +378,7 @@ export class Hub extends EventEmitter {
       demo: this.demo,
       streamerName: this.config.streamerName || acc?.label || '',
       queue: s.queue,
+      style: styleId(s.style),
       theme: themeId(s.theme),
       streamerMode: !!s.streamerMode,
       delay: this.delay.status(),
