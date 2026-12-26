@@ -31,6 +31,8 @@
         <label class="tog"><input type="checkbox" data-module="stats"> Stats</label>
         <label class="tog"><input type="checkbox" data-module="cam"> Cadre de la cam</label>
         <label class="tog"><input type="checkbox" data-module="chat"> Chat</label>
+        <label class="tog"><input type="checkbox" data-module="viewers"> Nombre de viewers, sur le cadre de la cam</label>
+        <label class="tog"><input type="checkbox" data-module="recap"> Récap dès la fin de la game (tes stats lues dans CS2)</label>
         <label class="tog"><input type="checkbox" data-module="fiche"> Fiche de la game après le tableau de fin de map</label>
       </div>
       <div class="card">
@@ -91,12 +93,42 @@
         <div class="btns"><button id="bannerAdd" class="primary">Ajouter un bandeau</button></div>
       </div>
       <div class="card">
-        <h2>Spotify</h2>
-      <label class="tog"><input type="checkbox" data-module="spotify"> Afficher la musique en cours, au-dessus de la cam</label>
+        <h2>Musique en cours</h2>
+      <p class="hint">Affichée au-dessus de la cam, et donnée par !song.</p>
+      <label class="tog"><input type="checkbox" data-module="spotify"> Spotify</label>
+      <label class="tog"><input type="checkbox" data-module="youtube"> YouTube (navigateur)</label>
+      <p class="hint">Attention : Windows ne dit pas de quel site vient la vidéo. Avec YouTube activé, le titre de <b>toute</b> vidéo lue dans ton navigateur peut s'afficher en live.</p>
       <label class="field">Elle reste à l'écran
         <select id="spotifySeconds"><option value="0">Pendant tout le morceau</option><option value="10">10 secondes à chaque nouveau titre</option><option value="20">20 secondes à chaque nouveau titre</option><option value="30">30 secondes à chaque nouveau titre</option></select></label>
       <p class="hint" id="songTxt"></p>
-      <p class="hint">Rien à connecter : l'appli lit le titre dans Windows. Il faut l'application Spotify sur ce PC (pas le site web, ni ton téléphone). En pause, le module se cache.</p>
+      <p class="hint">Rien à connecter : l'appli lit le titre dans Windows. Pour Spotify, il faut l'application sur ce PC. Le lien de ta playlist YouTube se colle dans la page <a href="/live.html#plBox">Live</a>. En pause, le module se cache.</p>
+      </div>
+    </section>
+
+    <section id="alertes" data-tab="Alerte de follow" data-note="Texte, couleur, son">
+      <h1>Alerte de follow</h1>
+      <div class="card">
+        <h2>À l'écran</h2>
+        <label class="tog"><input type="checkbox" data-alert="on"> Afficher une alerte à chaque nouveau follow</label>
+        <div class="row2">
+          <label class="field">Ligne du haut<input data-alert="title" maxlength="40"></label>
+          <label class="field">Ligne du bas (vide = aucune)<input data-alert="text" maxlength="40"></label>
+          <label class="field">Couleur<select data-alert="color"><option value="theme">Celle du thème</option><option value="violet">Violet</option><option value="rose">Rose</option><option value="rouge">Rouge</option><option value="vert">Vert</option><option value="bleu">Bleu</option></select></label>
+          <label class="field">Place<select data-alert="place"><option value="cam">Au-dessus de la cam</option><option value="centre">En haut, au centre, en grand</option></select></label>
+          <label class="field">Durée<select data-alert="seconds"><option value="4">4 secondes</option><option value="6">6 secondes</option><option value="8">8 secondes</option><option value="12">12 secondes</option></select></label>
+          <label class="field">Son<select data-alert="sound"><option value="aucun">Aucun</option><option value="ding">Ding</option><option value="arcade">Arcade</option><option value="grave">Grave</option></select></label>
+          <label class="field">Volume du son, de 0 à 100<input type="number" min="0" max="100" step="5" data-alert="volume"></label>
+        </div>
+        <p class="hint">Écris <b>{pseudo}</b> là où tu veux le nom du viewer, dans l'une ou l'autre ligne.</p>
+        <label class="tog"><input type="checkbox" data-alert="wait"> Attendre la fin du round</label>
+        <div class="btns"><button id="followTest" class="primary">Tester l'alerte</button></div>
+      </div>
+      <div class="card">
+        <h2>Compte Twitch</h2>
+        <p id="followTxt" class="big"></p>
+        <p class="hint" id="followHint"></p>
+        <div class="btns"><a class="btn" href="/setup.html#twitch">Connexion Twitch</a></div>
+        <p class="hint">Si tu utilises déjà les alertes de Streamlabs, coupe les follows d'un des deux côtés pour ne pas les voir en double.</p>
       </div>
     </section>
 
@@ -259,6 +291,9 @@
       <tbody id="accounts"></tbody>
     </table>
     <div class="btns"><button id="addAcc">Ajouter un compte</button><button id="saveAcc" class="primary">Enregistrer les comptes</button></div>
+        <label class="tog"><input type="checkbox" id="autoAccount"> Changer de compte tout seul selon le compte Steam ouvert dans CS2</label>
+        <label class="tog"><input type="checkbox" id="mergeAccounts"> Compter aussi les games des autres comptes dans les stats du premier</label>
+        <p class="hint">Il faut le Steam64 de chaque compte. Le premier de la liste est ton main : sa forme, sa moyenne Leetify et ses dernières games incluent alors celles du smurf. Son rang Premier et ses notes de profil restent les siens.</p>
       </div>
       <div class="card">
         <h2>Souris, écran et viseur</h2>

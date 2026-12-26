@@ -1,8 +1,13 @@
 # Titre en cours dans Spotify, lu dans la session multimédia de Windows (celle des touches lecture/pause).
-# Seule la session de Spotify est lue : rien du navigateur ni des autres lecteurs.
+# Spotify, et le navigateur seulement si le streamer l'a activé (Windows ne dit pas de quel site vient la vidéo).
+# Ce qui joue passe avant ce qui est en pause ; à égalité, Spotify d'abord.
 # Une ligne par changement : JSON en UTF-8 puis base64 (la console Windows abîme les accents).
 $ErrorActionPreference = 'SilentlyContinue'
 $parentId = __PID__
+$useSpotify = __SPOTIFY__
+$useBrowser = __BROWSER__
+# 308046B0AF4A39CB : identifiant de Firefox dans Windows
+$browsers = 'chrome|msedge|firefox|308046B0AF4A39CB|brave|opera|vivaldi'
 function Send($o) {
   $json = $o | ConvertTo-Json -Compress
   [Console]::Out.WriteLine([Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json)))
@@ -55,10 +60,19 @@ while ($true) {
   $o = $null; $props = $null
   if ($manager) {
     try {
-      $s = $manager.GetSessions() | Where-Object { $_.SourceAppUserModelId -match 'spotify' } | Select-Object -First 1
+      $s = $null; $source = 'spotify'; $best = 9
+      foreach ($x in $manager.GetSessions()) {
+        $id = [string]$x.SourceAppUserModelId
+        $isSpotify = $id -match 'spotify'
+        if ($isSpotify) { if (-not $useSpotify) { continue } } elseif (-not $useBrowser -or $id -notmatch $browsers) { continue }
+        $rank = 0
+        if ([string]$x.GetPlaybackInfo().PlaybackStatus -ne 'Playing') { $rank += 2 }
+        if (-not $isSpotify) { $rank += 1 }
+        if ($rank -lt $best) { $best = $rank; $s = $x; $source = $(if ($isSpotify) { 'spotify' } else { 'navigateur' }) }
+      }
       if ($s) {
         $props = Wait-Op ($s.TryGetMediaPropertiesAsync()) $propsType
-        $o = @{ open = $true; playing = ([string]$s.GetPlaybackInfo().PlaybackStatus -eq 'Playing'); title = [string]$props.Title; artist = [string]$props.Artist; album = [string]$props.AlbumTitle }
+        $o = @{ open = $true; playing = ([string]$s.GetPlaybackInfo().PlaybackStatus -eq 'Playing'); title = [string]$props.Title; artist = [string]$props.Artist; album = [string]$props.AlbumTitle; source = $source }
         $tl = $s.GetTimelineProperties()
         if ($tl -and $tl.EndTime.TotalMilliseconds -gt 0) {
           $o.duration = [long]$tl.EndTime.TotalMilliseconds
@@ -68,7 +82,10 @@ while ($true) {
       }
     } catch { $o = $null; $props = $null }
   }
-  if (-not $o -or -not $o.title) { $o = Read-Window; $props = $null }
+  if (-not $o -or -not $o.title) {
+    $props = $null
+    if ($useSpotify) { $o = Read-Window } else { $o = @{ open = $false } }
+  }
   $track = "$($o.title)|$($o.artist)"
   if ($track -ne $lastTrack) { $lastTrack = $track; $age = 0; $lastCover = '' }
   $sig = "$track|$($o.open)|$($o.playing)|$($o.position)|$($o.duration)|$($o.at)"

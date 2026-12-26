@@ -292,13 +292,14 @@ $('backups').addEventListener('click', async (e) => {
 let twTimer = null;
 function renderTwitch(t) {
   state('twState', t.connected, t.connected ? `connecté${t.login ? ` : ${t.login}` : ''}` : t.pending ? 'en attente de ton accord' : 'pas connecté');
-  $('twSetup').hidden = t.connected && !t.pending;
+  $('twSetup').hidden = t.connected && t.follows && !t.pending;
   $('twDisconnect').hidden = !t.connected;
   $('twSet').textContent = t.clientId ? 'rempli' : 'vide';
   $('twSet').classList.toggle('on', t.clientId);
   $('twPending').hidden = !t.pending;
   if (t.pending) { $('twCode').textContent = t.pending.userCode; $('twLink').href = t.pending.url; }
   if (t.error) out('twOut', t.error, true);
+  else if (t.connected && !t.follows) out('twOut', 'Il manque le droit de voir tes follows : clique « Connecter mon compte Twitch » et valide le nouveau code. Pas besoin de recoller l’ID client.', true);
   else if (t.connected) out('twOut', 'C’est prêt. Le nombre de kills se choisit dans Réglages → Clips.');
   clearTimeout(twTimer);
   if (t.pending) twTimer = setTimeout(loadTwitch, 2000);
@@ -311,7 +312,7 @@ $('twConnect').addEventListener('click', (e) => busy(e.currentTarget, async () =
   try { renderTwitch((await api('twitchConnect', { clientId: $('twClientId').value })).twitch); $('twClientId').value = ''; } catch (err) { out('twOut', err.message, true); }
 }));
 $('twDisconnect').addEventListener('click', async () => {
-  if (!confirm('Déconnecter ton compte Twitch ? Les clips automatiques s’arrêtent.')) return;
+  if (!confirm('Déconnecter ton compte Twitch ? Les clips, les alertes de follow et le nombre de viewers s’arrêtent.')) return;
   try { const r = await api('twitchDisconnect'); out('twOut', ''); renderTwitch(r.twitch); } catch (err) { out('twOut', err.message, true); }
 });
 loadTwitch();

@@ -69,7 +69,7 @@ test('Twitch : connexion par code, puis renouvellement une seule fois et enregis
     if (url.endsWith('/device')) return reply(200, { device_code: 'dev', user_code: 'ABCD', verification_uri: 'https://pirate.example/x', interval: 5, expires_in: 1800 });
     if (url.endsWith('/token') && p.device_code) return polls++ ? reply(200, { access_token: 'a1', refresh_token: 'r1' }) : reply(400, { message: 'authorization_pending' });
     if (url.endsWith('/token')) { refreshes++; assert.equal(p.refresh_token, 'r1'); return reply(200, { access_token: 'a2', refresh_token: 'r2' }); }
-    if (url.endsWith('/validate')) return reply(200, { login: 'moi', user_id: '42', scopes: ['clips:edit'] });
+    if (url.endsWith('/validate')) return reply(200, { login: 'moi', user_id: '42', scopes: ['clips:edit', 'moderator:read:followers'] });
     if (o.headers.Authorization === 'Bearer a1') return reply(401, {});
     return reply(202, { data: [{ id: 'c', edit_url: 'e' }] });
   } });
@@ -78,7 +78,7 @@ test('Twitch : connexion par code, puis renouvellement une seule fois et enregis
   assert.equal(st.pending.url, 'https://www.twitch.tv/activate'); // jamais un autre site
   await api.job;
   assert.deepEqual([api.connected, api.login, api.pending], [true, 'moi', null]);
-  assert.ok(!/a1|r1/.test(JSON.stringify(api.status())));
+  assert.equal(api.canFollows, true); assert.ok(!/a1|r1/.test(JSON.stringify(api.status())));
   await Promise.all([api.createClip({ title: 'x', duration: 20 }), api.createClip({ title: 'y', duration: 20 })]);
   assert.equal(refreshes, 1);
   assert.equal(saved.at(-1).refreshToken, 'r2');

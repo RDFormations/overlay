@@ -120,6 +120,11 @@ function render(s) {
   $('camName').textContent = s.streamerName || '';
   $('camAcc').textContent = faceit ? 'Faceit' : s.activeAccount?.label || '';
 
+  const viewers = mods.viewers !== false ? s.audience?.viewers : null;
+  $('camView').hidden = viewers == null;
+  put('camView', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C6.5 5 2.6 9 1 12c1.600 3 5.500 7 11 7s9.400-4 11-7c-1.600-3-5.500-7-11-7zm0 11.500A4.500 4.500 0 1 1 12 7.500a4.500 4.500 0 0 1 0 9z"/></svg>${fmt(viewers)}`);
+
+  renderFollow(s);
   renderBanner(s);
   renderSong(s);
 
@@ -157,21 +162,24 @@ function render(s) {
 
   // ----- fin de map
   const trig = s.games?.trigger;
-  const boardOn = (SCENE === 'jeu' || SCENE === 'bureau') && !!s.lastScoreboard && !liveRound && (s.scoreboardVisible || trig?.module === 'scoreboard');
+  const recapOn = (SCENE === 'jeu' || SCENE === 'bureau') && !!s.recapVisible && !liveRound;
+  show('recap', recapOn);
+  if (recapOn) renderRecap(s.recap, s.recapAt);
+  const boardOn = !recapOn && (SCENE === 'jeu' || SCENE === 'bureau') && !!s.lastScoreboard && !liveRound && (s.scoreboardVisible || trig?.module === 'scoreboard');
   show('board', boardOn);
-  document.body.classList.toggle('board', boardOn && screen === 'gameover');
+  document.body.classList.toggle('board', (boardOn || recapOn) && screen === 'gameover');
   if (boardOn) renderBoard(s.lastScoreboard);
-  show('pending', !AWAY && screen === 'gameover' && !boardOn && Date.now() - gameoverAt < 4000);
+  show('pending', !AWAY && screen === 'gameover' && !boardOn && !recapOn && Date.now() - gameoverAt < 4000);
   if (screen === 'gameover' && !boardOn) setTimeout(() => show('pending', false), 4100);
 
   // ----- fiche de la dernière game (jamais en plein round, jamais par-dessus le tableau)
-  const ficheOn = !['prelive', 'fin'].includes(SCENE) && trig?.module === 'fiche' && !!s.fiche && !liveRound && !boardOn;
+  const ficheOn = !['prelive', 'fin'].includes(SCENE) && trig?.module === 'fiche' && !!s.fiche && !liveRound && !boardOn && !recapOn;
   show('fiche', ficheOn);
   document.body.classList.toggle('fiche', ficheOn);
   if (ficheOn) renderFiche(s, trig.until);
 
   // ----- menu
-  const menuOn = mods.stats && !ficheOn && (SCENE === 'prive' || SCENE === 'brb' || SCENE === 'prelive' || (SCENE === 'jeu' && screen === 'menu' && !boardOn));
+  const menuOn = mods.stats && !ficheOn && (SCENE === 'prive' || SCENE === 'brb' || SCENE === 'prelive' || (SCENE === 'jeu' && screen === 'menu' && !boardOn && !recapOn));
   show('menu', menuOn);
   if (menuOn) renderMenu(s, faceit);
 
@@ -184,7 +192,7 @@ function render(s) {
   if (SCENE === 'fin') { show('prono', false); renderCredits(s); }
 
   // ----- modules à la demande
-  const popOn = SCENE !== 'fin' && !!trig && !['scoreboard', 'fiche', 'banner'].includes(trig.module) && !liveRound && !boardOn; // jamais par-dessus le tableau
+  const popOn = SCENE !== 'fin' && !!trig && !['scoreboard', 'fiche', 'banner'].includes(trig.module) && !liveRound && !boardOn && !recapOn; // jamais par-dessus le tableau
   document.body.classList.toggle('pop', popOn);
   show('pop', popOn);
   if (popOn) renderPop(s, trig.module);
@@ -197,6 +205,71 @@ function render(s) {
   }
 
   prev = s;
+}
+
+// ---------- Alerte de follow ----------
+let sourceActive = true; // OBS prévient quand la source n'est pas à l'écran : pas de son en double
+addEventListener('obsSourceActiveChanged', (e) => { sourceActive = !!e.detail?.active; });
+function renderFollow(s) {
+  const a = s.audience?.alert;
+  const f = s.audience?.follow;
+  const on = !!a && !!f && f.until > Date.now();
+  show('follow', on);
+  if (!on || cache.follow === f.id) return;
+  cache.follow = f.id;
+  const el = $('follow');
+  el.dataset.color = a.color;
+  el.dataset.place = a.place;
+  // Le pseudo en couleur, le reste autour
+  const line = (t) => t.split('{pseudo}').map(esc).join(`<b>${esc(f.name)}</b>`);
+  $('followIn').innerHTML = `<div class="tape"></div><div class="fl"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 2 12 2 8.200 2 5.300 4.300 3 7.100 3c2 0 3.800 1.100 4.900 2.900C13.100 4.100 14.900 3 16.900 3 19.700 3 22 5.300 22 8.200 22 12 19 15.500 12 21z"/></svg><div class="ft"><div class="t">${line(a.title)}</div>${a.text ? `<div class="s">${line(a.text)}</div>` : ''}</div></div><i class="shine"></i>`;
+  // Long pseudo : le texte rétrécit avant d'être coupé
+  const t = el.querySelector('.t');
+  for (let px = parseFloat(getComputedStyle(t).fontSize); px > 20 && t.scrollWidth > t.clientWidth; px -= 2) t.style.fontSize = `${px - 2}px`;
+  if (Date.now() - f.at < 2000 && sourceActive) playSound(a.sound, a.volume / 100);
+}
+// Sons fabriqués ici, sans fichier : [note en Hz, départ, durée]
+const SOUNDS = {
+  ding: ['sine', [[880, 0, 0.5], [1318, 0.12, 0.7]]],
+  arcade: ['square', [[523, 0, 0.09], [659, 0.09, 0.09], [784, 0.18, 0.09], [1047, 0.27, 0.25]]],
+  grave: ['triangle', [[110, 0, 0.5], [82, 0.14, 0.7]]],
+};
+let audio = null;
+function playSound(name, volume) {
+  const snd = SOUNDS[name];
+  if (!snd || !volume) return;
+  try {
+    audio ||= new AudioContext();
+    audio.resume?.();
+    for (const [hz, at, len] of snd[1]) {
+      const o = audio.createOscillator();
+      const g = audio.createGain();
+      const t = audio.currentTime + at;
+      o.type = snd[0];
+      o.frequency.value = hz;
+      g.gain.setValueAtTime(volume * (snd[0] === 'square' ? 0.15 : 0.4), t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + len);
+      o.connect(g).connect(audio.destination);
+      o.start(t);
+      o.stop(t + len);
+    }
+  } catch {}
+}
+
+// ---------- Récap de fin de game (stats lues dans CS2) ----------
+function renderRecap(r, key) {
+  const res = r.outcome === 'win' ? '<span class="tag res">Victoire</span>' : r.outcome === 'loss' ? '<span class="tag res loss">Défaite</span>' : r.outcome === 'tie' ? '<span class="tag ghost res">Égalité</span>' : '';
+  const tile = (v, l) => (v == null ? '' : `<div class="tl"><b>${v}</b><span>${l}</span></div>`);
+  const fr = (x, d) => x.toFixed(d).replace('.', ',');
+  const side = (k, l) => { const x = r.sides[k]; return x ? `<div class="sd"><span class="cap">${l}</span><span class="val">${x.won}/${x.rounds} rounds</span><span class="val">${x.kills} K · ${x.deaths} M</span></div>` : ''; };
+  const max = Math.max(3, ...r.rounds.map((x) => x.kills));
+  const bars = r.rounds.length > 1 ? `<div><div class="cap">Kills par round</div><div class="bars">${r.rounds.map((x, i) => `<div class="rb ${x.won ? 'w' : x.won === false ? 'l' : ''}" style="--d:${i * 25}ms"><span>${x.kills || ''}</span><i style="height:${Math.round((x.kills / max) * 64) + 4}px"></i></div>`).join('')}</div><div class="lg"><span><i class="w"></i>round gagné</span><span><i class="l"></i>round perdu</span></div></div>` : '';
+  const multi = r.multi.map((x) => `<span class="mk">${x.times > 1 ? `${x.times}× ` : ''}${x.n === 5 ? 'ACE' : `${x.n}K`}</span>`).join('');
+  put('recapIn', `<div class="hd"><span class="tag">Fin de game</span><span class="big map">${esc(mapName(r.map))}</span><span class="big score">${r.score ? r.score.join('–') : ''}</span>${res}</div>
+    <div class="tls"><div class="tl main"><b>${r.me.kills}/${r.me.deaths}/${r.me.assists}</b><span>K / D / A</span></div>${tile(r.kd == null ? null : fr(r.kd, 2), 'K/D')}${tile(r.hsPct == null ? null : `${r.hsPct} %`, 'Headshots')}${tile(r.perRound == null ? null : fr(r.perRound, 2), 'Kills par round')}${tile(r.me.mvps, 'MVP')}${tile(r.survived == null ? null : `${r.survived} %`, 'Rounds survécus')}${tile(r.withKill == null ? null : `${r.withKill} %`, 'Rounds avec kill')}${tile(r.me.score, 'Points')}</div>
+    ${bars}
+    <div class="mid">${side('CT', 'Côté CT')}${side('T', 'Côté T')}${r.weapons.length ? `<div class="sd"><span class="cap">Arme en main</span>${r.weapons.map((w) => `<span class="val">${esc(w.name)} <em>${w.kills}</em></span>`).join('')}</div>` : ''}${multi ? `<div class="sd"><span class="cap">Multi-kills</span><span class="mks">${multi}</span></div>` : ''}</div>
+    <div class="src">${r.full ? '' : `Suivi depuis le round ${r.from} · `}Lu dans CS2 · tableau complet après l'analyse Leetify ou Faceit</div><div class="timer"><b></b></div>`, key);
 }
 
 // Bandeaux sous la cam : calés sur l'horloge, donc au même moment dans toutes les scènes
@@ -214,7 +287,7 @@ function renderBanner(s) {
   }
   show('banner', !!b);
 }
-setInterval(() => { if (prev) { renderBanner(prev); renderSong(prev); } }, 1000);
+setInterval(() => { if (prev) { renderFollow(prev); renderBanner(prev); renderSong(prev); } }, 1000);
 
 // ---------- Spotify : au-dessus de la cam, seulement pendant la lecture ----------
 function renderSong(s) {
@@ -251,7 +324,7 @@ function drawCover(id) {
     if (cache.cover !== id) return;
     const w = img.naturalWidth;
     const h = img.naturalHeight;
-    let crop = [0, 0, w, h];
+    let crop = w > h ? [(w - h) / 2, 0, h, h] : [0, 0, w, h]; // vignette YouTube : le centre
     if (w === h && w >= 100) {
       const tmp = document.createElement('canvas');
       tmp.width = w; tmp.height = h;

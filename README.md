@@ -229,6 +229,37 @@ Un prono raté remet la série à zéro. Tout se règle dans **Réglages → Poi
 - **Le classement** : cherche un pseudo, puis **+1**, **−1** ou **Retirer**. **Donner** ajoute des points à n'importe qui ; un nombre négatif en retire. Les points ne descendent jamais sous 0.
 - **Sauvegarde** : les points sont dans `app/data/settings.json`. Une mise à jour ne touche jamais ce fichier. **Remettre les points à zéro** demande une confirmation et copie d'abord le classement dans `app\data\backups\reglages\`.
 
+### Récap de fin de game
+
+![Récap de fin de game](docs/screenshots/30-recap.jpg)
+
+Dès que la map finit, l'appli affiche ton récap pendant 20 secondes, **sans attendre Leetify** : K/D/A, headshots, kills de chaque round, multi-kills, rounds survécus, côté CT et côté T, arme en main sur tes kills. Pour le revoir : page Live, **Récap de la game**. Dans le chat : `!recap`.
+
+- Tout vient de CS2, et seulement de **tes** stats : CS2 n'envoie ni les autres joueurs, ni les dégâts. Le tableau complet des dix joueurs arrive donc avec Leetify ou Faceit. L'appli le cherche pendant une heure et l'affiche quand tu n'es plus en game.
+- Si l'appli est lancée en pleine game, elle n'affiche que ce qu'elle a vu.
+- `!last` donne ce récap tant que Leetify n'a pas analysé la game.
+
+### Main et smurf
+
+Remplis le Steam64 de chaque compte dans **Réglages → Comptes et CS2**.
+- **Changement automatique** : dès que CS2 est ouvert sur ton smurf, l'overlay montre les stats du smurf. Un choix fait à la main sur la page Live est gardé jusqu'au prochain changement de compte.
+- **Stats regroupées** : le premier compte de la liste (ton main) compte aussi les games du smurf dans sa forme, sa moyenne Leetify et ses dernières games. Son rang et ses notes de profil restent les siens.
+- Les deux options se coupent au même endroit.
+
+### Alerte de follow et nombre de viewers
+
+![Alerte de follow](docs/screenshots/31-follow.jpg)
+
+- **Réglages → Alerte de follow** : textes, couleur, place, durée, son, et bouton **Tester l'alerte**. Par défaut elle attend la fin du round. Les follows arrivent aussi dans les événements de la page Live, en 10 secondes environ.
+- **Nombre de viewers** : sur le cadre de la cam et sur la page Live, quand tu es en live. Pour le cacher de l'overlay : **Réglages → À l'écran**.
+- Il faut le compte Twitch connecté dans Configuration → Twitch. **Si tu l'avais déjà connecté pour les clips, reconnecte-le une fois** : l'appli a besoin d'un droit en plus.
+
+### Playlist YouTube
+
+Page Live → **Playlist YouTube** : colle le lien, clique **Donner au chat**. `!playlist` donne le nom et le lien. Windows ne dit pas quelle playlist est ouverte, il faut donc coller le lien.
+
+Pour afficher aussi la vidéo en cours (titre et chaîne) : **Réglages → Bandeau et musique → YouTube (navigateur)**. Coupé par défaut, car Windows ne dit pas de quel site vient la vidéo : le titre de toute vidéo lue dans ton navigateur peut alors s'afficher.
+
 ### Clips Twitch automatiques
 
 Quand tu fais **3, 4 ou 5 kills dans le même round**, l'appli crée un clip Twitch toute seule. Le titre se fait tout seul aussi : « 4K sur Mirage », « ACE sur Dust2 ».
@@ -241,7 +272,7 @@ Quand tu fais **3, 4 ou 5 kills dans le même round**, l'appli crée un clip Twi
 - Avec un délai du stream, le clip attend le même temps que la vidéo.
 - Rien pendant l'échauffement ni en Deathmatch. Il faut être en live, et que les clips soient autorisés sur ta chaîne.
 
-**Une seule fois, connecte ton compte** : Configuration → Twitch → **Clips automatiques**. La page te guide : tu crées une application gratuite sur la console Twitch (type de client **Public**), tu colles son ID client, puis tu valides un code sur twitch.tv. L'appli ne voit jamais ton mot de passe et reçoit seulement le droit de créer des clips. Les jetons restent dans `app\config.json`. Après 30 jours environ sans lancer l'appli, il peut falloir se reconnecter.
+**Une seule fois, connecte ton compte** : Configuration → Twitch. La page te guide : tu crées une application gratuite sur la console Twitch (type de client **Public**), tu colles son ID client, puis tu valides un code sur twitch.tv. L'appli ne voit jamais ton mot de passe et reçoit seulement le droit de créer des clips et de voir tes follows. Les jetons restent dans `app\config.json`. Après 30 jours environ sans lancer l'appli, il peut falloir se reconnecter.
 
 ### Délai du stream
 

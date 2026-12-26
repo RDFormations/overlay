@@ -1,6 +1,6 @@
 /* Page Live : trois colonnes qui remplissent l'écran, chacune défile seule */
 body.live { min-height: 100vh; }
-.strip { display: grid; grid-template-columns: repeat(4, auto) minmax(0, 1fr); gap: 12px 48px; padding: 18px 28px; border-bottom: 2px solid var(--line); }
+.strip { display: grid; grid-template-columns: repeat(5, auto) minmax(0, 1fr); gap: 12px 48px; padding: 18px 28px; border-bottom: 2px solid var(--line); }
 .strip div { min-width: 0; }
 .strip span { display: block; font-size: 13px; color: var(--dim); }
 .strip b { display: block; font: 800 26px/1.2 BarlowC, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

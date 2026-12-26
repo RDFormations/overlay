@@ -26,6 +26,7 @@
 <div class="strip" aria-label="En ce moment">
   <div><span>Scène</span><b id="nowScene"></b></div>
   <div><span id="nowMapT">Game</span><b id="nowMap"></b></div>
+  <div><span>Viewers</span><b id="nowView"></b></div>
   <div><span>K / D / A</span><b id="nowKda"></b></div>
   <div><span id="nowTimeT">Live</span><b id="nowTime"></b></div>
   <div class="wide"><span>Musique</span><b id="nowSong"></b></div>
@@ -52,9 +53,17 @@
         <button data-show="fiche">Fiche de la game</button><button data-show="last">Dernière game</button>
         <button data-show="form">Forme</button><button data-show="crosshair">Viseur</button>
         <button data-show="session">Session</button><button data-show="top">Top pronos</button>
-        <button id="showBoard">Tableau</button><button data-show="banner">Bandeau</button>
+        <button id="showRecap">Récap de la game</button><button id="showBoard">Tableau</button><button data-show="banner">Bandeau</button>
       </div>
     </section>
+
+    <details class="card fold" id="plBox">
+      <summary><h2>Playlist YouTube</h2><span id="plSum" class="sum"></span></summary>
+      <label class="field">Lien de la playlist que tu écoutes<input id="plUrl" autocomplete="off" placeholder="colle le lien YouTube ici"></label>
+      <div class="btns"><button id="plSave" class="primary">Donner au chat</button><button id="plClear">Retirer</button></div>
+      <p id="plTxt" class="hint" role="status"></p>
+      <p class="hint">Les viewers tapent !playlist et Nightbot donne le lien.</p>
+    </details>
 
     <details class="card fold" id="linkBox">
       <summary><h2>Connexions</h2><span id="linkSum" class="sum"></span></summary>

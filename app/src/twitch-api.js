@@ -1,4 +1,4 @@
-// Connexion au compte Twitch du streamer, seulement pour créer des clips (droit « clips:edit »).
+// Connexion au compte Twitch du streamer, pour créer des clips (« clips:edit ») et voir les nouveaux follows (« moderator:read:followers »).
 // Méthode « code » : le streamer valide sur twitch.tv, l'appli ne voit jamais son mot de passe.
 // Les jetons restent dans config.json. Le jeton de renouvellement change à chaque fois : on l'enregistre avant de s'en servir.
 import { EventEmitter } from 'node:events';
@@ -6,6 +6,8 @@ import { EventEmitter } from 'node:events';
 const ID = 'https://id.twitch.tv/oauth2';
 const HELIX = 'https://api.twitch.tv/helix';
 const SCOPE = 'clips:edit';
+const FOLLOWS = 'moderator:read:followers';
+const SCOPES = `${SCOPE} ${FOLLOWS}`;
 const RECONNECT = 'La connexion Twitch a expiré. Reconnecte ton compte dans Configuration → Twitch.';
 const sleep = (ms) => new Promise((r) => { setTimeout(r, ms).unref?.(); });
 export class TwitchError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
@@ -20,13 +22,14 @@ export class TwitchApi extends EventEmitter {
     this.wait = wait;
     this.login = '';
     this.userId = '';
+    this.canFollows = false; // droit donné par le streamer ?
     this.pending = null; // { userCode, url } pendant la connexion
     this.error = '';
     this.ids = new Map();
   }
   get connected() { return !!this.t.refreshToken; }
   status() {
-    return { connected: this.connected, login: this.login, clientId: !!this.t.clientId, pending: this.pending && { userCode: this.pending.userCode, url: this.pending.url }, error: this.error };
+    return { connected: this.connected, login: this.login, follows: this.canFollows, clientId: !!this.t.clientId, pending: this.pending && { userCode: this.pending.userCode, url: this.pending.url }, error: this.error };
   }
   // Vérifie le jeton au lancement puis toutes les heures (Twitch le demande)
   start() {
@@ -48,7 +51,7 @@ export class TwitchApi extends EventEmitter {
   async connect(clientId) {
     const id = String(clientId || this.t.clientId).trim();
     if (!/^[a-z0-9]{20,40}$/i.test(id)) throw new Error('Colle d’abord l’ID client de ton application Twitch (30 lettres et chiffres).');
-    const { status, body } = await this.post('device', { client_id: id, scopes: SCOPE });
+    const { status, body } = await this.post('device', { client_id: id, scopes: SCOPES });
     if (status !== 200 || !body.device_code) throw new Error('Twitch refuse cet ID client. Vérifie que tu as tout copié, et que le type de client est « Public ».');
     let url = 'https://www.twitch.tv/activate';
     try { const u = new URL(body.verification_uri); if (u.protocol === 'https:' && /(^|\.)twitch\.tv$/.test(u.hostname)) url = u.href; } catch {}
@@ -66,7 +69,7 @@ export class TwitchApi extends EventEmitter {
         if (this.pending !== p) return;
         if (Date.now() > p.until) throw new Error('Le code a expiré. Recommence la connexion.');
         let r;
-        try { r = await this.post('token', { client_id: p.id, scopes: SCOPE, device_code: p.device, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' }); } catch { continue; } // coupure réseau : on réessaie
+        try { r = await this.post('token', { client_id: p.id, scopes: SCOPES, device_code: p.device, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' }); } catch { continue; } // coupure réseau : on réessaie
         if (r.status === 200 && r.body.access_token) {
           if (this.pending !== p) return;
           await this.store({ clientId: p.id, accessToken: r.body.access_token, refreshToken: r.body.refresh_token });
@@ -83,6 +86,7 @@ export class TwitchApi extends EventEmitter {
     const { clientId, accessToken } = this.t;
     this.pending = null;
     this.login = this.userId = this.error = '';
+    this.canFollows = false;
     await this.store({ accessToken: '', refreshToken: '' });
     this.emit('change');
     if (accessToken) await this.post('revoke', { client_id: clientId, token: accessToken }).catch(() => {});
@@ -110,18 +114,20 @@ export class TwitchApi extends EventEmitter {
     const b = await r.json();
     this.login = b.login || '';
     this.userId = b.user_id || '';
+    this.canFollows = (b.scopes || []).includes(FOLLOWS);
     this.error = (b.scopes || []).includes(SCOPE) ? '' : 'Le droit de créer des clips manque. Reconnecte ton compte.';
     this.emit('change');
   }
 
   // ---------- Appels ----------
-  async helix(method, path, params, again = true) {
+  async helix(...a) { return (await this.helixBody(...a)).data || []; }
+  async helixBody(method, path, params, again = true) {
     if (!this.connected) throw new TwitchError(401, 'Compte Twitch pas connecté. Va dans Configuration → Twitch.');
     const r = await this.fetch(`${HELIX}/${path}?${new URLSearchParams(params)}`, { method, headers: { Authorization: `Bearer ${this.t.accessToken}`, 'Client-Id': this.t.clientId }, signal: AbortSignal.timeout(10_000) });
-    if (r.status === 401 && again) { await this.refresh(); return this.helix(method, path, params, false); }
+    if (r.status === 401 && again) { await this.refresh(); return this.helixBody(method, path, params, false); }
     const body = await r.json().catch(() => ({}));
     if (!r.ok) throw new TwitchError(r.status, `Twitch a répondu ${r.status}.`);
-    return body.data || [];
+    return body;
   }
   // La chaîne où faire le clip : celle réglée dans l'appli, sinon celle du compte connecté
   async broadcaster() {
@@ -135,6 +141,15 @@ export class TwitchApi extends EventEmitter {
       this.ids.set(this.channel, u.id);
     }
     return this.ids.get(this.channel);
+  }
+  // Nombre de viewers, null si la chaîne n'est pas en live
+  async viewers() {
+    const [s] = await this.helix('GET', 'streams', { user_id: await this.broadcaster() });
+    return s ? Number(s.viewer_count) || 0 : null;
+  }
+  async followers() {
+    const b = await this.helixBody('GET', 'channels/followers', { broadcaster_id: await this.broadcaster(), first: 100 });
+    return { total: Number(b.total) || 0, list: b.data || [] };
   }
   async createClip({ title, duration }) {
     const broadcaster_id = await this.broadcaster();

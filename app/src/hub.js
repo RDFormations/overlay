@@ -1,7 +1,7 @@
 // Relie tout : GSI, APIs, fichiers CS2, chat, jeux, régie → state.json + flux SSE vers les pages.
 import { EventEmitter } from 'node:events';
 import { Gsi } from './gsi.js';
-import { Leetify, normalizePremier, leetifyScoreboard } from './leetify.js';
+import { Leetify, normalizePremier, leetifyScoreboard, matchList } from './leetify.js';
 import { Faceit, normalizePlayer, sessionCount, faceitScoreboard, historyOutcome } from './faceit.js';
 import { Cs2Config } from './cs2config.js';
 import { TwitchChat } from './twitch.js';
@@ -9,6 +9,8 @@ import { ChatGames } from './chatgames.js';
 import { Spotify } from './spotify.js';
 import { TwitchApi } from './twitch-api.js';
 import { Clips } from './clips.js';
+import { Recap } from './recap.js';
+import { Audience } from './audience.js';
 import { LiveShow } from './liveshow.js';
 import { StreamDelay } from './delay.js';
 import { themeId } from '../shared/themes.js';
@@ -34,7 +36,7 @@ export class Hub extends EventEmitter {
     this.fg = new Foreground();
     this.spotify = new Spotify();
     this.spotify.on('change', () => this.changed());
-    if (!demo) this.spotify.set(settings.data.modules.spotify !== false);
+    this.setMusic();
     this.regie = new Regie({ settings, foreground: this.fg, gsi: this.gsi, obs: new Obs(config.obs), streamlabs: new Streamlabs(config.streamlabs) });
     this.delay = new StreamDelay({
       settings,
@@ -46,6 +48,10 @@ export class Hub extends EventEmitter {
     this.chat = [];
     this.chatLog = []; // historique plus long pour l'onglet chat du panneau (pas envoyé à l'overlay)
     this.premierByAccount = {};
+    this.leetifyRaw = {}; // compte → { profile, matches, steam64 }, tel que reçu
+    this.recap = new Recap();
+    this.recapUntil = 0;
+    this.readyBoard = null; // tableau reçu pendant une autre game : montré au calme
     this.faceit = null;
     this.lastScoreboard = null;
     this.scoreboardUntil = 0;
@@ -56,7 +62,8 @@ export class Hub extends EventEmitter {
     this.live = new LiveShow(this);
     this.twitchApi = new TwitchApi({ config: demo ? {} : config, save: saveTwitch });
     this.clips = new Clips({ hub: this, api: this.twitchApi });
-    if (!demo) this.twitchApi.start();
+    this.audience = new Audience({ hub: this, api: this.twitchApi });
+    if (!demo) { this.twitchApi.start(); this.audience.start(); }
 
     if (!demo && config.twitchChannel) {
       this.twitch = new TwitchChat(config.twitchChannel);
@@ -66,7 +73,7 @@ export class Hub extends EventEmitter {
       this.twitch.on('clear', (line) => this.onClear(line));
     }
 
-    this.gsi.on('change', () => { this.watchMap(); this.clips.onGame(); this.changed(); });
+    this.gsi.on('change', () => { this.watchAccount(); this.recap.onGame(this.gsi); this.watchMap(); this.clips.onGame(); this.showReadyBoard(); this.changed(); });
     this.gsi.on('roundOver', ({ kills, hs }) => {
       if (kills >= 3) { this.toast = { kills, hs, until: Date.now() + 2500 }; setTimeout(() => this.changed(), 2600).unref(); }
     });
@@ -91,6 +98,11 @@ export class Hub extends EventEmitter {
     if (kind === 'regie') this.emit('regie');
   }
 
+  setMusic() {
+    const m = this.settings.data.modules;
+    if (!this.demo) this.spotify.set(m.spotify !== false, !!m.youtube);
+  }
+
   // ---------- Bouton « Relancer » ----------
   // Renvoie une erreur claire si la connexion est coupée ou pas réglée
   relaunch(what) {
@@ -101,7 +113,7 @@ export class Hub extends EventEmitter {
     if (what === 'chat') { need(this.twitch, 'Chaîne Twitch pas réglée : Configuration, étape 1.'); this.twitch.restart(); }
     else if (what === 'obs') { need(r.obs, 'OBS n’est pas piloté : Réglages → Régie automatique.'); T.obs.restart(); }
     else if (what === 'streamlabs') { need(r.streamlabs, 'Streamlabs n’est pas piloté : Réglages → Régie automatique.'); T.streamlabs.reconfigure({ url: T.streamlabs.url, token: T.streamlabs.token }); }
-    else if (what === 'spotify') { need(this.spotify.wanted, 'Spotify est coupé : Réglages → Bandeau et musique.'); this.spotify.restart(); }
+    else if (what === 'spotify') { need(this.spotify.wanted, 'La musique est coupée : Réglages → Bandeau et musique.'); this.spotify.restart(); }
     else throw new Error('Connexion inconnue.');
     this.changed('regie');
   }
@@ -165,13 +177,39 @@ export class Hub extends EventEmitter {
       if (!acc.steam64) continue;
       try {
         const [profile, matches] = await Promise.all([this.leetify.profile(acc.steam64), this.leetify.matches(acc.steam64).catch(() => null)]);
-        this.premierByAccount[acc.id] = normalizePremier(profile, matches, acc.steam64);
-        this.premierByAccount[acc.id]._matches = matches; // pour le scoreboard
+        this.leetifyRaw[acc.id] = { profile, matches: matches ?? this.leetifyRaw[acc.id]?.matches, steam64: acc.steam64 };
         delete this.errors.leetify;
       } catch (e) {
         this.errors.leetify = e.message;
       }
     }
+    this.buildPremier();
+  }
+  // Le premier compte (le main) compte aussi les games des autres, si c'est activé
+  buildPremier() {
+    if (this.demo) return;
+    const { accounts, mergeAccounts } = this.settings.data;
+    const raw = accounts.map((a) => (this.leetifyRaw[a.id]?.steam64 === a.steam64 ? this.leetifyRaw[a.id] : null));
+    this.premierByAccount = {};
+    accounts.forEach((a, i) => {
+      if (raw[i]?.profile) this.premierByAccount[a.id] = normalizePremier(raw[i].profile, raw[i].matches, a.steam64, i === 0 && mergeAccounts ? raw.slice(1).filter(Boolean) : []);
+    });
+    this.changed();
+  }
+  // CS2 tourne sur un autre compte réglé dans l'appli : on affiche celui-là.
+  // Une seule fois par changement : un choix fait à la main ensuite est gardé.
+  watchAccount() {
+    const id = this.gsi.gsiSteamid;
+    if (this.demo || !id || id === this._seenSteam || this.settings.data.autoAccount === false) return;
+    this._seenSteam = id;
+    this.cs2.useAccount(id);
+    const acc = this.settings.data.accounts.find((a) => a.steam64 === id);
+    if (!acc || acc.id === this.settings.data.activeAccountId) return;
+    this.settings.data.activeAccountId = acc.id;
+    this.settings.save();
+    this.live.event({ type: 'game', text: `Compte ${acc.label} détecté : ses stats sont affichées`, thank: false });
+    this.faceit = null; // jamais l'ELO de l'autre compte en attendant
+    this.refreshAll();
   }
   async refreshFaceit() {
     const acc = this.settings.activeAccount;
@@ -232,13 +270,36 @@ export class Hub extends EventEmitter {
     const [a, b] = g.playerTeam === 'T' ? [g.score?.t, g.score?.ct] : [g.score?.ct, g.score?.t];
     this.live.event({ type: 'game', text: `Fin de game sur ${mapName(g.map)}${a != null && b != null ? ` : ${a}-${b}` : ''}`, thank: false });
     this.lastScoreboard = null;
-    this.pendingScoreboard = { since: Date.now(), tries: 0, queue: this.settings.data.queue, prevIds: this.knownMatchIds() };
+    this.readyBoard = null;
+    this.recap.onGame(this.gsi);
+    if (this.recap.last && this.settings.data.modules.recap !== false) this.showRecap();
+    const played = this.recap.cur?.startedAt;
+    this.pendingScoreboard = { since: Date.now(), tries: 0, queue: this.settings.data.queue, steam64: this.settings.activeAccount?.steam64, map: g.map, after: played || Date.now() - 10 * 60_000, prevIds: this.knownMatchIds() };
     this.pollScoreboard();
   }
+  showRecap() {
+    this.recapUntil = Date.now() + 20_000;
+    setTimeout(() => this.changed(), 20_100).unref();
+    this.changed();
+  }
+  // Match de la game qui vient de finir : pas déjà connu, bonne map, fini après son début
+  isNew(p, id, finishedAt, map) {
+    return !p.prevIds.has(id) && !(finishedAt && finishedAt < p.after) && !(map && p.map && map !== p.map);
+  }
+  // Le tableau attend le menu ou une fin de map : jamais au milieu de la game suivante
+  showReadyBoard() {
+    const sb = this.readyBoard;
+    const g = this.gsi.game;
+    if (!sb || (g?.map && g.mapPhase !== 'gameover') || Date.now() < this.recapUntil) return;
+    this.readyBoard = null;
+    this.scoreboardUntil = Date.now() + 12_000;
+    this.games.openMvp(sb.teams.flatMap((t) => t.players.map((x) => x.name)));
+    setTimeout(() => this.changed(), 12_100).unref();
+    setTimeout(() => this.ficheAfterBoard(sb.matchId), 12_600).unref();
+    this.changed();
+  }
   knownMatchIds() {
-    const acc = this.settings.activeAccount;
-    const pm = this.premierByAccount[acc?.id]?._matches;
-    const list = Array.isArray(pm) ? pm : pm?.matches || [];
+    const list = matchList(this.leetifyRaw[this.settings.activeAccount?.id]?.matches);
     const ids = new Set(list.map((m) => m.id));
     for (const it of this.faceit?.history?.items || []) ids.add(it.match_id);
     return ids;
@@ -246,22 +307,22 @@ export class Hub extends EventEmitter {
   async pollScoreboard() {
     const p = this.pendingScoreboard;
     if (!p) return;
-    const delays = [60, 120, 240, 420, 600, 900]; // secondes après gameover
+    const delays = [60, 120, 180, 300, 420, 600, 900, 1200, 1800, 2700, 3600]; // secondes après la fin : Leetify peut être lent
     if (p.tries >= delays.length) { this.pendingScoreboard = null; return; }
     const wait = delays[p.tries] * 1000 - (Date.now() - p.since);
     setTimeout(async () => {
+      if (this.pendingScoreboard !== p) return; // une autre game a fini entre-temps
       p.tries++;
       try {
         const sb = p.queue === 'faceit' ? await this.findFaceitBoard(p) : await this.findLeetifyBoard(p);
+        if (this.pendingScoreboard !== p) return;
         if (sb) {
           this.lastScoreboard = sb;
           this.pendingScoreboard = null;
-          if (this.gsi.game?.roundPhase !== 'live') this.scoreboardUntil = Date.now() + 12_000;
-          this.games.openMvp(sb.teams.flatMap((t) => t.players.map((x) => x.name)));
-          setTimeout(() => this.changed(), 12_100).unref();
-          this.refreshAll();
-          setTimeout(() => this.ficheAfterBoard(sb.matchId), 12_600).unref();
-          this.changed();
+          this.readyBoard = sb;
+          this.live.event({ type: 'game', text: `Tableau de ${mapName(sb.map)} prêt`, thank: false });
+          await this.refreshAll();
+          this.showReadyBoard();
           return;
         }
       } catch (e) {
@@ -271,16 +332,14 @@ export class Hub extends EventEmitter {
     }, Math.max(wait, 1000)).unref();
   }
   async findLeetifyBoard(p) {
-    const acc = this.settings.activeAccount;
-    if (!acc?.steam64) return null;
-    const res = await this.leetify.matches(acc.steam64);
-    const list = Array.isArray(res) ? res : res?.matches || [];
-    const m = list.find((x) => x.data_source === 'matchmaking' && !p.prevIds.has(x.id));
-    return m ? leetifyScoreboard(m, acc.steam64) : null;
+    if (!p.steam64) return null;
+    const list = matchList(await this.leetify.matches(p.steam64));
+    const m = list.find((x) => x.data_source === 'matchmaking' && this.isNew(p, x.id, Date.parse(x.finished_at), x.map_name));
+    return m ? leetifyScoreboard(m, p.steam64) : null;
   }
   async findFaceitBoard(p) {
     await this.refreshFaceit();
-    const item = this.faceit?.history?.items?.find((x) => !p.prevIds.has(x.match_id));
+    const item = this.faceit?.history?.items?.find((x) => this.isNew(p, x.match_id, x.finished_at * 1000));
     if (!item) return null;
     const stats = await this.faceitApi.matchStats(item.match_id);
     return faceitScoreboard(stats, this.faceit.playerId);
@@ -292,7 +351,6 @@ export class Hub extends EventEmitter {
     const acc = this.settings.activeAccount;
     const g = this.gsi.game;
     const premier = this.premierByAccount[acc?.id] || null;
-    const clean = (p) => (p ? (({ _matches, ...rest }) => rest)(p) : null);
     const cfg = this.cs2.data ? { ...this.cs2.data, crosshair: this.cs2.data.crosshair ? { ...this.cs2.data.crosshair, shareCode: s.manual.crosshairShareCode || null } : null } : null;
     const f = this.faceit;
     const se = s.faceitSession;
@@ -312,8 +370,8 @@ export class Hub extends EventEmitter {
         matchesActive: this.gsi.gsiSteamid && acc?.steam64 ? this.gsi.gsiSteamid === acc.steam64 : null,
       },
       game: g,
-      premier: clean(premier),
-      premierByAccount: Object.fromEntries(Object.entries(this.premierByAccount).map(([k, v]) => [k, clean(v)])),
+      premier,
+      premierByAccount: this.premierByAccount,
       faceit: f
         ? {
             elo: f.elo,
@@ -334,6 +392,11 @@ export class Hub extends EventEmitter {
       lastScoreboard: this.lastScoreboard,
       scoreboardVisible: now < this.scoreboardUntil,
       scoreboardPending: !!this.pendingScoreboard,
+      recap: this.recap.last,
+      recapAt: this.recapUntil,
+      recapVisible: !!this.recap.last && now < this.recapUntil,
+      autoAccount: s.autoAccount !== false,
+      mergeAccounts: !!s.mergeAccounts,
       config: cfg,
       manual: {
         dpi: s.manual.dpi || null,
@@ -346,12 +409,14 @@ export class Hub extends EventEmitter {
       toast: this.toast && this.toast.until > now ? this.toast : null,
       games: this.games.snapshot(),
       modules: s.modules,
-      spotify: s.modules.spotify === false ? null : this.spotify.snapshot(),
+      spotify: s.modules.spotify === false && !s.modules.youtube ? null : this.spotify.snapshot(),
       banner: s.banner,
       transition: { style: s.transition, ...this.regie.transition },
       scenes: s.scenes,
       live: this.live.snapshot(),
       clips: this.clips.snapshot(),
+      audience: this.audience.snapshot(),
+      playlist: s.playlist,
       nightbot: { connected: !!this.nightbot?.connected },
       twitchChannel: this.config.twitchChannel || '',
       settingsWarning: this.settings.warning || '',

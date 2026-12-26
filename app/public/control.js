@@ -20,14 +20,27 @@ function renderScreen(s) {
     else if (el.tagName === 'SELECT') pick(el, v);
   }
   renderBanners(s.banner);
+  renderAlert(s.audience);
+  $('autoAccount').checked = s.autoAccount;
+  $('mergeAccounts').checked = s.mergeAccounts;
   pick($('transition'), s.transition?.style || 'bandes');
   pick($('spotifySeconds'), s.modules?.spotifySeconds || 0);
   pick($('chatSeconds'), s.modules?.chatSeconds || 0);
   const t = s.spotify;
-  $('songTxt').textContent = s.modules?.spotify === false ? 'Coupé' : t ? `${t.playing ? 'En lecture' : 'En pause'} : ${t.title}${t.artist ? ` · ${t.artist}` : ''}` : 'Rien en lecture dans Spotify';
+  $('songTxt').textContent = s.modules?.spotify === false && !s.modules?.youtube ? 'Coupé' : t ? `${t.playing ? 'En lecture' : 'En pause'} : ${t.title}${t.artist ? ` · ${t.artist}` : ''}` : 'Rien en lecture';
   fill($('liveOp'), Math.round((s.modules?.liveOpacity ?? 0.5) * 100));
   $('liveOpOut').textContent = `${$('liveOp').value} %`;
   $('liveOp').disabled = s.modules?.liveFade === false;
+}
+function renderAlert(a) {
+  for (const el of all('[data-alert]')) {
+    const v = a.alert[el.dataset.alert];
+    if (el.type === 'checkbox') el.checked = !!v;
+    else if (el.tagName === 'SELECT') pick(el, v);
+    else fill(el, v);
+  }
+  $('followTxt').textContent = !a.connected ? 'Compte pas encore connecté' : !a.canFollows ? 'Il manque un droit' : 'Prêt';
+  $('followHint').textContent = !a.connected ? 'Connecte ton compte pour voir les follows et le nombre de viewers.' : !a.canFollows ? 'Reconnecte ton compte Twitch une fois : l’appli a besoin d’un nouveau droit pour voir tes follows.' : a.error || (a.followers != null ? `${a.followers} follows sur ta chaîne` : '');
 }
 function renderBanners(b) {
   const box = $('bannerList');
@@ -242,6 +255,7 @@ onClick({
   '#nbJoin': (b) => nbAction(b, 'nightbotJoin'),
   '#tunnelCheck': async () => { toast('Test en cours…'); await api('tunnelCheck', {}); },
   '#transTest': async () => { if (cur.S?.transition?.style === 'aucune') return toast('Choisis d’abord Bandes ou Volets'); await api('testTransition'); toast('Animation lancée sur l’overlay'); },
+  '#followTest': async () => { await api('followTest'); toast('Alerte envoyée sur l’overlay'); },
   '#bannerAdd': async () => {
     await api('settings', { banner: { add: true } });
     setTimeout(() => $('bannerList').querySelector('.bn:last-child [data-bk=title]')?.focus(), 300);
@@ -303,6 +317,9 @@ const save = async (el, body, msg) => { await api('settings', body); clean(el); 
 onChange({
   '[data-module]': (el) => save(el, { modules: { [el.dataset.module]: el.checked } }),
   '[data-scene-text]': (el) => save(el, { scenes: { [el.dataset.sceneText]: el.value } }, 'Texte mis à jour'),
+  '[data-alert]': (el) => save(el, { follow: { [el.dataset.alert]: el.type === 'checkbox' ? el.checked : el.value } }, 'Alerte mise à jour'),
+  '#autoAccount': (el) => save(el, { autoAccount: el.checked }),
+  '#mergeAccounts': (el) => save(el, { mergeAccounts: el.checked }, 'Stats recalculées'),
   '[data-banner]': (el) => save(el, { banner: { [el.dataset.banner]: el.type === 'checkbox' ? el.checked : el.value } }, 'Bandeaux mis à jour'),
   '[data-bk]': (el) => save(el, { banner: { item: { id: el.closest('.bn').dataset.id, [el.dataset.bk]: el.type === 'checkbox' ? el.checked : el.value } } }, 'Bandeau mis à jour'),
   '#transition': (el) => save(el, { transition: el.value }, 'Animation mise à jour'),

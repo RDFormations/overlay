@@ -8,6 +8,8 @@ import { Settings } from './settings.js';
 import { Hub } from './hub.js';
 import { nightbotReply, COMMANDS } from '../shared/nightbot.js';
 import { startDemo } from './demo.js';
+import { cleanAlert } from './audience.js';
+import { parsePlaylist, playlistTitle } from './playlist.js';
 import { THEMES } from '../shared/themes.js';
 import { MAX_BANNERS, cleanBanner, isTaken } from '../shared/banners.js';
 import { Tunnel } from './tunnel.js';
@@ -186,6 +188,15 @@ const actions = {
     settings.save();
     return { result, nightbot: nightbotApi.status() };
   },
+  showRecap() { if (!hub.recap.last) throw new Error('Pas encore de récap : il se fait pendant ta prochaine game'); hub.showRecap(); },
+  followTest() { hub.audience.test(); },
+  async playlistSet(b) {
+    const url = String(b.url || '').trim() ? parsePlaylist(b.url) : '';
+    settings.data.playlist = { url, title: url && !demo ? await playlistTitle(url) : '' };
+    settings.save();
+    hub.changed();
+    return { playlist: settings.data.playlist };
+  },
   clipNow() { hub.clips.manual(); },
   // ----- système et mises à jour
   async systemGet() { return { system: systemStatus(), version: await installedVersion() }; },
@@ -245,7 +256,7 @@ const actions = {
       }));
       if (!s.accounts.some((a) => a.id === s.activeAccountId)) s.activeAccountId = s.accounts[0]?.id;
     }
-    if (b.modules) for (const k of ['chat', 'cam', 'stats', 'fiche', 'spotify', 'liveFade']) if (k in b.modules) s.modules[k] = !!b.modules[k];
+    if (b.modules) for (const k of ['chat', 'cam', 'stats', 'fiche', 'spotify', 'liveFade', 'viewers', 'recap', 'youtube']) if (k in b.modules) s.modules[k] = !!b.modules[k];
     if (b.scenes) for (const k of ['priveTitle', 'priveSub', 'brbTitle', 'brbSub', 'preliveTitle', 'preliveSub', 'finTitle', 'finSub', 'finNext']) if (k in b.scenes) s.scenes[k] = String(b.scenes[k] ?? '').slice(0, 60);
     if (b.scenes && 'preliveMinutes' in b.scenes) s.scenes.preliveMinutes = Math.max(0, Math.min(180, Math.round(Number(b.scenes.preliveMinutes) || 0)));
     if (b.banner && typeof b.banner === 'object') {
@@ -268,7 +279,9 @@ const actions = {
         items[i] = next;
       }
     }
-    if (b.modules && 'spotify' in b.modules && !demo) hub.spotify.set(s.modules.spotify);
+    if (b.modules && ('spotify' in b.modules || 'youtube' in b.modules)) hub.setMusic();
+    if ('autoAccount' in b) { s.autoAccount = !!b.autoAccount; hub._seenSteam = null; }
+    if ('mergeAccounts' in b) { s.mergeAccounts = !!b.mergeAccounts; hub.buildPremier(); }
     if (b.modules && 'spotifySeconds' in b.modules) s.modules.spotifySeconds = Math.max(0, Math.min(120, Math.round(Number(b.modules.spotifySeconds) || 0))); // 0 = tout le morceau
     if (b.modules && 'chatSeconds' in b.modules) s.modules.chatSeconds = Math.max(0, Math.min(3600, Math.round(Number(b.modules.chatSeconds) || 0))); // 0 = ils restent
     if (b.modules && 'liveOpacity' in b.modules) s.modules.liveOpacity = Math.max(0.15, Math.min(1, Number(b.modules.liveOpacity) || 0.5));
@@ -290,12 +303,14 @@ const actions = {
         s.chatGames.pointsRules[k] = Number.isFinite(n) ? Math.max(0, Math.min(max, n)) : 0;
       }
     }
+    if (b.follow && typeof b.follow === 'object') s.follow = cleanAlert(s.follow, b.follow);
     if (b.clips) {
       if ('on' in b.clips) s.clips.on = !!b.clips.on;
       if ([3, 4, 5].includes(Number(b.clips.min))) s.clips.min = Number(b.clips.min);
     }
     if (Array.isArray(b.chatGames?.mapPool)) s.chatGames.mapPool = b.chatGames.mapPool.map((x) => String(x).toLowerCase().replace(/^de_/, '').slice(0, 20)).slice(0, 12);
     settings.save();
+    if (b.accounts) hub._seenSteam = null;
     if (b.activeAccountId || b.accounts) hub.refreshAll();
     hub.changed();
   },

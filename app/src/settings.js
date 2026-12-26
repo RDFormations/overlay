@@ -26,12 +26,14 @@ export function defaultSettings() {
     streamerMode: false, // panneau et Configuration : valeurs cachées
     delay: { seconds: 0, preset: 30 }, // délai du stream, en secondes (0 = aucun)
     activeAccountId: 'main',
+    autoAccount: true,  // suit le compte Steam utilisé par CS2
+    mergeAccounts: true, // les games des autres comptes comptent dans les stats du premier
     accounts: [
       { id: 'main', label: 'Main', steam64: '', faceitNickname: '' },
       { id: 'smurf', label: 'Smurf', steam64: '', faceitNickname: '' },
     ],
     faceitSession: { open: false, startedAt: null, startElo: null },
-    modules: { chat: true, cam: true, stats: true, fiche: true, chatSeconds: 0, spotify: true, spotifySeconds: 0, liveFade: true, liveOpacity: 0.5 },
+    modules: { chat: true, cam: true, stats: true, fiche: true, chatSeconds: 0, viewers: true, recap: true, spotify: true, youtube: false, spotifySeconds: 0, liveFade: true, liveOpacity: 0.5 },
     manual: { dpi: null, aspectLabel: '', monitor: '1920x1080', crosshairShareCode: '' },
     // Bandeaux sous la cam : la liste est dans banner.items (shared/banners.js). title, command et link : ancien réglage, repris dans la liste.
     // every = minutes entre deux passages (0 = toujours affiché), seconds = durée
@@ -49,6 +51,9 @@ export function defaultSettings() {
       finSub: 'À la prochaine',
       finNext: '', // prochain live, vide = pas affiché
     },
+    // Alerte de follow (src/audience.js). {pseudo} est remplacé. wait : attend la fin du round
+    follow: { on: true, title: '{pseudo}', text: 'Merci pour le follow', seconds: 6, place: 'cam', color: 'theme', sound: 'aucun', volume: 50, wait: true },
+    playlist: { url: '', title: '' }, // playlist YouTube de !playlist
     clips: { on: true, min: 3 }, // clip Twitch automatique à partir de N kills dans le round
     // Live en cours (src/liveshow.js)
     live: { startedAt: null, endedAt: null, by: 'app', preliveAt: null, preliveMs: 0, chatters: {}, events: [] },

@@ -386,3 +386,73 @@ body.playing .fade-t { opacity: var(--live-op, .5); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 body.sc-prive #demo, body.sc-brb #demo { left: auto; right: 64px; top: 40px; }
+
+/* ---------- nombre de viewers, sur le cadre de la cam ---------- */
+#camName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#cam .plate { max-width: calc(100% - 18px); }
+.tag.eye { background: var(--ink); color: var(--paper); gap: 6px; font-variant-numeric: tabular-nums; }
+.tag.eye[hidden] { display: none; }
+.tag.eye svg { width: 18px; height: 18px; fill: var(--acc); }
+
+/* ---------- alerte de follow ---------- */
+#follow { left: 18px; top: 392px; width: 324px; z-index: 5; --c: var(--acc); }
+#follow[data-color="violet"] { --c: #a970ff; } #follow[data-color="rose"] { --c: #ff6fb5; } #follow[data-color="rouge"] { --c: #ff5a4f; }
+#follow[data-color="vert"] { --c: #4be37f; } #follow[data-color="bleu"] { --c: #4fb4ff; }
+#followIn { position: relative; overflow: hidden; }
+#follow .tape { background: repeating-linear-gradient(-45deg, var(--c) 0 7px, transparent 7px 14px); background-size: 19.8px 100%; width: calc(100% + 20px); }
+#follow .fl { display: flex; align-items: center; gap: 14px; padding: 12px 16px 14px 14px; }
+#follow svg { flex: none; width: 46px; height: 46px; fill: var(--c); }
+#follow .ft { min-width: 0; flex: 1; }
+#follow .t { font-weight: 800; font-size: 32px; line-height: 1.05; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#follow .t b { color: var(--c); font-weight: 800; }
+#follow .s { font-family: 'Barlow'; font-weight: 600; font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#follow .shine { position: absolute; inset: 0 auto 0 0; width: 90px; transform: translateX(-140px) skewX(-20deg); background: linear-gradient(90deg, transparent, var(--c), transparent); opacity: .35; }
+#follow:not(.off) .tape { animation: tapeRun 1.2s linear infinite; }
+#follow:not(.off) svg { animation: beat .9s var(--ease) 3; }
+#follow:not(.off) .t { animation: swap .45s var(--ease) .15s both; }
+#follow:not(.off) .s { animation: swap .45s var(--ease) .3s both; }
+#follow:not(.off) .shine { animation: shineOnce 1.1s ease-out .35s both; }
+@keyframes beat { 0%, 100% { transform: none; } 30% { transform: scale(1.28); } }
+@keyframes shineOnce { to { transform: translateX(760px) skewX(-20deg); } }
+body.menu.bigcam #follow { top: 505px; }
+#follow[data-place="centre"] { left: 690px; top: 150px !important; width: 540px; }
+/* Écrans pleins : à droite, sous le bandeau et les pronos, jamais sur le titre */
+body:is(.sc-brb, .sc-prive) #follow { left: auto; right: 64px; top: 330px !important; width: 440px; }
+body:is(.sc-brb, .sc-prive) #followIn { background: var(--ink2); }
+#follow[data-place="centre"] .t { font-size: 48px; }
+body:is(.sc-brb, .sc-prive) #follow .t { font-size: 38px; }
+#follow[data-place="centre"] .s { font-size: 24px; }
+#follow[data-place="centre"] svg { width: 64px; height: 64px; }
+
+/* ---------- récap de fin de game ---------- */
+#recap { left: 500px; top: 210px; width: 920px; }
+#recap .inner { padding: 14px 22px 16px; display: flex; flex-direction: column; gap: 16px; }
+#recap .hd { display: flex; align-items: flex-end; gap: 16px; }
+#recap .map, #recap .score { font-size: 64px; text-transform: uppercase; }
+#recap .score { color: var(--acc); }
+#recap .res { margin-left: auto; }
+#recap .res.loss { background: var(--loss); color: var(--ink); }
+#recap .tls { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 8px; }
+#recap .tl { background: var(--ink2); padding: 8px 14px 9px; animation: rowIn .35s var(--ease) both; }
+#recap .tl b { display: block; font-weight: 800; font-size: 36px; line-height: 1; white-space: nowrap; }
+#recap .tl span { font-family: 'Barlow'; font-weight: 600; font-size: 16px; color: var(--dim); }
+#recap .tl.main { background: var(--acc); color: var(--acc-ink); }
+#recap .tl.main span { color: inherit; }
+#recap .bars { display: flex; align-items: flex-end; gap: 4px; height: 96px; margin-top: 4px; }
+#recap .rb { flex: 1; min-width: 0; text-align: center; }
+#recap .rb span { font-weight: 800; font-size: 18px; line-height: 22px; }
+#recap .rb i { display: block; background: var(--dim); transform-origin: bottom; animation: growY .4s var(--ease) both; animation-delay: var(--d); }
+#recap .rb.w i, #recap .lg .w { background: var(--acc); }
+#recap .rb.l i, #recap .lg .l { background: var(--loss); }
+@keyframes growY { from { transform: scaleY(0); } }
+#recap .lg { display: flex; gap: 18px; margin-top: 6px; font-family: 'Barlow'; font-weight: 600; font-size: 15px; color: var(--dim); }
+#recap .lg i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; }
+#recap .mid { display: flex; flex-wrap: wrap; gap: 14px 44px; }
+#recap .sd { display: flex; flex-direction: column; gap: 2px; }
+#recap .sd em { font-style: normal; color: var(--acc); }
+#recap .mks { display: flex; flex-wrap: wrap; gap: 6px; max-width: 200px; }
+#recap .mk { font-weight: 800; font-size: 20px; padding: 1px 10px; background: var(--acc); color: var(--acc-ink); }
+#recap .src { font-family: 'Barlow'; font-size: 14px; color: var(--dim); }
+#recap .timer { height: 4px; background: var(--ink2); }
+#recap .timer b { display: block; height: 100%; background: var(--acc); transform-origin: left; }
+#recap:not(.off) .timer b { animation: drain 20s linear forwards; }

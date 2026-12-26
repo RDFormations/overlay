@@ -69,12 +69,28 @@ export class Cs2Config extends EventEmitter {
     this.mtimes = '';
     if (!dir) return;
     this.read();
-    try {
-      watch(dir, { persistent: false }, () => this.readSoon());
-    } catch {
-      console.warn(`[cs2cfg] impossible de surveiller ${dir}, on relit toutes les 30 s`);
-    }
+    this.follow();
     setInterval(() => this.read(), 30_000).unref();
+  }
+  follow() {
+    this.watcher?.close();
+    try {
+      this.watcher = watch(this.dir, { persistent: false }, () => this.readSoon());
+      this.watcher.on('error', () => {});
+    } catch {
+      this.watcher = null;
+      console.warn(`[cs2cfg] impossible de surveiller ${this.dir}, on relit toutes les 30 s`);
+    }
+  }
+  // Chaque compte Steam a son dossier userdata/<id> : on lit celui du compte qui joue, s'il existe
+  useAccount(steam64) {
+    if (!this.dir || !/^\d{17}$/.test(steam64 || '')) return;
+    const dir = this.dir.replace(/(userdata[\\/])\d+/i, `$1${BigInt(steam64) - 76561197960265728n}`);
+    if (dir === this.dir || !existsSync(join(dir, 'cs2_user_convars_0_slot0.vcfg'))) return;
+    this.dir = dir;
+    this.mtimes = '';
+    this.read();
+    this.follow();
   }
   readSoon() {
     clearTimeout(this._t);

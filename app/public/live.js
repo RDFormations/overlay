@@ -13,6 +13,11 @@ function renderStrip(s) {
   const [a, b] = g?.playerTeam === 'T' ? [g?.score?.t, g?.score?.ct] : [g?.score?.ct, g?.score?.t];
   $('nowMap').textContent = !g ? 'CS2 fermé' : !inGame ? 'Au menu' : g.mapPhase === 'warmup' ? 'Échauffement' : `${a ?? 0} – ${b ?? 0}`;
   $('nowKda').textContent = inGame && g.me ? `${g.me.kills} / ${g.me.deaths} / ${g.me.assists}` : '—';
+  $('nowView').textContent = s.audience?.viewers ?? '—';
+  const p = s.playlist || {};
+  $('plSum').textContent = p.url ? p.title || 'En place' : 'Aucune';
+  $('plTxt').textContent = p.url ? `Donnée par !playlist : ${p.title || 'le lien seul (YouTube n’a pas donné le nom)'}` : 'Aucune playlist pour l’instant.';
+  $('plClear').disabled = !p.url;
   $('nowSong').textContent = s.spotify?.playing ? `${s.spotify.title}${s.spotify.artist ? ` · ${s.spotify.artist}` : ''}` : '—';
   tick();
 }
@@ -59,7 +64,7 @@ function renderLinks() {
     ['chat', 'Chat Twitch', !!s.twitchChannel, s.sources?.chat, !s.twitchChannel ? 'Chaîne pas réglée' : s.sources?.chat ? 'Connecté' : 'Déconnecté'],
     target('obs', 'OBS', r.obsStatus),
     target('streamlabs', 'Streamlabs', r.streamlabsStatus),
-    ['spotify', 'Spotify', s.modules?.spotify !== false, true, s.modules?.spotify === false ? 'Coupé' : s.spotify ? 'Titre reçu' : 'Rien en lecture'],
+    ['spotify', 'Musique', s.modules?.spotify !== false || !!s.modules?.youtube, true, s.modules?.spotify === false && !s.modules?.youtube ? 'Coupé' : s.spotify ? 'Titre reçu' : 'Rien en lecture'],
   ];
   html($('links'), rows.map(([k, name, on, ok, txt]) => `<li><i class="dot ${!on ? 'off' : ok ? 'ok' : ''}" aria-hidden="true"></i><b>${name}</b><span>${esc(txt)}</span>${on ? `<button data-relaunch="${k}" aria-label="Relancer ${name}">Relancer</button>` : ''}</li>`).join(''));
   const bad = rows.filter(([, , on, ok]) => on && !ok).length;
@@ -126,7 +131,7 @@ function renderAsks(G) {
 }
 
 // ---------- Événements ----------
-const TYPE = { sub: 'Sub', gift: 'Cadeau', raid: 'Raid', bits: 'Bits', reward: 'Points', first: 'Nouveau', streak: 'Fidèle', game: 'Game', clip: 'Clip' };
+const TYPE = { sub: 'Sub', gift: 'Cadeau', raid: 'Raid', bits: 'Bits', reward: 'Points', first: 'Nouveau', streak: 'Fidèle', game: 'Game', clip: 'Clip', follow: 'Follow' };
 let events = [];
 let filter = localStorage.getItem('feedFilter') || 'all';
 function renderFeed() {
@@ -154,6 +159,9 @@ onClick({
   '[data-scene]': (b) => api('regie', { scene: b.dataset.scene }),
   '#pauseBtn': () => api('regie', { pause: 15 }),
   '#resumeBtn': () => api('regie', { resume: true }),
+  '#showRecap': async () => { await api('showRecap'); toast('Récap affiché 20 s'); },
+  '#plSave': async () => { const v = $('plUrl').value.trim(); if (!v) return toast('Colle d’abord le lien'); await api('playlistSet', { url: v }); $('plUrl').value = ''; clean($('plUrl')); toast('!playlist est à jour'); },
+  '#plClear': async () => { await api('playlistSet', { url: '' }); toast('Playlist retirée'); },
   '#showBoard': async () => { if (!cur.S?.lastScoreboard) return toast('Pas encore de tableau : il arrive après une game'); await api('showScoreboard'); toast('Tableau affiché 12 s'); },
   '#countStart': async () => { const m = cur.S?.scenes?.preliveMinutes || 10; await api('prelive', { minutes: m }); toast(`Compte à rebours : ${m} min`); },
   '#countAdd': async () => { const at = Date.parse(cur.S?.live?.preliveAt) || 0; await api('prelive', { minutes: Math.max(0, at - Date.now()) / 60_000 + 5 }); toast('5 minutes de plus'); },

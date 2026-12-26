@@ -1,4 +1,4 @@
-// Titre en cours dans Spotify, sans compte ni clé : lu par src/spotify.ps1 dans Windows.
+// Titre en cours dans Spotify, et dans le navigateur (YouTube) si c'est activé, sans compte ni clé : lu par src/spotify.ps1 dans Windows.
 // Ailleurs que sur Windows : rien (la démo donne un titre d'exemple).
 import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -33,7 +33,7 @@ export class Spotify extends EventEmitter {
       if (type) this.cover = { id: createHash('sha1').update(data).digest('hex').slice(0, 12), type, data };
     }
     this.track = {
-      key, title, artist, album: text(j.album),
+      key, title, artist, album: text(j.album), source: j.source === 'navigateur' ? 'navigateur' : 'spotify',
       playing: !!j.playing,
       since: old?.key === key ? old.since : now,
       duration: ms(j.duration), position: ms(j.position), at: ms(j.at),
@@ -46,16 +46,20 @@ export class Spotify extends EventEmitter {
     return { ...t, cover: this.cover?.id || null };
   }
   // Démarre ou arrête selon le réglage du panneau
-  set(on) {
-    if (!this.available || on === !!this.wanted) return;
+  set(spotify, browser = false) {
+    const on = spotify || browser;
+    const mode = `${spotify}|${browser}`;
+    if (!this.available || mode === this.mode || (!on && !this.wanted)) return;
+    this.mode = mode;
+    this.sources = { spotify, browser };
     this.wanted = on;
-    if (on) return this.spawn();
     this.close();
+    if (on) this.spawn();
     this.open = false; this.track = null; this.cover = null;
     this.emit('change');
   }
   spawn() {
-    const script = readFileSync(new URL('./spotify.ps1', import.meta.url), 'utf8').replace('__PID__', String(process.pid));
+    const script = readFileSync(new URL('./spotify.ps1', import.meta.url), 'utf8').replace('__PID__', String(process.pid)).replace('__SPOTIFY__', this.sources.spotify ? '$true' : '$false').replace('__BROWSER__', this.sources.browser ? '$true' : '$false');
     const ps = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')], { windowsHide: true });
     this.ps = ps;
     let buf = '';

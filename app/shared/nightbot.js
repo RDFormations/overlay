@@ -34,7 +34,18 @@ function crosshairConsole(c) {
   return kv.filter(([, v]) => v != null).map(([k, v]) => `${k} ${v}`).join('; ');
 }
 
+const recapText = (r) => {
+  const t = [`${mapName(r.map)}${r.score ? ` ${r.score[0]}-${r.score[1]} ${OUT[r.outcome] || ''}` : ''}`.trim(), `${r.me.kills}/${r.me.deaths}/${r.me.assists}`];
+  if (r.hsPct != null) t.push(`${r.hsPct} % HS`);
+  if (r.perRound != null) t.push(`${r.perRound.toFixed(2)} kill/round`);
+  const m = r.multi.filter((x) => x.n >= 3).map((x) => `${x.times > 1 ? `${x.times}× ` : ''}${x.n === 5 ? 'ACE' : `${x.n}K`}`);
+  if (m.length) t.push(m.join(' '));
+  if (r.me.mvps) t.push(`${r.me.mvps} MVP`);
+  return `Dernière game : ${t.join(' · ')}`;
+};
+
 const H = {
+  recap(s) { return s.recap ? recapText(s.recap) : 'Pas encore de récap : il arrive à la fin de la prochaine game.'; },
   crosshair(s) {
     const c = s.config?.crosshair;
     const code = s.config?.crosshair?.shareCode || s.manual?.crosshairShareCode;
@@ -138,6 +149,7 @@ const H = {
       return `Dernière Faceit : ${mapName(m.map)} ${m.score?.join('-') ?? ''} ${m.outcome ?? ''}`.trim();
     }
     const m = s.premier?.lastMatch;
+    if (s.recap && !(Date.parse(m?.finishedAt) >= Date.parse(s.recap.startedAt))) return recapText(s.recap); // Leetify n'a pas encore la game
     if (!m) return "Pas encore de game récente analysée. Leetify met quelques minutes après la fin.";
     let t = `Dernière Premier : ${mapName(m.map)}`;
     if (m.score) t += ` ${m.score[0]}-${m.score[1]} ${OUT[m.outcome] || ''}`.trimEnd();
@@ -147,6 +159,12 @@ const H = {
       if (m.me.leetifyRating != null) t += ` · Leetify ${signed(m.me.leetifyRating)}`;
     }
     return t;
+  },
+  playlist(s) {
+    const p = s.playlist;
+    if (!p?.url) return 'Pas de playlist YouTube en ce moment.';
+    const t = s.spotify?.playing && s.spotify.source === 'navigateur' ? ` · En ce moment : ${s.spotify.title}` : '';
+    return `J'écoute ${p.title ? `« ${p.title} »` : 'cette playlist'} : ${p.url}${t}`;
   },
   song(s) {
     const t = s.spotify;

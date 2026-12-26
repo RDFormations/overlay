@@ -37,20 +37,28 @@ export function ratingReader(rows) {
   return (r) => (typeof r?.leetify_rating === 'number' ? Math.round(r.leetify_rating * k * 100) / 100 : null);
 }
 
+export const matchList = (x) => (Array.isArray(x) ? x : x?.matches || []);
+
 // profile + matches → bloc « premier » du state.json
-export function normalizePremier(profile, matches, steam64) {
+// others : [{ profile, matches, steam64 }], comptes dont les games comptent aussi (forme, moyenne, dernières games).
+// Le rang, le winrate et les notes du profil restent ceux du compte : on ne recalcule pas les notes de Leetify.
+export function normalizePremier(profile, matches, steam64, others = []) {
   if (!profile) return null;
-  const recent = (profile.recent_matches || []).filter((m) => m.data_source === 'matchmaking').slice(0, 10);
+  const all = [{ profile, matches, steam64 }, ...others.filter((o) => o.profile)];
+  const when = (m) => Date.parse(m.finished_at) || 0;
+  // Chaque note est lue avec l'échelle de son propre compte
+  const merged = (rows) => (all.length > 1 ? rows.sort((a, b) => when(b.m) - when(a.m)) : rows);
+  const recentRows = merged(all.flatMap((o) => { const read = ratingReader(o.profile.recent_matches); return (o.profile.recent_matches || []).filter((m) => m.data_source === 'matchmaking').map((m) => ({ m, note: read(m) })); })).slice(0, 10);
+  const recent = recentRows.map((r) => r.m);
   const form = recent.map((m) => OUT[m.outcome] || '?');
-  const note = ratingReader(profile.recent_matches);
-  const ratings = recent.map(note).filter((x) => x != null);
-  const list = Array.isArray(matches) ? matches : matches?.matches || [];
-  const mm = list.filter((m) => m.data_source === 'matchmaking');
-  const rating = profile.ranks?.premier ?? recent.find((m) => typeof m.rank === 'number')?.rank ?? null;
+  const ratings = recentRows.map((r) => r.note).filter((x) => x != null);
+  const list = merged(all.flatMap((o) => matchList(o.matches).map((m) => ({ m, o }))));
+  const mm = list.filter((x) => x.m.data_source === 'matchmaking');
+  const rating = profile.ranks?.premier ?? (profile.recent_matches || []).filter((m) => m.data_source === 'matchmaking').slice(0, 10).find((m) => typeof m.rank === 'number')?.rank ?? null;
   const r = profile.rating || {};
   const fiche = (src) => {
-    const m = list.find((x) => x.data_source === src);
-    return m ? matchFiche(m, steam64, matchSummary(m, steam64), profile.stats) : null;
+    const x = list.find((y) => y.m.data_source === src);
+    return x ? matchFiche(x.m, x.o.steam64, matchSummary(x.m, x.o.steam64), x.o.profile.stats) : null;
   };
   return {
     rating,
@@ -66,11 +74,11 @@ export function normalizePremier(profile, matches, steam64) {
       positioning: r.positioning ?? null,
       utility: r.utility ?? null,
     },
-    lastMatch: mm[0] ? matchSummary(mm[0], steam64) : null,
+    lastMatch: mm[0] ? matchSummary(mm[0].m, mm[0].o.steam64) : null,
     fiche: fiche('matchmaking'),
     ficheFaceit: fiche('faceit'),
-    recentMaps: recent.map((m) => ({ map: m.map_name, outcome: OUT[m.outcome] || '?', leetify: note(m) })),
-    matchesForMaps: mm.slice(0, 30).map((m) => matchSummary(m, steam64)),
+    recentMaps: recentRows.map(({ m, note }) => ({ map: m.map_name, outcome: OUT[m.outcome] || '?', leetify: note })),
+    matchesForMaps: mm.slice(0, 30).map((x) => matchSummary(x.m, x.o.steam64)),
   };
 }
 

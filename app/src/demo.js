@@ -45,6 +45,21 @@ function payload({ phase = 'live', roundPhase = 'live', round = 12, ct = 7, t = 
   return p;
 }
 
+// Récap FICTIF (exemple) : 22 rounds inventés
+function recapExample() {
+  const k = [1, 0, 2, 1, 3, 0, 1, 1, 0, 2, 1, 0, 1, 0, 2, 0, 1, 1, 3, 0, 1, 1];
+  const lost = new Set([2, 6, 9, 12, 14, 16, 17, 20, 21]);
+  const dead = new Set([2, 4, 6, 7, 9, 10, 12, 13, 14, 16, 17, 19, 20, 21]);
+  const rounds = k.map((kills, i) => ({ n: i + 1, kills, won: !lost.has(i + 1), died: dead.has(i + 1), side: i < 12 ? 'CT' : 'T' }));
+  const now = Date.now();
+  return {
+    id: `exemple-${now}`, map: 'de_dust2', mode: 'competitive', startedAt: new Date(now - 2400_000).toISOString(), endedAt: new Date(now).toISOString(), score: [13, 9], outcome: 'win',
+    me: { kills: 22, deaths: 14, assists: 4, mvps: 4, score: 53 }, full: true, from: 1, kd: 22 / 14, hsPct: 45, perRound: 1, survived: 36, withKill: 68,
+    multi: [{ n: 3, times: 2 }, { n: 2, times: 3 }], sides: { CT: { rounds: 12, won: 8, kills: 12, deaths: 7 }, T: { rounds: 10, won: 5, kills: 10, deaths: 7 } },
+    best: { n: 5, kills: 3 }, weapons: [{ name: 'AK-47', kills: 9 }, { name: 'M4A1-S', kills: 7 }, { name: 'AWP', kills: 3 }], rounds,
+  };
+}
+
 const CHAT = [
   ['viewer', 'theo_', '!rank'],
   ['mod', 'Nightbot', 'Premier Main · 18 420 · 7-3 sur 10 · Leetify +4.6'],
@@ -87,6 +102,7 @@ export function startDemo(hub) {
   hub.fg.available = true;
   hub.spotify.track = { key: 'x', title: 'Titre de la chanson (exemple)', artist: 'Artiste (exemple)', album: '', playing: true, since: Date.now(), duration: 214000, position: 0, at: Date.now() };
   hub.fg.app = 'cs2';
+  Object.assign(hub.audience, { viewers: 24, followers: 312 }); // exemple
 
   let kills = 14;
   let i = 0;
@@ -131,9 +147,12 @@ export function startDemo(hub) {
       hub.gsi.handle(payload({ kills, phase: 'gameover', roundPhase: 'over', round: 22, ct: 13, t: 9 }));
       hub.pendingScoreboard = null; // en démo, pas d'API : tableau d'exemple tout de suite
       hub.lastScoreboard = scoreboardExample;
-      hub.scoreboardUntil = Date.now() + 12_000;
+      hub.recap.last = recapExample();
+      hub.recapUntil = Date.now() + 10_000;
+      setTimeout(() => hub.changed(), 10_050).unref();
+      hub.scoreboardUntil = Date.now() + 22_000;
       hub.games.openMvp(scoreboardExample.teams.flatMap((t) => t.players.map((p) => p.name)));
-      setTimeout(() => hub.changed(), 12_100).unref();
+      setTimeout(() => hub.changed(), 22_100).unref();
     } else if (sc === 'menu') {
       hub.gsi.handle(payload({ menu: true }));
     } else if (sc === 'mismatch') {
