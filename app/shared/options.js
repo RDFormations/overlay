@@ -5,6 +5,8 @@ const int = (def, min, max) => ({ type: 'int', def, min, max });
 const text = (def, max) => ({ type: 'text', def, max }); // vide = valeur de départ
 
 export const OPTIONS = {
+  // Économie de GPU : décorations figées en jeu, sources Streamlabs allégées (mode « eco » de streamlabs-setup.js)
+  'eco.on': bool(true),
   // Bandeaux en plus, à tour de rôle avec Discord
   'banner.follow': bool(true), 'banner.followText': text('Dernier follow', 30),
   'banner.sub': bool(true), 'banner.subText': text('Dernier sub', 30),

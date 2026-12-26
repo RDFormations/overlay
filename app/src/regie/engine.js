@@ -172,7 +172,9 @@ export class Regie extends EventEmitter {
     }
     this.addLog(`${rule.label} (${why})${names.length ? ' · ' + names.join(' · ') : ' · aucun logiciel connecté'}`);
     if (!this.covered) return;
-    await wait(rule.id === 'brb' ? SETTLE_RELOAD : SETTLE_MS);
+    // BRB, et toutes les scènes hors jeu en économie de GPU : la page se recharge, on reste couvert le temps qu'il faut
+    const reload = rule.id === 'brb' || (this.settings.data.eco?.on && look(rule.id) !== look('game'));
+    await wait(reload ? SETTLE_RELOAD : SETTLE_MS);
     if (this.seq === mine) this.open();
   }
   // Un changement de scène qu'on n'a pas fait = le streamer a la main.

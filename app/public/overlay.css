@@ -496,3 +496,14 @@ body:is(.sc-brb, .sc-prive) #follow .t { font-size: 38px; }
 [data-style="origine"] #follow[data-kind="streak"][data-place="cam"] { top: 376px; }
 [data-style="athle"] #follow[data-kind="streak"] .t { font-size: 28px; }
 [data-style="street"] #follow[data-kind="streak"] .t { font-size: 24px; }
+
+/* ---------- Économie de GPU, en jeu et sur le Bureau : une image n'est redessinée que si une info change ---------- */
+body.eco #song .eq i { animation: none !important; transform: scaleY(.45); }
+body.eco #song .eq i:nth-child(2) { transform: scaleY(.9); } body.eco #song .eq i:nth-child(3) { transform: scaleY(.65); } body.eco #song .eq i:nth-child(4) { transform: scaleY(.3); }
+body.eco #song .ti.long span { animation-iteration-count: 2 !important; } /* un aller-retour par titre */
+body.eco #song .pr b { transition: none; }
+body.eco #banner .key, body.eco #banner .key u, body.eco #banner .tape { animation: none !important; }
+body.eco #banner .key u { display: none; }
+body.eco #banner:not(.off) .key i { animation-name: typedOnce; animation-duration: 10ms; animation-iteration-count: 1; }
+body.eco #banner:not(.off) .shine { animation-iteration-count: 1; }
+@keyframes typedOnce { from { opacity: 0; } to { opacity: 1; } }

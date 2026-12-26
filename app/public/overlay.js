@@ -47,6 +47,7 @@ function put(id, html, swapKey) {
 const formHtml = (form) => `<div class="form">${form.map((x) => `<i class="${x}"></i>`).join('')}</div>`;
 
 let prev = null;
+let eco = false;
 let gameoverAt = 0;
 
 function screenOf(s) {
@@ -77,6 +78,8 @@ function render(s) {
   const faceit = s.queue === 'faceit';
   const liveRound = g?.roundPhase === 'live';
   const mods = s.modules || { chat: true, cam: true, stats: true };
+  eco = !!s.options?.['eco.on'] && (SCENE === 'jeu' || SCENE === 'bureau'); // en jeu : plus rien ne bouge en continu
+  document.body.classList.toggle('eco', eco);
   const style = applyLook(s, params);
   // Transparence pendant que le streamer joue : round live, en vie, pas en spectate
   const playing = !AWAY && mods.liveFade !== false && screen === 'live' && liveRound && !g?.spectating && g?.me?.health !== 0;
@@ -344,7 +347,10 @@ function renderSong(s) {
   // Position connue seulement si Spotify la donne à Windows
   const known = t.duration && t.position != null && t.at;
   $('songBar').parentElement.hidden = !known;
-  if (known) $('songBar').style.transform = `scaleX(${Math.max(0, Math.min(1, (t.position + Date.now() - t.at) / t.duration))})`;
+  if (!known) return;
+  // Économie : la barre avance par pas d'un pour cent, au lieu de glisser sans arrêt
+  const p = Math.max(0, Math.min(1, (t.position + Date.now() - t.at) / t.duration));
+  $('songBar').style.transform = `scaleX(${eco ? Math.floor(p * 100) / 100 : p})`;
 }
 // Windows reçoit parfois la pochette posée sur une image plus grande, avec le logo Spotify dessous :
 // si les bords gauche et droit sont unis, on garde seulement la pochette.

@@ -241,11 +241,11 @@ $('slRun').addEventListener('click', async (e) => {
   const conn = await askStreamlabs('Une sauvegarde de tes scènes est faite avant. Streamlabs doit être ouvert.');
   if (!conn) return;
   return busy(btn, async () => {
-    out('slOut', mode === 'animation' ? 'Sauvegarde, puis ajout de l’animation… (Streamlabs doit être ouvert)' : 'Sauvegarde, puis création des scènes… (Streamlabs doit être ouvert)');
+    out('slOut', mode === 'eco' ? 'Sauvegarde, puis réglage des sources… (Streamlabs doit être ouvert)' : mode === 'animation' ? 'Sauvegarde, puis ajout de l’animation… (Streamlabs doit être ouvert)' : 'Sauvegarde, puis création des scènes… (Streamlabs doit être ouvert)');
     try {
       const r = await api('setupStreamlabs', { mode, ...conn });
       out('slOut', [`Sauvegarde : ${r.backup}`, ...r.report.map((l) => `OK  ${l}`), ...r.warn.map((l) => `!!  ${l}`)].join('\n'));
-      toast(mode === 'animation' ? 'Animation ajoutée' : 'Scènes Streamlabs prêtes');
+      toast(mode === 'eco' ? 'Sources réglées' : mode === 'animation' ? 'Animation ajoutée' : 'Scènes Streamlabs prêtes');
     } catch (err) { out('slOut', err.message, true); }
     connSaved(conn); // testée juste avant : elle est enregistrée même si la suite échoue
     loadBackups();
@@ -266,7 +266,7 @@ $('slBackup').addEventListener('click', async (e) => {
 });
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' }); } catch { return iso; } };
-const LABELS = { manuel: 'manuelle', 'avant-nouvelle': 'avant nouvelle collection', 'avant-completer': 'avant compléter', 'avant-ecraser': 'avant écraser', 'avant-animation': 'avant animation', 'avant-restauration': 'avant restauration' };
+const LABELS = { manuel: 'manuelle', 'avant-nouvelle': 'avant nouvelle collection', 'avant-completer': 'avant compléter', 'avant-ecraser': 'avant écraser', 'avant-animation': 'avant animation', 'avant-eco': 'avant économie de GPU', 'avant-restauration': 'avant restauration' };
 async function loadBackups() {
   try {
     const { backups } = await api('slBackups');

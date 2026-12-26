@@ -387,6 +387,14 @@ Huit styles, dans **Réglages → Style**. Le changement est immédiat, rien à 
 
 ![Les huit styles](docs/screenshots/32-styles.jpg)
 
+### Économie de GPU
+
+**Réglages → Style → Économie de GPU**, active d'office. En jeu et sur le Bureau, l'overlay est redessiné seulement quand une info change : le bandeau et la musique ne bougent plus en continu.
+
+Pour alléger aussi Streamlabs, une fois et hors live : **Configuration → 4. Streamlabs → Économiser la carte graphique**. Les sources de l'overlay passent à 30 images/s et celles des scènes cachées sont déchargées. Une sauvegarde est faite avant. L'overlay met un instant à apparaître au changement de scène, sous l'animation.
+
+Dans **OBS**, à la main : propriétés de chaque source Navigateur de l'overlay → **Utiliser une fréquence d'images personnalisée** → 30. Pour toutes sauf Jeu, coche **Éteindre la source lorsqu'elle n'est pas visible**.
+
 ### Couleurs de chaque style
 
 Juste en dessous du choix du style. Chaque style a ses palettes, et l'appli retient ton choix pour chacun :
@@ -468,7 +476,7 @@ Le titre, l'artiste et la pochette de ce que tu écoutes, au-dessus de la cam. *
 Des bandeaux animés juste sous la cam, qui tournent : Discord, Insta, horaires, code promo… Jusqu'à 8. Tout est dans **Réglages → Bandeau et musique**.
 
 - **Ajouter un bandeau** : un texte du haut, puis soit une commande (« Tape !insta dans le chat »), soit une simple ligne de texte.
-- **Bandeaux automatiques** : dernier follow, dernier sub et série de victoires, à tour de rôle avec les tiens. À activer dans la même page.
+- **Bandeaux automatiques** : dernier follow, dernier sub et série de victoires, à tour de rôle avec les tiens. Ils se coupent dans la même page.
 - **La rotation** : un bandeau à chaque passage (toutes les 5 minutes au départ, pendant 20 secondes), puis le suivant. En « Tout le temps », ils s'enchaînent. Sur les scènes Prélive et Fin, ils s'enchaînent toujours.
 - **La réponse de Nightbot** : écris-la dans le bandeau, puis **Réglages → Commandes Nightbot → Envoyer toutes les commandes**. Sans compte connecté : **Copier pour le chat**, et colle dans ton chat Twitch. Pas besoin de Cloudflare pour la copie.
 

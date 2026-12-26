@@ -5,6 +5,15 @@
 //   items : [titre, explication, lien « où le régler » (facultatif)]
 export const NOTES = [
   {
+    at: '2026-12-26T15:08:42Z', title: 'Économie de GPU',
+    todo: [
+      ['Allège Streamlabs', 'Hors live, Streamlabs ouvert : étape 4, choisis « Économiser la carte graphique ». Une sauvegarde est faite avant.', '/setup.html#streamlabs'],
+    ],
+    items: [
+      ['Overlay plus léger en jeu', 'Le bandeau et la musique ne bougent plus en continu : l’overlay est redessiné seulement quand une info change. Actif d’office, tu peux le couper.', '/control.html#theme'],
+    ],
+  },
+  {
     at: '2026-12-26T06:41:49Z', title: 'Téléphone, points de chaîne, duels, badges et moments de jeu',
     todo: [
       ['Active la page sur ton téléphone', 'Elle est coupée au départ. La page te donne l’adresse et le code.', '/setup.html#telephone'],
@@ -18,7 +27,7 @@ export const NOTES = [
       ['Duel de pronos', 'Deux viewers misent leurs points de prono l’un contre l’autre sur la prochaine map, avec !duel.', '/control.html#jeux'],
       ['Badges de fidélité', '10 pronos justes, présent à 5 lives : un badge à côté du pseudo dans le chat de l’overlay.', '/control.html#badges'],
       ['Chaîne d’un raideur', 'Après un raid, l’overlay présente la chaîne qui arrive. Aussi à la main, depuis la page Live.', '/control.html#alertes'],
-      ['Dernier follow, dernier sub et série en bandeau', 'À tour de rôle avec Discord et tes autres bandeaux. À activer.', '/control.html#habillage'],
+      ['Dernier follow, dernier sub et série en bandeau', 'À tour de rôle avec Discord et tes autres bandeaux.', '/control.html#habillage'],
       ['Moments de jeu', 'Fiche de la map au début de la game, animation de série, et records du live sur l’écran de Fin.', '/control.html#ecran'],
     ],
   },

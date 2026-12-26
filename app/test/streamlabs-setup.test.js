@@ -108,3 +108,14 @@ test('noms de scènes du tableau de la régie', () => {
   s.regie.rules.find((r) => r.id === 'private').streamlabs = 'Discord';
   assert.equal(sceneNames(s).prive, 'Discord');
 });
+
+test('mode éco : deux réglages changés sur nos sources, URL et scènes intactes, et retour en arrière', async () => {
+  const mk = (id, name, settings) => ({ id, name, type: 'browser_source', settings });
+  const st = fakeStreamlabs({ scenes: [{ id: 'j', name: 'Jeu', items: [{ id: 'i', sourceId: 'a' }] }], sources: [mk('a', 'Overlay CS2 · Jeu', { url: 'x?perso=1', fps: 60 }), mk('b', 'Overlay CS2 · BRB', { url: 'y' }), mk('n', 'Overlay CS2 · Animation', { fps: 60 }), mk('m', 'Mon alerte', { fps: 60 })] });
+  const before = JSON.stringify(st.scenes);
+  const out = await setupStreamlabs(st, { baseUrl: 'http://127.0.0.1:4177', names, mode: 'eco', eco: true });
+  assert.deepEqual(st.sources.map((s) => s.settings), [{ url: 'x?perso=1', fps: 30, fps_custom: true, shutdown: false }, { url: 'y', fps: 30, fps_custom: true, shutdown: true }, { fps: 60 }, { fps: 60 }]);
+  assert.equal(out.report.length, 2); assert.equal(JSON.stringify(st.scenes), before); assert.deepEqual([...new Set(st.calls.map((c) => c[0]))].filter((m) => !/^get/.test(m)), ['updateSettings']);
+  await setupStreamlabs(st, { baseUrl: 'http://127.0.0.1:4177', names, mode: 'eco', eco: false }); assert.deepEqual(st.sources[1].settings, { url: 'y', fps: 60, fps_custom: false, shutdown: false });
+  assert.match((await setupStreamlabs(fakeStreamlabs(), { baseUrl: 'x', names, mode: 'eco', eco: true })).warn[0], /bonne collection/);
+});

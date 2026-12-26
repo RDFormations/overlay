@@ -1,18 +1,20 @@
 // Crée et règle les scènes de l'overlay dans Streamlabs Desktop, par l'API Remote Control.
 // Une sauvegarde est faite AVANT toute modification (voir streamlabs-backup.js).
 //
-// Quatre modes :
+// Cinq modes :
 //  - "nouvelle"  : nouvelle collection de scènes « Overlay CS2 ». Ta collection actuelle n'est pas touchée,
 //                  tu repasses dessus quand tu veux (menu des collections de scènes de Streamlabs).
 //  - "completer" : dans la collection actuelle, sans rien écraser. Les scènes absentes sont créées complètes,
 //                  les scènes existantes reçoivent seulement la source « Overlay CS2 · … » (au-dessus).
 //  - "animation" : ajoute seulement la source de l'animation, tout en haut des scènes de l'overlay qui existent.
+//  - "eco"       : change seulement deux réglages (images/s, arrêt quand la source est cachée) des sources
+//                  de l'overlay qui existent, selon « Économie de GPU ». Aucune scène n'est touchée.
 //  - "ecraser"   : dans la collection actuelle, les 7 scènes de l'overlay sont refaites de zéro
 //                  (les autres scènes ne sont pas touchées).
 import { Streamlabs } from './streamlabs.js';
 import { backupStreamlabs } from './streamlabs-backup.js';
 
-export const MODES = ['nouvelle', 'completer', 'ecraser', 'animation'];
+export const MODES = ['nouvelle', 'completer', 'ecraser', 'animation', 'eco'];
 export const ANIMATION = 'Overlay CS2 · Animation';
 export const COLLECTION_NAME = 'Overlay CS2';
 
@@ -37,7 +39,7 @@ export function sceneNames(settings) {
 const res = (kind, obj) => obj?.resourceId || `${kind}["${obj.id}"]`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer' }) {
+export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer', eco = false }) {
   if (!MODES.includes(mode)) throw new Error(`mode inconnu : ${mode}`);
   const report = [];
   const warn = [];
@@ -79,6 +81,7 @@ export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer' }
     if (id) scenes = [{ id, name: n[0] }];
     else if (n?.length === 0) scenes = [];
   }
+  if (mode === 'eco') scenes = []; // les scènes ne servent pas
   scenes ||= sl.getScenes ? await sl.getScenes() : (await call('getScenes', 'ScenesService')) || [];
   const findScene = (name) => scenes.find((s) => s.name === name);
   const findSource = (name) => all.find((s) => s.name === name);
@@ -109,12 +112,14 @@ export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer' }
     return { item, created: true };
   }
 
+  // Économie : 30 images/s, et les pages hors jeu sont déchargées quand on ne les voit pas.
+  // fps ne compte que si fps_custom est coché ; sinon la source suit les images/s du stream.
+  const power = (scene) => (eco ? { fps: 30, fps_custom: true, shutdown: scene !== 'jeu' } : { fps: 60, fps_custom: false, shutdown: false });
   const browser = (scene) => ({
     url: `${baseUrl}/overlay.html?scene=${scene}`,
     width: 1920,
     height: 1080,
-    fps: 60,
-    shutdown: false,
+    ...power(scene),
     restart_when_active: scene === 'brb', // BRB : le chrono repart quand la scène s'affiche
     reroute_audio: false,
   });
@@ -130,6 +135,17 @@ export async function setupStreamlabs(sl, { baseUrl, names, mode = 'completer' }
     { key: 'prelive', capture: null, overlay: 'Overlay CS2 · Prélive', overlayScene: 'prelive', cam: null },
     { key: 'fin', capture: null, overlay: 'Overlay CS2 · Fin', overlayScene: 'fin', cam: null },
   ];
+
+  if (mode === 'eco') {
+    for (const p of plan.filter((x, i) => plan.findIndex((y) => y.overlay === x.overlay) === i)) {
+      const src = findSource(p.overlay);
+      if (!src) continue;
+      await call('updateSettings', res('Source', src), [power(p.overlayScene)]);
+      report.push(`« ${p.overlay} » : ${eco ? `30 images/s${p.overlayScene === 'jeu' ? '' : ', déchargé quand la scène est cachée'}` : 'réglages normaux'}`);
+    }
+    if (!report.length) warn.push('Aucune source de l’overlay dans cette collection : passe sur la bonne collection dans Streamlabs, puis recommence.');
+    return { report, warn };
+  }
 
   // Une seule source pour toutes les scènes : affichée avant et après le changement, elle ne s'arrête jamais.
   // Toujours ajoutée en dernier, donc au-dessus de tout, webcam comprise.
@@ -219,7 +235,7 @@ export async function runStreamlabsSetup({ config, settings, client, mode = 'com
   return withStreamlabs({ config, client }, async (sl) => {
     const backup = await backupStreamlabs({ sl, label: `avant-${mode}` });
     let out;
-    try { out = await setupStreamlabs(sl, { baseUrl: `http://127.0.0.1:${config.port}`, names: sceneNames(settings), mode }); } catch (e) {
+    try { out = await setupStreamlabs(sl, { baseUrl: `http://127.0.0.1:${config.port}`, names: sceneNames(settings), mode, eco: !!settings.eco?.on }); } catch (e) {
       throw new Error(e.touched ? `Arrêt en cours de route : ${e.message} Une partie des scènes a pu être créée. La sauvegarde ${backup.name} permet de revenir en arrière.` : `Rien n’a été modifié : ${e.message}`);
     }
     return { ...out, backup: backup.name };
