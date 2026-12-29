@@ -14,6 +14,8 @@ export class Leetify {
     if (this.key) headers.Authorization = `Bearer ${this.key}`;
     const r = await this.fetch(BASE + path, { headers, signal: AbortSignal.timeout(10_000) });
     if (r.status === 404) return null;
+    if (r.status === 401) throw new Error('Leetify refuse la clé API : vérifie-la dans Configuration, étape 3.');
+    if (r.status === 429) throw new Error('Leetify demande d’attendre un peu avant de recommencer.');
     if (!r.ok) throw new Error(`Leetify ${r.status}`);
     return r.json();
   }

@@ -72,6 +72,15 @@ function renderLinks() {
   $('linkSum').classList.toggle('bad', bad > 0);
 }
 
+// ---------- Stats Leetify ----------
+function renderStats(s) {
+  const { waiting: w, last: l, at } = s.stats || {};
+  const min = (t) => Math.max(0, Math.round((Date.now() - new Date(t)) / 60_000));
+  const ago = (m) => (m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.floor(m / 60)} h` : `il y a ${Math.floor(m / 1440)} j`);
+  $('statsTxt').textContent = w ? `Game sur ${mapName(w.map)} finie ${ago(min(w.since))} : ${w.queue === 'faceit' ? 'Faceit' : 'Leetify'} ne l’a pas encore.`
+    : l?.map ? `Dernière Premier reçue : ${mapName(l.map)}${l.score ? ` ${l.score.join('-')}` : ''}${l.at ? `, ${ago(min(l.at))}` : ''}.${at ? ` Vérifié ${ago(min(at))}.` : ''}` : 'Aucune game Premier reçue pour l’instant.';
+}
+
 // ---------- Mode, compte, session ----------
 function renderMode(s) {
   for (const b of all('[data-queue]')) b.setAttribute('aria-pressed', String(b.dataset.queue === s.queue));
@@ -185,7 +194,11 @@ onClick({
   '#countStop': async () => { await api('prelive', { minutes: 0 }); toast('Compte à rebours retiré'); },
   '[data-queue]': (b) => api('settings', { queue: b.dataset.queue }),
   '#sessionBtn': () => api(cur.S?.faceit?.session?.open ? 'sessionClose' : 'sessionOpen'),
-  '#refreshBtn': async () => { await api('refresh'); toast('Stats rechargées'); },
+  '#refreshBtn': async (b) => {
+    b.disabled = true;
+    $('statsOut').textContent = 'Vérification…';
+    try { $('statsOut').textContent = (await api('refresh')).text; } catch (e) { $('statsOut').textContent = e.message; } finally { b.disabled = false; }
+  },
   '[data-delay]': (b) => { $('delaySec').value = b.dataset.delay; return setDelay(Number(b.dataset.delay)); },
   '#delayOn': () => setDelay(Number($('delaySec').value)),
   '#delayOff': () => setDelay(0),
@@ -214,7 +227,7 @@ onChange({
 });
 
 start({
-  state: (s) => { renderStrip(s); renderMode(s); renderDelay(s.delay || {}); renderAsks(s.games || {}, s.rewards); renderPred(s.predictions || {}); renderLinks(); },
+  state: (s) => { renderStrip(s); renderStats(s); renderMode(s); renderDelay(s.delay || {}); renderAsks(s.games || {}, s.rewards); renderPred(s.predictions || {}); renderLinks(); },
   regie: (r) => { renderRegie(r); renderLinks(); },
   tunnel: renderLinks,
   feed: (list) => { events = list; renderFeed(); },

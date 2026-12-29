@@ -10,13 +10,13 @@ const v = (c, date) => ({ sha: c.repeat(40), date, message: 'x' });
 const fresh = () => ({ from: null, version: null, read: true });
 
 test('nouveautés : tout depuis la version installée, même après plusieurs mises à jour', () => {
-  const A = v('a', '2026-12-22T18:57:33+00:00'), B = v('b', '2026-12-24T21:07:50+00:00'), C = v('c', '2026-12-27T00:00:00Z');
+  const A = v('a', '2026-12-22T18:57:33+00:00'), B = v('b', '2026-12-24T21:07:50+00:00'), C = v('c', '2098-01-01T00:00:00Z');
   const n = fresh();
   startNotes(n, B, A); assert.equal(n.from.sha, A.sha); assert.equal(unread(n), notesSince(A.date).length);
   assert.ok(!notesSince(A.date).some((x) => x.at === '2026-12-22T18:57:33Z')); // celle qu'il avait déjà
   startNotes(n, C, B); assert.equal(n.from.sha, A.sha); // pas encore lues : on repart de la plus vieille
   n.read = true; assert.equal(unread(n), 0); assert.equal(startNotes(n, C, B), false);
-  const D = v('d', '2027-01-05T00:00:00Z'); startNotes(n, D, C); assert.equal(n.from.sha, C.sha); assert.equal(n.read, true); // rien d'écrit depuis
+  const D = v('d', '2099-01-01T00:00:00Z'); startNotes(n, D, C); assert.equal(n.from.sha, C.sha); assert.equal(n.read, true); // rien d'écrit depuis
 });
 test('nouveautés : première installation ou copie git = rien à annoncer', () => {
   const n = fresh(); startNotes(n, v('a', '2026-12-26T07:00:00Z'), null); assert.equal(unread(n), 0);

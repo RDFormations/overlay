@@ -373,7 +373,7 @@ const actions = {
   testTransition() { hub.regie.testTransition(); },
   prelive(b) { hub.live.countdown(b.minutes); }, // 0 = retirer le compte à rebours
   restartStream() { hub.delay.restart(); },
-  async refresh() { await hub.refreshAll(); },
+  async refresh() { return hub.checkStats(); },
   async sessionOpen() { await hub.openSession(); },
   sessionClose() { hub.closeSession(); },
   regie(b) {

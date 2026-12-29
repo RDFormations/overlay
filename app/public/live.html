@@ -57,6 +57,13 @@
       </div>
     </section>
 
+    <section class="card" aria-labelledby="h-stats">
+      <h2 id="h-stats">Leetify et Faceit</h2>
+      <p id="statsTxt" class="hint"></p>
+      <button id="refreshBtn" class="primary wideBtn">Actualiser les stats</button>
+      <p id="statsOut" class="hint" role="status"></p>
+    </section>
+
     <details class="card fold" id="shoutBox">
       <summary><h2>Présenter une chaîne</h2></summary>
       <form id="shoutForm"><label class="field">Pseudo Twitch<input id="shoutLogin" autocomplete="off" placeholder="exemple : nina"></label>
@@ -85,7 +92,7 @@
       <label class="field">Compte affiché<select id="account"></select></label>
       <h3>Session Faceit</h3>
       <p id="sessionTxt" class="big"></p>
-      <div class="btns"><button id="sessionBtn" class="primary"></button><button id="refreshBtn">Recharger les stats</button></div>
+      <div class="btns"><button id="sessionBtn" class="primary"></button></div>
     </details>
     <p id="mismatch" class="warn" hidden></p>
 

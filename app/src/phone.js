@@ -159,9 +159,10 @@ export class Phone {
       }
       if (!this.logged(req)) return this.json(res, 401, { error: 'code' });
       if (path === '/logout') return this.json(res, 200, { ok: true }, { 'Set-Cookie': 'tel=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0' });
-      const act = path.startsWith('/do/') && this.allowed(path.slice(4), b);
+      const name = path.slice(4);
+      const act = path.startsWith('/do/') && this.allowed(name, b);
       if (!act) return this.json(res, 404, { error: 'action inconnue' });
-      try { await act(); return this.json(res, 200, { ok: true }); } catch (e) { return this.json(res, 400, { error: e.message }); }
+      try { const r = await act(); return this.json(res, 200, { ok: true, ...(name === 'stats' && { text: r?.text }) }); } catch (e) { return this.json(res, 400, { error: e.message }); }
     }
     if (req.method === 'GET' && path === '/events') {
       if (!this.logged(req)) return this.send(res, 401, 'code');
@@ -187,6 +188,7 @@ export class Phone {
       auto: () => A.regie(b.on ? { enabled: true } : { enabled: false }),
       resume: () => A.regie({ resume: true }),
       clip: () => A.clipNow(),
+      stats: () => A.refresh(),
       show: () => { if (!SHOW.includes(b.module)) throw new Error('Module inconnu'); return A.showModule({ module: b.module }); },
       seen: () => A.eventDone({ id, done: b.done !== false }),
       ask: () => (b.kind === 'reward' ? A.rewardDecide({ id, ok: !!b.ok }) : A.moderate({ kind: b.kind, id, action: b.ok ? 'show' : 'drop' })),

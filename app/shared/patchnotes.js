@@ -5,6 +5,13 @@
 //   items : [titre, explication, lien « où le régler » (facultatif)]
 export const NOTES = [
   {
+    at: '2026-12-29T16:13:24Z', title: 'Stats Leetify plus rapides',
+    items: [
+      ['Bouton « Actualiser les stats »', 'Sur la page Live et sur ton téléphone. Il dit si ta game est arrivée, ou si Leetify ne l’a pas encore.', '/live.html'],
+      ['Vérification toutes les 30 secondes', 'Après une game, l’appli regarde bien plus souvent si Leetify ou Faceit a fini. Avant, elle pouvait attendre jusqu’à 15 minutes de trop.'],
+    ],
+  },
+  {
     at: '2026-12-26T15:08:42Z', title: 'Économie de GPU',
     todo: [
       ['Allège Streamlabs', 'Hors live, Streamlabs ouvert : étape 4, choisis « Économiser la carte graphique ». Une sauvegarde est faite avant.', '/setup.html#streamlabs'],

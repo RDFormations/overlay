@@ -32,6 +32,12 @@ import { Regie } from './regie/engine.js';
 const mapName = (m) => String(m || '').replace(/^(de|cs)_/, '').replace(/^./, (c) => c.toUpperCase());
 const OUT = { W: 'win', L: 'loss' };
 
+// Attente avant la prochaine vérification du tableau. Limite de Leetify : 60 demandes par minute, 10 000 par jour.
+export function boardWait(ms) {
+  const min = ms / 60_000;
+  return min < 30 ? 30_000 : min < 60 ? 60_000 : min < 180 ? 5 * 60_000 : 0; // 0 = on arrête
+}
+
 export class Hub extends EventEmitter {
   constructor({ config, settings, demo = false, saveTwitch, saveSpotify }) {
     super();
@@ -238,6 +244,31 @@ export class Hub extends EventEmitter {
     await Promise.allSettled([this.refreshPremier(), this.refreshFaceit()]);
     this.changed();
   }
+  // ---------- Bouton « Actualiser les stats » ----------
+  // Leetify n'a rien pour lancer l'analyse d'une game : on demande seulement s'il l'a reçue. text = réponse à afficher.
+  async checkStats(now = Date.now()) {
+    if (this.demo) throw new Error('Mode démo : aucune vraie stat à actualiser.');
+    if (this._check) return this._check; // deux clics de suite : une seule demande
+    const left = Math.ceil((10_000 - (now - (this._checkAt || 0))) / 1000);
+    if (left > 0) throw new Error(`Déjà demandé : attends encore ${left} s.`);
+    this._checkAt = now;
+    const run = async () => {
+      const before = this.knownMatchIds();
+      const p = this.pendingScoreboard;
+      if (!(p && await this.tryBoard(p))) await this.refreshAll();
+      const faceit = this.settings.data.queue === 'faceit';
+      const err = faceit ? this.errors.faceit : this.errors.leetify;
+      if (err) throw new Error(/^Leetify (demande|refuse)/.test(err) ? err : `${faceit ? 'Faceit' : 'Leetify'} ne répond pas pour l’instant. Réessaie dans une minute.`);
+      const last = this.premierByAccount[this.settings.activeAccount?.id]?.lastMatch;
+      const label = last?.map ? `${mapName(last.map)}${last.score ? ` ${last.score.join('-')}` : ''}` : '';
+      if ([...this.knownMatchIds()].some((id) => !before.has(id))) return { found: true, text: faceit || !label ? 'Nouvelle game reçue.' : `Nouvelle game reçue : ${label}.` };
+      const w = this.pendingScoreboard;
+      if (w) return { found: false, text: `${w.queue === 'faceit' ? 'Faceit' : 'Leetify'} n’a pas encore ta game sur ${mapName(w.map)}. L’appli continue de vérifier toute seule.` };
+      return { found: false, text: faceit || !label ? 'Rien de nouveau.' : `Rien de nouveau. Dernière game reçue : ${label}.` };
+    };
+    this._check = run().finally(() => { this._check = null; });
+    return this._check;
+  }
   async refreshPremier() {
     for (const acc of this.settings.data.accounts) {
       if (!acc.steam64) continue;
@@ -245,6 +276,7 @@ export class Hub extends EventEmitter {
         const [profile, matches] = await Promise.all([this.leetify.profile(acc.steam64), this.leetify.matches(acc.steam64).catch(() => null)]);
         this.leetifyRaw[acc.id] = { profile, matches: matches ?? this.leetifyRaw[acc.id]?.matches, steam64: acc.steam64 };
         delete this.errors.leetify;
+        this.leetifyAt = Date.now();
       } catch (e) {
         this.errors.leetify = e.message;
       }
@@ -342,7 +374,7 @@ export class Hub extends EventEmitter {
     this.moments.onGameover(this.recap.last);
     if (this.recap.last && this.settings.data.modules.recap !== false) this.showRecap();
     const played = this.recap.cur?.startedAt;
-    this.pendingScoreboard = { since: Date.now(), tries: 0, queue: this.settings.data.queue, steam64: this.settings.activeAccount?.steam64, map: g.map, after: played || Date.now() - 10 * 60_000, prevIds: this.knownMatchIds() };
+    this.pendingScoreboard = { since: Date.now(), queue: this.settings.data.queue, steam64: this.settings.activeAccount?.steam64, map: g.map, after: played || Date.now() - 10 * 60_000, prevIds: this.knownMatchIds() };
     this.pollScoreboard();
   }
   showRecap() {
@@ -375,29 +407,31 @@ export class Hub extends EventEmitter {
   async pollScoreboard() {
     const p = this.pendingScoreboard;
     if (!p) return;
-    const delays = [60, 120, 180, 300, 420, 600, 900, 1200, 1800, 2700, 3600]; // secondes après la fin : Leetify peut être lent
-    if (p.tries >= delays.length) { this.pendingScoreboard = null; return; }
-    const wait = delays[p.tries] * 1000 - (Date.now() - p.since);
+    const wait = boardWait(Date.now() - p.since);
+    if (!wait) { this.pendingScoreboard = null; return; }
     setTimeout(async () => {
-      if (this.pendingScoreboard !== p) return; // une autre game a fini entre-temps
-      p.tries++;
-      try {
-        const sb = p.queue === 'faceit' ? await this.findFaceitBoard(p) : await this.findLeetifyBoard(p);
-        if (this.pendingScoreboard !== p) return;
-        if (sb) {
-          this.lastScoreboard = sb;
-          this.pendingScoreboard = null;
-          this.readyBoard = sb;
-          this.live.event({ type: 'game', text: `Tableau de ${mapName(sb.map)} prêt`, thank: false });
-          await this.refreshAll();
-          this.showReadyBoard();
-          return;
-        }
-      } catch (e) {
-        this.errors.scoreboard = e.message;
-      }
-      this.pollScoreboard();
-    }, Math.max(wait, 1000)).unref();
+      if (this.pendingScoreboard !== p) return; // trouvé par le bouton, ou une autre game a fini entre-temps
+      await this.tryBoard(p);
+      if (this.pendingScoreboard === p) this.pollScoreboard();
+    }, wait).unref();
+  }
+  // Une vérification. true = tableau trouvé
+  async tryBoard(p) {
+    try {
+      const sb = p.queue === 'faceit' ? await this.findFaceitBoard(p) : await this.findLeetifyBoard(p);
+      delete this.errors.scoreboard;
+      if (!sb || this.pendingScoreboard !== p) return false;
+      this.lastScoreboard = sb;
+      this.pendingScoreboard = null;
+      this.readyBoard = sb;
+      this.live.event({ type: 'game', text: `Tableau de ${mapName(sb.map)} prêt`, thank: false });
+      await this.refreshAll();
+      this.showReadyBoard();
+      return true;
+    } catch (e) {
+      this.errors.scoreboard = e.message;
+      return false;
+    }
   }
   async findLeetifyBoard(p) {
     if (!p.steam64) return null;
@@ -502,6 +536,7 @@ export class Hub extends EventEmitter {
       twitchChannel: this.config.twitchChannel || '',
       settingsWarning: this.settings.warning || '',
       chatGamesConfig: { mapProno: s.chatGames.mapProno, roundProno: s.chatGames.roundProno, emoteRain: s.chatGames.emoteRain, mixedModules: s.chatGames.mixedModules, mapPool: s.chatGames.mapPool, pointsRules: s.chatGames.pointsRules },
+      stats: { at: this.leetifyAt || null, waiting: this.pendingScoreboard ? { map: this.pendingScoreboard.map, since: this.pendingScoreboard.since, queue: this.pendingScoreboard.queue } : null, last: premier?.lastMatch ? { map: premier.lastMatch.map, score: premier.lastMatch.score, at: premier.lastMatch.finishedAt } : null },
       sources: {
         gsi: !!g,
         chat: this.demo ? true : this.chatStatus,

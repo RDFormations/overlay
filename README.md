@@ -243,7 +243,7 @@ Un prono raté remet la série à zéro. Tout se règle dans **Réglages → Poi
 
 Dès que la map finit, l'appli affiche ton récap pendant 20 secondes, **sans attendre Leetify** : K/D/A, headshots, kills de chaque round, multi-kills, rounds survécus, côté CT et côté T, arme en main sur tes kills. Pour le revoir : page Live, **Récap de la game**. Dans le chat : `!recap`.
 
-- Tout vient de CS2, et seulement de **tes** stats : CS2 n'envoie ni les autres joueurs, ni les dégâts. Le tableau complet des dix joueurs arrive donc avec Leetify ou Faceit. L'appli le cherche pendant une heure et l'affiche quand tu n'es plus en game.
+- Tout vient de CS2, et seulement de **tes** stats : CS2 n'envoie ni les autres joueurs, ni les dégâts. Le tableau complet des dix joueurs arrive donc avec Leetify ou Faceit. L'appli le cherche toutes les 30 secondes, puis moins souvent, pendant 3 heures, et l'affiche quand tu n'es plus en game.
 - Si l'appli est lancée en pleine game, elle n'affiche que ce qu'elle a vu.
 - `!last` donne ce récap tant que Leetify n'a pas analysé la game.
 
@@ -456,7 +456,7 @@ Elle reste 15 secondes à l'écran. En Premier, elle s'affiche toute seule aprè
 - **Les barres** comparent la game à tes moyennes Leetify : à droite `▲` c'est mieux que d'habitude, à gauche `▼` moins bien.
 - **Notes du profil** : Leetify donne ses notes Aim, Positioning et Utility pour le profil, pas pour un match. Elles sont donc affichées à part.
 
-Il faut que Leetify ait analysé la game (quelques minutes). Pour couper l'affichage automatique : **Réglages → À l'écran**.
+Il faut que Leetify ait analysé la game. Le bouton **Actualiser les stats** (page **Live**, ou ton téléphone) vérifie tout de suite. Leetify ne permet pas de lancer ou d'accélérer l'analyse : si la game n'est pas encore sur leetify.com, l'appli ne peut pas l'avoir. Pour couper l'affichage automatique : **Réglages → À l'écran**.
 
 ### Musique Spotify
 

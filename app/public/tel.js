@@ -13,10 +13,11 @@ const ROLE = { streamer: 'Toi', mod: 'Modo', vip: 'VIP', sub: 'Sub' };
 function toast(t) { $('toast').textContent = t; $('toast').classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => $('toast').classList.remove('on'), 2000); }
 async function post(path, body = {}) {
   let r;
-  try { r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(8000) }); } catch { throw new Error('Le PC ne répond pas'); }
+  try { r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(path === '/do/stats' ? 40_000 : 8000) }); } catch { throw new Error('Le PC ne répond pas'); }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && path !== '/login') { login(); throw new Error('Tape le code d’accès'); }
   if (!r.ok) throw new Error(j.error || 'Échec');
+  return j;
 }
 const act = (name, body, ok) => post(`/do/${name}`, body).then(() => ok && toast(ok)).catch((e) => toast(e.message));
 
@@ -140,6 +141,7 @@ document.addEventListener('click', (e) => {
   else if (d.clear) act('clear', { kind: d.clear });
   else if (b.id === 'resume') act('resume');
   else if (b.id === 'clip') act('clip', {}, 'Clip demandé');
+  else if (b.id === 'stats') { b.disabled = true; $('statsTxt').textContent = 'Vérification…'; post('/do/stats').then((r) => r.text, (x) => x.message).then((t) => { $('statsTxt').textContent = t; b.disabled = false; }); }
   else if (b.id === 'out') post('/logout').then(login).catch((x) => toast(x.message));
 });
 $('auto').addEventListener('change', (e) => act('auto', { on: e.target.checked }));
