@@ -20,3 +20,4 @@
 .soundGrid tbody th { border-top: 1px solid var(--line); }
 .soundGrid input { width: 22px; height: 22px; min-height: 0; margin: 11px; accent-color: var(--acc); }
 .soundGrid .allRow th { font-weight: 800; }
+.soundGrid small { display: block; color: var(--dim); font-weight: 500; }

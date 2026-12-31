@@ -9,7 +9,7 @@ let wait = 0; // pas de relecture pendant qu'on règle un volume
 const pct = (v) => `${Math.round(v * 100)} %`;
 function row(t) {
   const st = t.muted ? (t.byScene ? 'coupé pour cette scène' : 'coupé') : 'allumé';
-  return `<li data-track="${esc(t.id)}" class="${t.muted ? 'mute' : ''}"><b title="${esc(t.name)}">${esc(t.key)}</b><span class="st">${st}</span>
+  return `<li data-track="${esc(t.id)}" class="${t.muted ? 'mute' : ''}"><b title="${esc(t.name)}">${esc(t.key === A.overlayTrack ? t.key : t.name)}</b><span class="st">${st}</span>
     <button data-mute="${t.muted ? 0 : 1}" aria-label="${t.muted ? 'Remettre' : 'Couper'} le son de ${esc(t.name)}">${t.muted ? 'Remettre' : 'Couper'}</button>
     ${t.volume == null ? '' : `<label><input type="range" min="0" max="100" value="${Math.round(t.volume * 100)}" data-vol aria-label="Volume de ${esc(t.name)}"><output>${pct(t.volume)}</output></label>`}</li>`;
 }
@@ -38,7 +38,7 @@ function renderGrid() {
   };
   html(grid, `<thead><tr><th scope="col">Piste</th>${SCENES.map((s) => `<th scope="col">${RULE_TXT[s]}</th>`).join('')}</tr></thead><tbody>
     <tr class="allRow"><th scope="row">Toutes les pistes</th>${SCENES.map((s) => cell(s, '')).join('')}</tr>
-    ${keys.map((k) => `<tr><th scope="row">${esc(k)}</th>${SCENES.map((s) => cell(s, k)).join('')}</tr>`).join('')}</tbody>`);
+    ${keys.map((k) => `<tr><th scope="row">${esc(k)}${A.connected && !A.error && !A.tracks.some((t) => t.key === k) ? '<small>pas dans Streamlabs</small>' : ''}</th>${SCENES.map((s) => cell(s, k)).join('')}</tr>`).join('')}</tbody>`);
 }
 async function load(force) {
   if (document.hidden || (!force && (Date.now() < wait || !$('tracks').offsetParent))) return;

@@ -21,6 +21,12 @@ export const DEFAULT_RULES = [
   { id: 'cam',     label: 'Webcam plein écran (à la main)',        obs: 'Full cam',   streamlabs: 'Full cam',   delayMs: 0, enabled: true, manual: true },
 ];
 
+// Son de départ de chaque scène. Jeu, Fin de map et Bureau : tout s'entend. Le micro n'est coupé que sur BRB.
+const defaultCuts = () => {
+  const cut = (...tracks) => ({ all: false, tracks });
+  return { brb: { all: true, tracks: [] }, private: cut('Son Discord'), web: cut('Son CS2'), cam: cut('Son CS2'), prelive: cut('Son CS2', 'Son Discord'), fin: cut('Son CS2', 'Son Discord') };
+};
+
 export function defaultSettings() {
   return withDefaults({ // + réglages simples de shared/options.js
     queue: 'premier',
@@ -95,7 +101,7 @@ export function defaultSettings() {
       ignoreApps: ['obs64', 'obs32', 'obs', 'streamlabs obs', 'streamlabs desktop', 'streamlabs'],
     },
     // Son par scène (src/regie/audio.js). cut : scène → pistes coupées. held : pistes que l'appli a coupées, à remettre ensuite
-    audio: { on: true, cut: { brb: { all: true, tracks: [] } }, held: [] },
+    audio: { on: true, cut: defaultCuts(), held: [] },
     chatGames: {
       mapProno: true,
       roundProno: true,

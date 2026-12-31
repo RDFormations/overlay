@@ -235,7 +235,17 @@ Pour Streamlabs, avec **Piloter** coché à côté de Streamlabs dans **Réglage
 ![Pistes audio et son par scène](docs/screenshots/40-son.jpg)
 
 - **Voir et régler les pistes** : carte **Son** de la page Live, ou **Réglages → Son**. Chaque piste a un bouton Couper / Remettre et son volume.
-- **Son par scène** : le tableau dit quelles pistes s'entendent dans chaque scène. Au départ, **BRB n'a aucun son**, micro compris. Les autres scènes ne changent rien.
+- **Son par scène** : à chaque changement de scène, par l'appli ou à la main dans Streamlabs, les pistes se règlent **toutes seules**. Réglage de départ, à changer dans le tableau :
+
+  | Scène | Ce qui est coupé |
+  |---|---|
+  | Jeu, Fin de map, Bureau | rien |
+  | Privé | Discord |
+  | Navigateur, Full cam | CS2 |
+  | Prélive, Fin | CS2 et Discord |
+  | BRB | **tout**, micro compris |
+
+  Pour couper CS2 ou Discord seuls, il faut d'abord les séparer (plus bas). BRB marche sans ça.
 - En quittant une scène, l'appli remet seulement ce qu'elle a coupé. Un micro que tu coupes toi-même reste coupé.
 - **Séparer CS2 et Discord** : Configuration → étape 4 → **Séparer le son par application**, hors live, une fois les scènes créées. L'appli ajoute quatre pistes (CS2, Discord, Spotify, navigateur), puis coupe « Audio du bureau », sinon tout s'entendrait en double.
   - Un programme sans piste ne s'entend plus sur le stream. Il faut lui ajouter une source **Application Audio Capture** dans Streamlabs.

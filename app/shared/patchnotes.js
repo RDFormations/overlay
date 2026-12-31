@@ -13,7 +13,7 @@ export const NOTES = [
     items: [
       ['Scène Navigateur', 'Montre seulement la fenêtre de ton navigateur. Le chat y est en option.', '/control.html#textes'],
       ['Scène Full cam', 'Ta webcam en grand, avec le chat et rien d’autre.', '/live.html'],
-      ['BRB sans aucun son', 'Toutes les pistes sont coupées, micro compris, et reviennent quand tu quittes BRB. Tu peux choisir les pistes de chaque scène.', '/control.html#son'],
+      ['Le son suit la scène', 'Les pistes se règlent toutes seules à chaque changement de scène. BRB : aucun son, micro compris. Tu choisis les pistes de chaque scène dans un tableau.', '/control.html#son'],
       ['Pistes audio dans l’appli', 'Vois chaque piste de Streamlabs, coupe-la ou change son volume depuis la page Live.', '/live.html'],
     ],
   },

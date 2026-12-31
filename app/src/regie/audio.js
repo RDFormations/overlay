@@ -7,7 +7,7 @@ import { OVERLAY_PREFIX } from './streamlabs-names.js';
 
 export const OVERLAY_TRACK = 'Alertes de l’overlay';
 // Toutes les sources de l'overlay se règlent ensemble
-export const trackKey = (name) => (String(name).startsWith(OVERLAY_PREFIX) ? OVERLAY_TRACK : String(name));
+export const trackKey = (name) => (String(name).startsWith(OVERLAY_PREFIX) ? OVERLAY_TRACK : String(name).replace(/ \(exemple\)$/, '')); // « (exemple) » : pistes de la démo
 const sceneKey = (id) => (id === 'menu' ? 'game' : id); // même scène
 
 export class SceneAudio {

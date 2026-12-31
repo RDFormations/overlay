@@ -34,7 +34,8 @@ test('appli relancée pendant BRB : le son revient quand même ; option coupée 
 test('réglage par piste et par scène ; micro remis à la main pendant BRB : la piste reste au streamer', async () => {
   const sl = fakeMixer(); const a = new SceneAudio({ settings: settings(), sl });
   await a.enter('private');
-  await a.setCut({ scene: 'private', track: 'Micro (exemple)', cut: true });
+  await a.setCut({ scene: 'private', track: 'Son Discord', cut: false });
+  await a.setCut({ scene: 'private', track: 'Micro', cut: true });
   assert.deepEqual(await muted(sl), ['ex0', 'ex5']);
   await a.setCut({ scene: 'private', track: 'Alertes de l’overlay', cut: true });
   assert.deepEqual(await muted(sl), ['ex0', 'ex5', 'ex6']);
@@ -43,6 +44,12 @@ test('réglage par piste et par scène ; micro remis à la main pendant BRB : la
   const t = (await a.state()).tracks[0];
   assert.deepEqual([t.muted, t.volume], [false, 1]);
   await a.enter('game'); assert.deepEqual(await muted(sl), ['ex5']);
+});
+
+test('réglage de départ : chaque scène règle ses pistes toute seule', async () => {
+  const sl = fakeMixer(); const a = new SceneAudio({ settings: settings(), sl });
+  const want = { prelive: ['ex1', 'ex2', 'ex5'], game: ['ex5'], private: ['ex2', 'ex5'], cam: ['ex1', 'ex5'], web: ['ex1', 'ex5'], brb: ALL, fin: ['ex1', 'ex2', 'ex5'], desktop: ['ex5'] };
+  for (const [scene, ids] of Object.entries(want)) { await a.enter(scene); assert.deepEqual(await muted(sl), ids, scene); }
 });
 
 test('Streamlabs refuse ou ne répond pas : dit clairement, rien ne casse', async () => {
@@ -65,7 +72,7 @@ test('régie : le changement de scène règle le son ; Full cam : les alertes at
   await r.apply(rule('brb'), 't'); await r.audio.queue; assert.deepEqual(await muted(sl), ALL);
   sl.currentName = 'Jeu'; r.onExternalScene('streamlabs', 'Jeu'); await r.audio.queue; // à la main dans Streamlabs
   assert.deepEqual(await muted(sl), ['ex5']);
-  await r.apply(rule('cam'), 't'); assert.equal(r.solo, true);
+  await r.apply(rule('cam'), 't'); await r.audio.queue; assert.deepEqual(await muted(sl), ['ex1', 'ex5']); assert.equal(r.solo, true);
   const a = new Audience({ hub: { regie: r, settings: s, gsi: { game: null }, live: { event() {} }, changed() {} }, api: {}, now: () => 1000 });
   a.push({ kind: 'sub', name: 'Nina' }); a.tick(); assert.equal(a.current, null);
   await r.apply(rule('game'), 't'); a.tick(); assert.equal(a.current.name, 'Nina');
