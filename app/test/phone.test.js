@@ -20,7 +20,8 @@ function make() {
     state: () => ({ accounts: [{ steam64: 'SECRET-STEAM' }], manual: 'SECRET', twitchChannel: 'x', audience: { viewers: 12 }, games: { questions: [{ id: 'q1', user: 'Lou', text: 'ça va ?' }] }, rewards: { pending: [{ id: 'r1', kind: 'message', user: 'Kyo', text: 'yo' }] }, live: { startedAt: 1 } }),
     regie: { status: () => regie }, settings: { data: { live: { events: [{ id: 'e', type: 'sub', user: 'Mila', text: 'x', login: 'SECRET-LOGIN', editUrl: 'SECRET-URL' }] } } }, chatLog: [{ id: '1', user: 'SECRET-USER', displayName: 'Mila', text: 'yo', emotes: [] }],
   });
-  const actions = Object.fromEntries(['regie', 'clipNow', 'showModule', 'eventDone', 'moderate', 'rewardDecide', 'clearShown', 'configSave', 'settings'].map((n) => [n, act(n)]));
+  const actions = Object.fromEntries(['regie', 'clipNow', 'showModule', 'eventDone', 'moderate', 'rewardDecide', 'clearShown', 'configSave', 'settings', 'audioSet', 'audioCut'].map((n) => [n, act(n)]));
+  actions.audio = () => ({ connected: true, error: '', overlayTrack: 'Alertes', cut: { SECRET: 1 }, tracks: [{ id: 'm', name: 'Micro', key: 'Micro', muted: false, volume: 0.8, here: true, x: 'SECRET' }, { id: 'z', name: 'Autre', key: 'Autre', muted: true, volume: 1, here: false }] });
   let saved; const p = new Phone({ hub, actions, config: { port: PORT }, save: async (c) => { saved = c; }, now: () => t.now });
   return { p, did, t, saved: () => saved };
 }
@@ -45,7 +46,12 @@ test('téléphone : coupé au départ, code obligatoire, seulement les actions p
     assert.equal((await call('POST', '/do/scene', { headers, body: { scene: 'brb', enabled: false, whitelist: ['x'] } })).status, 200); assert.deepEqual(s.did.pop(), ['regie', { scene: 'brb' }]);
     assert.equal((await call('POST', '/do/scene', { headers, body: { scene: 'x' } })).status, 400);
     await call('POST', '/do/ask', { headers, body: { kind: 'reward', id: 'r1', ok: true } }); assert.deepEqual(s.did.pop(), ['rewardDecide', { id: 'r1', ok: true }]);
-    for (const n of ['configSave', 'settings', 'constructor', 'ping']) assert.equal((await call('POST', `/do/${n}`, { headers })).status, 404, n);
+    const snd = await call('POST', '/do/sound', { headers }); assert.doesNotMatch(snd.text, /SECRET/);
+    assert.deepEqual(JSON.parse(snd.text).sound.tracks, [{ id: 'm', name: 'Micro', muted: false, byScene: false, volume: 0.8 }]);
+    await call('POST', '/do/track', { headers, body: { id: 'm', muted: true, x: 1 } }); assert.deepEqual(s.did.pop(), ['audioSet', { id: 'm', muted: true }]);
+    await call('POST', '/do/track', { headers, body: { id: 'm', volume: 0.3 } }); assert.deepEqual(s.did.pop(), ['audioSet', { id: 'm', volume: 0.3 }]);
+    for (const body of [{ id: 'm' }, { id: 'm', muted: 'oui' }, { id: 'm', volume: 'x' }]) assert.equal((await call('POST', '/do/track', { headers, body })).status, 400);
+    for (const n of ['audioCut', 'configSave', 'settings', 'constructor', 'ping']) assert.equal((await call('POST', `/do/${n}`, { headers })).status, 404, n);
     assert.deepEqual(s.did, []);
     const ev = (await call('GET', '/events', { headers })).text; assert.match(ev, /"viewers":12/); assert.match(ev, /"q1"/); assert.match(ev, /Mila/); assert.doesNotMatch(ev, /SECRET/);
     assert.equal((await call('GET', '/', { headers: { Host: `mechant.example:${PORT}` } })).status, 403);

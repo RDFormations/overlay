@@ -118,6 +118,27 @@ function onChat(ev) {
 $('down').addEventListener('click', bottom);
 box.addEventListener('scroll', () => { if (low()) $('down').hidden = true; });
 
+// ---------- Son : relu toutes les 2 s, seulement quand la page est ouverte ----------
+let hold = 0; // un volume est en train d'être réglé
+async function sound(force) {
+  if (document.hidden || !$('tracks').offsetParent || (!force && Date.now() < hold)) return;
+  let a;
+  try { a = (await post('/do/sound')).sound; } catch { return; } // PC perdu : déjà dit en haut
+  if (!force && Date.now() < hold) return;
+  $('sonTxt').textContent = !a.connected ? 'Streamlabs n’est pas connecté sur le PC.' : a.error || (a.tracks.length ? '' : 'Streamlabs ne montre aucune piste audio.');
+  $('sonTxt').hidden = !$('sonTxt').textContent;
+  html($('tracks'), a.tracks.map((t) => {
+    const v = Math.round(t.volume * 100);
+    return `<li data-track="${esc(t.id)}" class="${t.muted ? 'mute' : ''}"><b>${esc(t.name)}</b><small>${t.muted ? (t.byScene ? 'coupé pour cette scène' : 'coupé') : 'allumé'}</small>
+      <button class="${t.muted ? 'go' : ''}" data-mute="${t.muted ? '' : '1'}" aria-label="${t.muted ? 'Remettre' : 'Couper'} le son de ${esc(t.name)}">${t.muted ? 'Remettre' : 'Couper'}</button>
+      ${t.volume == null ? '' : `<label><input type="range" min="0" max="100" value="${v}" aria-label="Volume de ${esc(t.name)}"><output>${v} %</output></label>`}</li>`;
+  }).join(''));
+}
+const track = (el, body) => act('track', { id: el.closest('[data-track]').dataset.track, ...body }).then(() => { hold = 0; delete $('tracks').dataset.h; return sound(true); });
+$('tracks').addEventListener('input', (e) => { hold = Date.now() + 5000; e.target.nextElementSibling.textContent = `${e.target.value} %`; });
+$('tracks').addEventListener('change', (e) => track(e.target, { volume: e.target.value / 100 }));
+setInterval(sound, 2000);
+
 // ---------- Pages et actions ----------
 function page(id) {
   const wide = matchMedia('(min-width: 740px)').matches;
@@ -126,6 +147,7 @@ function page(id) {
   for (const b of document.querySelectorAll('nav button')) { if (b.dataset.p === id) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
   page.id = id;
   if (id === 'chat') bottom();
+  if (id === 'son') sound(true);
 }
 matchMedia('(min-width: 740px)').addEventListener('change', () => page(page.id));
 $('shows').innerHTML = SHOW.map(([k, l]) => `<button data-show="${k}">${l}</button>`).join('');
@@ -135,6 +157,7 @@ document.addEventListener('click', (e) => {
   if (!d) return;
   if (d.p) page(d.p);
   else if (d.scene) act('scene', { scene: d.scene });
+  else if (d.mute !== undefined) track(b, { muted: !!d.mute });
   else if (d.show) act('show', { module: d.show }, 'Affiché, sauf en plein round');
   else if (d.seen) act('seen', { id: d.seen, done: !!d.done });
   else if (d.ask) act('ask', { kind: d.ask, id: d.id, ok: !!d.ok });

@@ -39,12 +39,13 @@
       <p id="song" class="dim"></p>
       <button id="out" class="link">Déconnecter ce téléphone</button>
     </section>
+    <section id="p-son" aria-label="Son"><p id="sonTxt" class="note" hidden></p><ol id="tracks"></ol><p class="dim">À chaque changement de scène, les pistes se règlent toutes seules. Le tableau est sur le PC, dans Réglages → Son.</p></section>
     <section id="p-chat" aria-label="Chat"><ol id="chat"></ol><button id="down" hidden>Nouveaux messages</button></section>
     <section id="p-feed" aria-label="Événements"><ol id="feed"></ol></section>
     <section id="p-asks" aria-label="À valider"><div id="shown"></div><ol id="asks"></ol></section>
   </main>
   <nav aria-label="Pages">
-    <button data-p="scenes">Scènes</button><button data-p="chat">Chat</button><button data-p="feed">Événements<i id="nFeed" hidden></i></button><button data-p="asks">À valider<i id="nAsks" hidden></i></button>
+    <button data-p="scenes">Scènes</button><button data-p="son">Son</button><button data-p="chat">Chat</button><button data-p="feed">Événements<i id="nFeed" hidden></i></button><button data-p="asks">À valider<i id="nAsks" hidden></i></button>
   </nav>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>

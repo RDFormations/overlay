@@ -62,6 +62,11 @@ export function phoneState(s, regie) {
     shown: { q: G.question ? { user: G.question.user, text: G.question.text } : null, defi: G.defi ? { text: G.defi.text } : null },
   };
 }
+// Pistes de la scène affichée (toutes si Streamlabs ne dit pas lesquelles)
+export function phoneSound(a) {
+  const here = a.tracks.filter((t) => t.here);
+  return { connected: a.connected, error: a.error || '', tracks: (here.length ? here : a.tracks).map((t) => ({ id: t.id, name: t.key === a.overlayTrack ? t.key : t.name, muted: t.muted, byScene: !!t.byScene, volume: t.volume })) };
+}
 const msg = (m) => ({ id: m.id, ts: m.ts, name: m.displayName, color: m.color, role: m.role, text: m.text, emotes: m.emotes, first: !!m.isFirstMessage, deleted: !!m.deleted });
 const event = (e) => ({ id: e.id, ts: e.ts, type: e.type, user: e.user, text: e.text, message: e.message, thank: e.thank, done: e.done });
 
@@ -162,7 +167,7 @@ export class Phone {
       const name = path.slice(4);
       const act = path.startsWith('/do/') && this.allowed(name, b);
       if (!act) return this.json(res, 404, { error: 'action inconnue' });
-      try { const r = await act(); return this.json(res, 200, { ok: true, ...(name === 'stats' && { text: r?.text }) }); } catch (e) { return this.json(res, 400, { error: e.message }); }
+      try { const r = await act(); return this.json(res, 200, { ok: true, ...(name === 'stats' && { text: r?.text }), ...(name === 'sound' && { sound: phoneSound(r) }) }); } catch (e) { return this.json(res, 400, { error: e.message }); }
     }
     if (req.method === 'GET' && path === '/events') {
       if (!this.logged(req)) return this.send(res, 401, 'code');
@@ -189,6 +194,12 @@ export class Phone {
       resume: () => A.regie({ resume: true }),
       clip: () => A.clipNow(),
       stats: () => A.refresh(),
+      sound: () => A.audio(),
+      track: () => {
+        const v = Number(b.volume);
+        if (typeof b.muted !== 'boolean' && (b.volume == null || !Number.isFinite(v))) throw new Error('Réglage inconnu');
+        return A.audioSet({ id, ...(typeof b.muted === 'boolean' ? { muted: b.muted } : { volume: v }) });
+      },
       show: () => { if (!SHOW.includes(b.module)) throw new Error('Module inconnu'); return A.showModule({ module: b.module }); },
       seen: () => A.eventDone({ id, done: b.done !== false }),
       ask: () => (b.kind === 'reward' ? A.rewardDecide({ id, ok: !!b.ok }) : A.moderate({ kind: b.kind, id, action: b.ok ? 'show' : 'drop' })),

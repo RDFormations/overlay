@@ -5,6 +5,10 @@
 //   items : [titre, explication, lien « où le régler » (facultatif)]
 export const NOTES = [
   {
+    at: '2026-12-31T21:08:59Z', title: 'Pistes audio sur le téléphone',
+    items: [['Page Son', 'Sur ton téléphone, coupe une piste ou change son volume sans quitter le jeu.', '/setup.html#telephone']],
+  },
+  {
     at: '2026-12-31T21:06:55Z', title: 'Scènes Navigateur et Full cam, son par scène',
     todo: [
       ['Crée les deux scènes', 'Streamlabs ouvert : étape 4, choisis ton navigateur, puis « Compléter mes scènes, sans écraser ». Une sauvegarde est faite avant.', '/setup.html#streamlabs'],

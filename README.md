@@ -234,7 +234,7 @@ Pour Streamlabs, avec **Piloter** coché à côté de Streamlabs dans **Réglage
 
 ![Pistes audio et son par scène](docs/screenshots/40-son.jpg)
 
-- **Voir et régler les pistes** : carte **Son** de la page Live, ou **Réglages → Son**. Chaque piste a un bouton Couper / Remettre et son volume.
+- **Voir et régler les pistes** : carte **Son** de la page Live, page **Son** du téléphone, ou **Réglages → Son**. Chaque piste a un bouton Couper / Remettre et son volume.
 - **Son par scène** : à chaque changement de scène, par l'appli ou à la main dans Streamlabs, les pistes se règlent **toutes seules**. Réglage de départ, à changer dans le tableau :
 
   | Scène | Ce qui est coupé |
@@ -312,6 +312,7 @@ Change de scène sans quitter le jeu, et garde sous les yeux le chat, les viewer
 2. Sur ton téléphone, connecté à la même box, tape l'adresse affichée (`http://…:4179`).
 3. Clique **Voir le code** sur le PC et tape-le sur le téléphone. Il est demandé une fois tous les 30 jours.
 
+- Page **Son** : coupe une piste audio de Streamlabs, remets-la ou change son volume ([détails](#son-par-scène)).
 - Coupée au départ. Elle ne marche que sur ton réseau, jamais depuis Internet, et le tunnel Cloudflare n'y mène pas.
 - Depuis le téléphone, on ne peut toucher ni aux réglages, ni aux clés, ni à la configuration. 5 codes faux bloquent l'appareil 5 minutes.
 - Quelqu'un a vu le code ? **Changer le code** déconnecte tous les téléphones. Le mode streamer cache le code et l'adresse.
