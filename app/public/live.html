@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="control.css">
 <link rel="stylesheet" href="streamer.css">
 <link rel="stylesheet" href="chatpanel.css">
+<link rel="stylesheet" href="sound.css">
 <link rel="stylesheet" href="live.css">
 </head>
 <body class="live">
@@ -45,6 +46,14 @@
         <p class="big" id="countTxt"></p>
         <div class="btns"><button id="countStart">Relancer</button><button id="countAdd">+ 5 min</button><button id="countStop">Retirer</button></div>
       </div>
+    </section>
+
+    <section class="card" data-sound aria-labelledby="h-sound">
+      <div class="head"><h2 id="h-sound">Son</h2></div>
+      <p id="soundTxt" class="hint" role="status"></p>
+      <ul id="tracks" class="tracks"></ul>
+      <details id="tracksMore" class="more" hidden><summary>Pistes absentes de cette scène</summary><ul id="tracks2" class="tracks"></ul></details>
+      <p class="hint"><a href="/control.html#son">Choisir le son de chaque scène</a></p>
     </section>
 
     <section class="card" aria-labelledby="h-show">

@@ -2,11 +2,14 @@
 // le serveur ne prend que les chemins de cette liste. Dans la page : <input data-opt="duel.stake">.
 const bool = (def) => ({ type: 'bool', def });
 const int = (def, min, max) => ({ type: 'int', def, min, max });
+const pick = (def, list) => ({ type: 'pick', def, list });
 const text = (def, max) => ({ type: 'text', def, max }); // vide = valeur de départ
 
 export const OPTIONS = {
   // Économie de GPU : décorations figées en jeu, sources Streamlabs allégées (mode « eco » de streamlabs-setup.js)
   'eco.on': bool(true),
+  // Scène Navigateur
+  'web.chat': bool(false), 'web.browser': pick('chrome', ['chrome', 'edge', 'firefox', 'opera', 'brave']),
   // Bandeaux en plus, à tour de rôle avec Discord
   'banner.follow': bool(true), 'banner.followText': text('Dernier follow', 30),
   'banner.sub': bool(true), 'banner.subText': text('Dernier sub', 30),
@@ -30,6 +33,7 @@ export const OPTIONS = {
 export function cleanOption(path, v) {
   const o = OPTIONS[path];
   if (o.type === 'bool') return !!v;
+  if (o.type === 'pick') return o.list.includes(v) ? v : o.def;
   if (o.type === 'int') { const n = Math.round(Number(v)); return Number.isFinite(n) && v !== '' ? Math.max(o.min, Math.min(o.max, n)) : o.def; }
   return String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, o.max) || o.def;
 }

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Réglages · Overlay CS2</title>
 <link rel="stylesheet" href="control.css">
+<link rel="stylesheet" href="sound.css">
 <link rel="stylesheet" href="streamer.css">
 </head>
 <body>
@@ -293,7 +294,7 @@
       </div>
     </section>
 
-    <section id="textes" data-tab="Écrans" data-note="Prélive, BRB, Privé, Fin">
+    <section id="textes" data-tab="Écrans" data-note="Navigateur, Prélive, BRB, Privé, Fin">
       <h1>Écrans</h1>
       <div class="card">
         <h2>Prélive</h2>
@@ -310,6 +311,11 @@
       <div class="card">
         <h2>Fin</h2>
         <div class="row2"><label class="field">Titre<input data-scene-text="finTitle" maxlength="60"></label><label class="field">Sous-titre<input data-scene-text="finSub" maxlength="60"></label><label class="field">Prochain live (vide = pas affiché)<input data-scene-text="finNext" maxlength="60" placeholder="exemple : demain 21 h"></label></div>
+      </div>
+      <div class="card">
+        <h2>Navigateur et Full cam</h2>
+        <p>Navigateur montre seulement la fenêtre de ton navigateur. Full cam montre ta webcam en grand avec le chat. Les alertes et les récompenses attendent que tu quittes ces scènes.</p>
+        <label class="tog"><input type="checkbox" data-opt="web.chat"> Montrer aussi le chat sur la scène Navigateur</label>
       </div>
       <div class="card">
         <h2>Adresses des scènes</h2>
@@ -361,6 +367,28 @@
       <div class="card">
         <h2>Journal</h2>
         <ol id="log" class="log"></ol>
+      </div>
+    </section>
+
+    <section id="son" data-sound data-tab="Son" data-note="Pistes audio par scène">
+      <h1>Son</h1>
+      <div class="card">
+        <h2>Pistes audio de Streamlabs</h2>
+        <p id="soundTxt" class="hint" role="status"></p>
+      <ul id="tracks" class="tracks"></ul>
+      <details id="tracksMore" class="more" hidden><summary>Pistes absentes de cette scène</summary><ul id="tracks2" class="tracks"></ul></details>
+        <p class="hint">L'état est relu toutes les 2 secondes. Streamlabs ne donne pas les niveaux en direct à l'appli : pour voir les barres bouger, regarde son mixeur.</p>
+      </div>
+      <div class="card">
+        <h2>Son par scène</h2>
+        <label class="switch"><input type="checkbox" id="soundOn"><span>Couper le son selon la scène</span></label>
+        <p class="hint">Coché : la piste s'entend dans cette scène. Au départ, BRB n'a aucun son, micro compris. En quittant la scène, l'appli remet seulement ce qu'elle a coupé : un micro que tu coupes toi-même reste coupé.</p>
+        <div class="gridScroll"><table class="soundGrid" id="soundGrid"></table></div>
+      </div>
+      <div class="card">
+        <h2>Séparer le jeu et Discord</h2>
+        <p>Sans séparation, Streamlabs mélange tout dans « Audio du bureau ». L'appli peut créer une piste pour CS2, Discord, Spotify et ton navigateur.</p>
+        <p class="hint">À faire hors live : <a href="/setup.html#streamlabs">Configuration → Streamlabs</a>, « Séparer le son par application ».</p>
       </div>
     </section>
 

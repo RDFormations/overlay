@@ -48,6 +48,7 @@ async function load() {
   $('publicPort').value = C.publicPort;
   $('slHost').value = C.streamlabs.host;
   $('slPort').value = C.streamlabs.port;
+  $('slBrowser').value = C.browser;
   showRemote();
   renderSlUrls();
   $('updRepo').value = C.update.repo;
@@ -180,7 +181,7 @@ $('slTest').addEventListener('click', (e) => busy(e.currentTarget, async () => {
   } catch (err) { out('slTestOut', err.message, true); }
 }));
 function renderSlUrls() {
-  $('slUrls').innerHTML = [['Jeu', 'jeu'], ['Fin de map', 'finmap'], ['Bureau', 'bureau'], ['Privé', 'prive'], ['BRB', 'brb'], ['Prélive', 'prelive'], ['Fin', 'fin'], ['Animation, dans toutes les scènes']].map(([n, id]) => {
+  $('slUrls').innerHTML = [['Jeu', 'jeu'], ['Fin de map', 'finmap'], ['Bureau', 'bureau'], ['Privé', 'prive'], ['BRB', 'brb'], ['Prélive', 'prelive'], ['Fin', 'fin'], ['Navigateur', 'web'], ['Full cam', 'cam'], ['Animation, dans toutes les scènes']].map(([n, id]) => {
     const url = `http://127.0.0.1:${C.port}/${id ? `overlay.html?scene=${id}` : 'transition.html'}`;
     return `<li><b>${n}</b><code>${url}</code><button type="button" data-copy-url="${url}">Copier</button></li>`;
   }).join('');
@@ -237,15 +238,17 @@ function connSaved(c) {
 $('slRun').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   const mode = document.querySelector('input[name=slMode]:checked')?.value || 'nouvelle';
-  if (mode === 'ecraser' && !confirm('Écraser les scènes Jeu, Fin de map, Bureau, Privé, BRB, Prélive et Fin de ta collection actuelle ?\n\nUne sauvegarde est faite juste avant, et tu peux la restaurer plus bas.')) return;
+  if (mode === 'ecraser' && !confirm('Écraser les scènes Jeu, Fin de map, Bureau, Privé, BRB, Prélive, Fin, Navigateur et Full cam de ta collection actuelle ?\n\nUne sauvegarde est faite juste avant, et tu peux la restaurer plus bas.')) return;
+  if (mode === 'audio' && !confirm('Séparer le son par application ?\n\n« Audio du bureau » sera coupé dans Streamlabs, sinon tout s’entendrait en double. Seuls CS2, Discord, Spotify et ton navigateur passeront sur le stream, avec ton micro. À faire hors live.')) return;
   const conn = await askStreamlabs('Une sauvegarde de tes scènes est faite avant. Streamlabs doit être ouvert.');
   if (!conn) return;
   return busy(btn, async () => {
-    out('slOut', mode === 'eco' ? 'Sauvegarde, puis réglage des sources… (Streamlabs doit être ouvert)' : mode === 'animation' ? 'Sauvegarde, puis ajout de l’animation… (Streamlabs doit être ouvert)' : 'Sauvegarde, puis création des scènes… (Streamlabs doit être ouvert)');
+    out('slOut', mode === 'audio' ? 'Sauvegarde, puis création des pistes de son… (Streamlabs doit être ouvert)' : mode === 'eco' ? 'Sauvegarde, puis réglage des sources… (Streamlabs doit être ouvert)' : mode === 'animation' ? 'Sauvegarde, puis ajout de l’animation… (Streamlabs doit être ouvert)' : 'Sauvegarde, puis création des scènes… (Streamlabs doit être ouvert)');
     try {
+      await api('options', { 'web.browser': $('slBrowser').value });
       const r = await api('setupStreamlabs', { mode, ...conn });
       out('slOut', [`Sauvegarde : ${r.backup}`, ...r.report.map((l) => `OK  ${l}`), ...r.warn.map((l) => `!!  ${l}`)].join('\n'));
-      toast(mode === 'eco' ? 'Sources réglées' : mode === 'animation' ? 'Animation ajoutée' : 'Scènes Streamlabs prêtes');
+      toast(mode === 'audio' ? 'Pistes de son prêtes' : mode === 'eco' ? 'Sources réglées' : mode === 'animation' ? 'Animation ajoutée' : 'Scènes Streamlabs prêtes');
     } catch (err) { out('slOut', err.message, true); }
     connSaved(conn); // testée juste avant : elle est enregistrée même si la suite échoue
     loadBackups();
@@ -266,7 +269,7 @@ $('slBackup').addEventListener('click', async (e) => {
 });
 
 const when = (iso) => { try { return new Date(iso).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' }); } catch { return iso; } };
-const LABELS = { manuel: 'manuelle', 'avant-nouvelle': 'avant nouvelle collection', 'avant-completer': 'avant compléter', 'avant-ecraser': 'avant écraser', 'avant-animation': 'avant animation', 'avant-eco': 'avant économie de GPU', 'avant-restauration': 'avant restauration' };
+const LABELS = { manuel: 'manuelle', 'avant-nouvelle': 'avant nouvelle collection', 'avant-completer': 'avant compléter', 'avant-ecraser': 'avant écraser', 'avant-animation': 'avant animation', 'avant-eco': 'avant économie de GPU', 'avant-audio': 'avant séparation du son', 'avant-restauration': 'avant restauration' };
 async function loadBackups() {
   try {
     const { backups } = await api('slBackups');

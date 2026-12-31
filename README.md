@@ -143,6 +143,8 @@ L'overlay a **un écran par scène**. Chaque scène de Streamlabs ou OBS reçoit
 | **BRB** | `…/overlay.html?scene=brb` | écran **opaque** « Je reviens », avec un chrono « parti depuis », les stats et le chat | overlay seul | aucune |
 | **Prélive** | `…/overlay.html?scene=prelive` | écran **opaque** « Ça commence bientôt », compte à rebours, stats et chat | overlay seul | aucune |
 | **Fin** | `…/overlay.html?scene=fin` | écran **opaque** « Merci d'avoir regardé », résumé du live, prochain live, générique des viewers | overlay seul | aucune |
+| **Navigateur** | `…/overlay.html?scene=web` | la fenêtre de ton navigateur, rien d'autre | Capture de la fenêtre du navigateur → overlay | aucune |
+| **Full cam** | `…/overlay.html?scene=cam` | ta webcam en grand et le chat, rien d'autre | webcam → overlay (**la webcam est dessous**) | x 0, y 0, 1920 × 1080 |
 
 Captures de ces écrans : voir [Captures](#captures), en haut de page.
 
@@ -171,7 +173,15 @@ L'overlay couvre l'écran, la scène change dessous, puis il découvre la nouvel
 - **Régie automatique** : elle ne lance jamais ces deux écrans, et elle attend tant que tu y es. Quand le live démarre, clique **Reprendre l'auto**.
 - Si tu changes de scène dans OBS ou Streamlabs, l'appli ne le voit que si **Piloter** est coché. Sinon, utilise **Lancer le compte à rebours**.
 
-Tu as déjà les autres scènes ? Page Configuration → étape 4 → **Compléter mes scènes, sans écraser** ajoute Prélive et Fin.
+Tu as déjà les autres scènes ? Page Configuration → étape 4 → **Compléter mes scènes, sans écraser** ajoute celles qui manquent.
+
+#### Navigateur et Full cam
+
+- Lance-les avec les boutons **Navigateur** et **Full cam** de la page Live ou du téléphone. L'auto attend tant que tu y es.
+- **Navigateur** ne capture que la fenêtre du navigateur, jamais l'écran entier. Mais tout ce qui est dans cette fenêtre se voit : onglets, favoris, adresse. Choisis ton navigateur à l'étape 4 avant de créer la scène.
+- Mauvaise fenêtre, ou image trop petite ? Dans Streamlabs, double-clique la source **Navigateur web** pour choisir la fenêtre, puis clic droit → **Transformer** → **Ajuster à l'écran**.
+- Le chat peut aussi s'afficher sur Navigateur : **Réglages → Écrans**.
+- Les alertes et les récompenses attendent que tu quittes ces deux scènes, si la régie pilote ton logiciel de stream.
 
 #### Automatiquement dans Streamlabs (conseillé)
 
@@ -199,10 +209,11 @@ Ensuite, à la même étape (ou avec **`Configurer-Streamlabs.bat`**), choisis c
 
 | Choix | Ce qui se passe | Tes scènes actuelles |
 |---|---|---|
-| **Nouvelle collection de scènes** (conseillé) | crée une collection « Overlay CS2 » avec les 7 scènes complètes : capture, overlay et webcam (recopiée avec ses réglages) | **intactes** : tu repasses sur ta collection depuis le menu des collections de scènes de Streamlabs |
+| **Nouvelle collection de scènes** (conseillé) | crée une collection « Overlay CS2 » avec les 9 scènes complètes : capture, overlay et webcam (recopiée avec ses réglages) | **intactes** : tu repasses sur ta collection depuis le menu des collections de scènes de Streamlabs |
 | **Compléter, sans écraser** | dans ta collection actuelle, crée les scènes qui manquent ; celles qui existent reçoivent seulement l'overlay, au-dessus | rien n'est supprimé ni déplacé |
 | **Ajouter seulement l'animation fluide** | dans ta collection actuelle, pose la source d'animation en haut des scènes de l'overlay | rien d'autre ne change |
-| **Écraser** | dans ta collection actuelle, refait les 7 scènes de l'overlay de zéro (confirmation demandée) | les 7 scènes sont remplacées ; tes autres scènes ne sont pas touchées |
+| **Séparer le son par application** | dans ta collection actuelle, ajoute une piste pour CS2, Discord, Spotify et le navigateur ([détails](#son-par-scène)) | « Audio du bureau » est coupé ; rien n'est supprimé |
+| **Écraser** | dans ta collection actuelle, refait les 9 scènes de l'overlay de zéro (confirmation demandée) | les 9 scènes sont remplacées ; tes autres scènes ne sont pas touchées |
 
 - **Sauvegarde automatique** : avant chaque action, tes scènes sont sauvegardées dans `app\data\backups\`. Si la sauvegarde échoue, rien n'est modifié. Le bouton **Sauvegarder seulement** en fait une à la demande.
 - **Restaurer** : ferme complètement Streamlabs, clique **Restaurer** sur une sauvegarde dans la page Configuration, puis rouvre Streamlabs. L'état d'avant la restauration est lui-même sauvegardé.
@@ -216,6 +227,21 @@ Pour chaque scène du tableau ci-dessus :
 2. Place ta webcam aux coordonnées indiquées : clic droit → Transformer → Modifier la transformation.
 
 **Réglages → Écrans** a un bouton **Copier** pour chaque adresse, et un **Aperçu** de chaque écran.
+
+### Son par scène
+
+Pour Streamlabs, avec **Piloter** coché à côté de Streamlabs dans **Réglages → Régie automatique**.
+
+![Pistes audio et son par scène](docs/screenshots/40-son.jpg)
+
+- **Voir et régler les pistes** : carte **Son** de la page Live, ou **Réglages → Son**. Chaque piste a un bouton Couper / Remettre et son volume.
+- **Son par scène** : le tableau dit quelles pistes s'entendent dans chaque scène. Au départ, **BRB n'a aucun son**, micro compris. Les autres scènes ne changent rien.
+- En quittant une scène, l'appli remet seulement ce qu'elle a coupé. Un micro que tu coupes toi-même reste coupé.
+- **Séparer CS2 et Discord** : Configuration → étape 4 → **Séparer le son par application**, hors live, une fois les scènes créées. L'appli ajoute quatre pistes (CS2, Discord, Spotify, navigateur), puis coupe « Audio du bureau », sinon tout s'entendrait en double.
+  - Un programme sans piste ne s'entend plus sur le stream. Il faut lui ajouter une source **Application Audio Capture** dans Streamlabs.
+  - Les sons d'alerte de l'overlay partent sur le stream, mais plus dans ton casque.
+  - Avant le live, vérifie que chaque piste bouge dans le mixeur de Streamlabs. Pour revenir en arrière : remets « Audio du bureau » et coupe les quatre pistes.
+- **Limites de Streamlabs** : il ne donne pas les niveaux en direct à l'appli, et ne la laisse pas choisir les pistes d'enregistrement 1 à 6.
 
 ### Points de prono
 

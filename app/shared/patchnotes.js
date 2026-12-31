@@ -5,6 +5,19 @@
 //   items : [titre, explication, lien « où le régler » (facultatif)]
 export const NOTES = [
   {
+    at: '2026-12-31T21:06:55Z', title: 'Scènes Navigateur et Full cam, son par scène',
+    todo: [
+      ['Crée les deux scènes', 'Streamlabs ouvert : étape 4, choisis ton navigateur, puis « Compléter mes scènes, sans écraser ». Une sauvegarde est faite avant.', '/setup.html#streamlabs'],
+      ['Sépare CS2 et Discord', 'Ensuite, hors live : même étape, « Séparer le son par application ». « Audio du bureau » est coupé pour ne pas doubler le son.', '/setup.html#streamlabs'],
+    ],
+    items: [
+      ['Scène Navigateur', 'Montre seulement la fenêtre de ton navigateur. Le chat y est en option.', '/control.html#textes'],
+      ['Scène Full cam', 'Ta webcam en grand, avec le chat et rien d’autre.', '/live.html'],
+      ['BRB sans aucun son', 'Toutes les pistes sont coupées, micro compris, et reviennent quand tu quittes BRB. Tu peux choisir les pistes de chaque scène.', '/control.html#son'],
+      ['Pistes audio dans l’appli', 'Vois chaque piste de Streamlabs, coupe-la ou change son volume depuis la page Live.', '/live.html'],
+    ],
+  },
+  {
     at: '2026-12-29T16:13:24Z', title: 'Stats Leetify plus rapides',
     items: [
       ['Bouton « Actualiser les stats »', 'Sur la page Live et sur ton téléphone. Il dit si ta game est arrivée, ou si Leetify ne l’a pas encore.', '/live.html'],

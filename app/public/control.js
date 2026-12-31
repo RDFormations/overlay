@@ -1,6 +1,7 @@
 // Page Réglages : ce qu'on change entre deux lives. Les actions du live sont dans live.js.
 import { ofMonth } from '/shared/season.js';
 import { $, all, api, clean, cur, esc, fill, html, onChange, onClick, RULE_TXT, setText, start, streamerOn, toast } from './admin.js';
+import { mountSound } from './sound.js';
 import { withGoals } from '/shared/banners.js';
 import { mountTabs } from './tabs.js';
 import { STYLES, PALETTES, colorWarnings } from '/shared/themes.js';
@@ -258,6 +259,8 @@ const SCENE_URLS = [
   ['Bureau', 'bureau', 'au-dessus de la capture d’écran'],
   ['Privé', 'prive', 'écran opaque, webcam dans le cadre'],
   ['BRB', 'brb', 'écran opaque, pas de webcam'],
+  ['Navigateur', 'web', 'au-dessus de la capture de fenêtre du navigateur'],
+  ['Full cam', 'cam', 'au-dessus de la webcam en 1920 × 1080'],
   ['Prélive', 'prelive', 'écran opaque avec compte à rebours'],
   ['Fin', 'fin', 'écran opaque avec résumé du live et remerciements'],
 ];
@@ -272,6 +275,7 @@ function renderScenes() {
   })();
 }
 renderScenes();
+mountSound();
 
 let tunnelUrl = '';
 function renderTunnel(t) {

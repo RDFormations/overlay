@@ -3,7 +3,7 @@
 // Entre les deux rien ne bouge : c'est là que le logiciel de stream change de scène et charge.
 const OPEN_MS = 900;
 const LOST_MS = 6000; // l'appli ne répond plus : on ne laisse jamais l'écran couvert
-const LABELS = { game: 'Jeu', endmap: 'Fin de map', menu: 'Jeu', desktop: 'Bureau', private: 'Privé', brb: 'Pause', prelive: 'Bientôt', fin: 'Fin' };
+const LABELS = { game: 'Jeu', endmap: 'Fin de map', menu: 'Jeu', desktop: 'Bureau', private: 'Privé', brb: 'Pause', prelive: 'Bientôt', fin: 'Fin', web: 'Navigateur', cam: 'Cam' };
 
 // el : <div id="trans"> avec 6 <i> et un <b>
 export function transition(el) {

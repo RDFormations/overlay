@@ -1,6 +1,7 @@
 // Mode démo : toutes les valeurs sont FICTIVES (exemple). Aucune API n'est appelée.
 // Les faux paquets GSI passent par le vrai code (gsi.handle) pour tester les transitions.
 
+import { fakeMixer } from './regie/audio.js';
 import { matchFiche } from './fiche.js';
 import { examples } from './examples.js';
 
@@ -73,6 +74,8 @@ const CHAT = [
 ];
 
 export function startDemo(hub) {
+  hub.regie.audio.sl = fakeMixer();
+  hub.regie.audio.scene = 'game';
   const s = hub.settings.data;
   s.accounts = [
     { id: 'main', label: 'Main', steam64: ME, faceitNickname: 'Rayan' },

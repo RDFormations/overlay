@@ -165,7 +165,7 @@ const actions = {
     if (!done) throw new Error('Aucune connexion à relancer.');
   },
   // ----- page Configuration
-  async configGet() { return { config: await publicConfig(), demo, supervised, tunnel: tunnel.status() }; },
+  async configGet() { return { config: { ...(await publicConfig()), browser: settings.data.web.browser }, demo, supervised, tunnel: tunnel.status() }; },
   async configSave(b) {
     if (demo) throw new Error('Mode démo : la configuration ne s’enregistre pas. Lance « Overlay CS2 » (pas Demo.bat).');
     const c = await saveConfig(b);
@@ -265,10 +265,17 @@ const actions = {
   // Teste l'adresse, le port et le jeton écrits dans la page, sans rien enregistrer ni modifier
   async slTest(b) { return testConnection(resolveConnection(b, config.streamlabs)); },
   async slRestore(b) { return restoreStreamlabs(String(b.name || ''), splitStreamlabsUrl(config.streamlabs.url).port); },
+  // ----- pistes audio de Streamlabs (src/regie/audio.js)
+  async audio() { return hub.regie.audio.state(); },
+  async audioSet(b) { await hub.regie.audio.set({ id: String(b.id), muted: b.muted, volume: b.volume === undefined ? undefined : Number(b.volume) }); },
+  async audioCut(b) { await hub.regie.audio.setCut({ scene: String(b.scene), track: String(b.track || ''), cut: !!b.cut }); },
+  async audioOn(b) { await hub.regie.audio.toggle(b.on); },
   async setupStreamlabs(b) {
     const mode = MODES.includes(b.mode) ? b.mode : 'completer';
     await useConnection(b);
     const out = await runStreamlabsSetup({ config, settings: settings.data, client: hub.regie.targets.streamlabs, mode });
+    for (const id of out.muted || []) hub.regie.audio.hold(id, false); // coupé pour de bon, pas pour une scène
+    if (mode === 'audio') hub.regie.audio.refresh();
     console.log(`[streamlabs] ${mode} (sauvegarde ${out.backup}) :\n  ${out.report.join('\n  ')}${out.warn.length ? '\n  ' + out.warn.join('\n  ') : ''}`);
     return out;
   },

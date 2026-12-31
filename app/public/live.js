@@ -1,8 +1,10 @@
 // Page Live : à garder ouverte pendant le stream. Chat, événements, scènes et actions rapides.
 import { $, all, api, clean, cur, dur, esc, fill, hhmm, html, onChange, onClick, RULE_TXT, setText, start, streamerOn, toast } from './admin.js';
 import { mountChat } from './chatpanel.js';
+import { mountSound } from './sound.js';
 
 mountChat($('chat'));
+mountSound();
 const mapName = (m) => String(m || '').replace(/^(de|cs)_/, '').replace(/^./, (c) => c.toUpperCase());
 
 // ---------- En ce moment ----------
@@ -41,7 +43,7 @@ function renderRegie(r) {
   $('pauseBtn').textContent = paused ? `En pause jusqu'à ${hhmm(r.pausedUntil)}` : 'Mettre l’auto en pause 15 min';
   $('pauseBtn').hidden = !r.enabled || r.manualHold;
   $('nowScene').textContent = r.applied ? RULE_TXT[r.applied] : '—';
-  const order = ['prelive', 'game', 'desktop', 'private', 'brb', 'fin', 'endmap', 'menu'];
+  const order = ['prelive', 'game', 'cam', 'web', 'desktop', 'private', 'brb', 'fin', 'endmap', 'menu'];
   const list = [...r.rules].filter((x) => x.id !== 'menu').sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   html($('sceneBtns'), list.map((x) => `<button data-scene="${x.id}" aria-pressed="${r.applied === x.id || (x.id === 'game' && r.applied === 'menu')}">${RULE_TXT[x.id]}</button>`).join(''));
   const st = [r.obsStatus, r.streamlabsStatus];

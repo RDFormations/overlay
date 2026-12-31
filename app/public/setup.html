@@ -113,7 +113,8 @@
     <ul class="backups" id="slUrls"></ul>
 
     <h3>Scènes de l'overlay</h3>
-    <p class="hint">Les scènes Jeu, Fin de map, Bureau, Privé, BRB, Prélive et Fin, avec leur capture, l'overlay et ta webcam. Une <b>sauvegarde</b> de tes scènes est faite automatiquement avant chaque action. Streamlabs doit être ouvert.</p>
+    <p class="hint">Les scènes Jeu, Fin de map, Bureau, Privé, BRB, Prélive, Fin, Navigateur et Full cam, avec leur capture, l'overlay et ta webcam. Une <b>sauvegarde</b> de tes scènes est faite automatiquement avant chaque action. Streamlabs doit être ouvert.</p>
+    <label class="field">Ton navigateur, pour la scène Navigateur et sa piste de son<select id="slBrowser" data-opt="web.browser"><option value="chrome">Chrome</option><option value="edge">Edge</option><option value="firefox">Firefox</option><option value="opera">Opera</option><option value="brave">Brave</option></select></label>
     <fieldset class="modes">
       <legend class="sr">Que faire de tes scènes actuelles ?</legend>
       <label class="mode"><input type="radio" name="slMode" value="nouvelle" checked>
@@ -122,10 +123,12 @@
         <span><b>Compléter mes scènes, sans écraser</b><br><span class="hint">Dans ta collection actuelle : les scènes qui manquent sont créées, celles qui existent reçoivent seulement l'overlay, ajouté au-dessus. Rien n'est supprimé ni déplacé.</span></span></label>
       <label class="mode"><input type="radio" name="slMode" value="animation">
         <span><b>Ajouter seulement l'animation fluide</b><br><span class="hint">Dans ta collection actuelle : une source « Overlay CS2 · Animation » est posée tout en haut des scènes de l'overlay. Elle reste affichée pendant le changement de scène, donc l'animation n'est plus coupée. Rien d'autre ne change.</span></span></label>
+      <label class="mode"><input type="radio" name="slMode" value="audio">
+        <span><b>Séparer le son par application</b><br><span class="hint">Dans ta collection actuelle : une piste pour CS2, une pour Discord, une pour Spotify et une pour ton navigateur, dans les scènes de l'overlay. « Audio du bureau » est ensuite coupé, sinon tout s'entendrait en double. Les sons d'alerte partent sur le stream et tu ne les entends plus dans ton casque. À faire hors live, une fois les scènes créées. Volumes et scènes : <a href="/control.html#son">Réglages → Son</a>.</span></span></label>
       <label class="mode"><input type="radio" name="slMode" value="eco">
         <span><b>Économiser la carte graphique</b><br><span class="hint">Dans ta collection actuelle : les sources de l'overlay passent à 30 images/s, et celles des scènes cachées sont déchargées. L'overlay de Jeu reste chargé. Rien n'est ajouté, déplacé ni supprimé. À faire hors live. Pour revenir en arrière : décoche « Économie de GPU » dans <a href="/control.html#theme">Réglages → Style</a>, puis refais cette action.</span></span></label>
       <label class="mode danger"><input type="radio" name="slMode" value="ecraser">
-        <span><b>Écraser les scènes de l'overlay</b><br><span class="hint">Dans ta collection actuelle, les 7 scènes ci-dessus sont refaites de zéro : ce que tu y avais mis est retiré. Tes autres scènes ne sont pas touchées. Sauvegarde faite avant, restaurable plus bas.</span></span></label>
+        <span><b>Écraser les scènes de l'overlay</b><br><span class="hint">Dans ta collection actuelle, les 9 scènes ci-dessus sont refaites de zéro : ce que tu y avais mis est retiré. Tes autres scènes ne sont pas touchées. Sauvegarde faite avant, restaurable plus bas.</span></span></label>
     </fieldset>
     <div class="btns">
       <button type="button" class="primary" id="slRun">Sauvegarder puis continuer</button>

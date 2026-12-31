@@ -10,7 +10,7 @@ export const api = (name, body = {}) => fetch(`/api/${name}`, { method: 'POST', 
   .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; });
 export const hhmm = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 export const dur = (n) => (n < 60 ? `${n} s` : `${Math.floor(n / 60)} min${n % 60 ? ` ${n % 60} s` : ''}`);
-export const RULE_TXT = { game: 'Jeu', endmap: 'Fin de map', menu: 'Menu CS2', desktop: 'Bureau', private: 'Privé', brb: 'BRB', prelive: 'Prélive', fin: 'Fin' };
+export const RULE_TXT = { game: 'Jeu', endmap: 'Fin de map', menu: 'Menu CS2', desktop: 'Bureau', private: 'Privé', brb: 'BRB', prelive: 'Prélive', fin: 'Fin', web: 'Navigateur', cam: 'Full cam' };
 
 // Dernier état reçu : cur.S (overlay), cur.R (régie) et cur.T (tunnel)
 export const cur = { S: null, R: null, T: null };

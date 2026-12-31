@@ -4,8 +4,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const html = (el, h) => { if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } };
 const hhmm = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 const mapName = (m) => String(m || '').replace(/^(de|cs)_/, '').replace(/^./, (c) => c.toUpperCase());
-const SCENE = { game: 'Jeu', endmap: 'Fin de map', desktop: 'Bureau', private: 'Privé', brb: 'BRB', prelive: 'Prélive', fin: 'Fin' };
-const ORDER = ['game', 'brb', 'private', 'desktop', 'prelive', 'fin', 'endmap'];
+const SCENE = { game: 'Jeu', endmap: 'Fin de map', desktop: 'Bureau', private: 'Privé', brb: 'BRB', prelive: 'Prélive', fin: 'Fin', web: 'Navigateur', cam: 'Full cam' };
+const ORDER = ['game', 'brb', 'private', 'desktop', 'cam', 'web', 'prelive', 'fin', 'endmap'];
 const SHOW = [['fiche', 'Fiche de la game'], ['last', 'Dernière game'], ['form', 'Forme'], ['top', 'Top pronos'], ['session', 'Session'], ['banner', 'Bandeau']];
 const TYPE = { sub: 'Sub', gift: 'Cadeau', raid: 'Raid', bits: 'Bits', reward: 'Points', first: 'Nouveau', streak: 'Fidèle', game: 'Game', clip: 'Clip', follow: 'Follow', prediction: 'Prédiction' };
 const ROLE = { streamer: 'Toi', mod: 'Modo', vip: 'VIP', sub: 'Sub' };

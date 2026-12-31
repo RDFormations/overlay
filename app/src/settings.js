@@ -17,6 +17,8 @@ export const DEFAULT_RULES = [
   // manual : jamais choisies par l'auto. La régie attend tant que le streamer y est.
   { id: 'prelive', label: 'Avant le live (à la main)',             obs: 'Prélive',    streamlabs: 'Prélive',    delayMs: 0, enabled: true, manual: true },
   { id: 'fin',     label: 'Fin du live (à la main)',               obs: 'Fin',        streamlabs: 'Fin',        delayMs: 0, enabled: true, manual: true },
+  { id: 'web',     label: 'Navigateur seul (à la main)',           obs: 'Navigateur', streamlabs: 'Navigateur', delayMs: 0, enabled: true, manual: true },
+  { id: 'cam',     label: 'Webcam plein écran (à la main)',        obs: 'Full cam',   streamlabs: 'Full cam',   delayMs: 0, enabled: true, manual: true },
 ];
 
 export function defaultSettings() {
@@ -92,6 +94,8 @@ export function defaultSettings() {
       primaryOnly: true,
       ignoreApps: ['obs64', 'obs32', 'obs', 'streamlabs obs', 'streamlabs desktop', 'streamlabs'],
     },
+    // Son par scène (src/regie/audio.js). cut : scène → pistes coupées. held : pistes que l'appli a coupées, à remettre ensuite
+    audio: { on: true, cut: { brb: { all: true, tracks: [] } }, held: [] },
     chatGames: {
       mapProno: true,
       roundProno: true,

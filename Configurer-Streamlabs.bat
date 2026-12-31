@@ -9,7 +9,7 @@ echo  Ensuite, le script demande l'adresse, le port et le jeton de Streamlabs.
 echo.
 echo   1 = Nouvelle collection de scenes "Overlay CS2" (conseille : rien n'est ecrase)
 echo   2 = Completer mes scenes, sans ecraser (ajoute seulement ce qui manque)
-echo   3 = Ecraser les 7 scenes de l'overlay (les autres restent)
+echo   3 = Ecraser les 9 scenes de l'overlay (les autres restent)
 echo   4 = Ajouter seulement l'animation fluide entre les scenes
 echo   5 = Sauvegarder seulement
 echo   6 = Annuler
@@ -23,7 +23,7 @@ if errorlevel 2 (set MODE=completer& goto run)
 set MODE=nouvelle
 goto run
 :confirm
-choice /c on /n /m "Ecraser les 7 scenes de l'overlay ? (o/n) : "
+choice /c on /n /m "Ecraser les 9 scenes de l'overlay ? (o/n) : "
 if errorlevel 2 exit /b 0
 set MODE=ecraser
 :run

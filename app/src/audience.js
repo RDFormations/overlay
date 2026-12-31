@@ -172,6 +172,7 @@ export class Audience {
   }
   tick() {
     const now = this.now();
+    if (this.hub.regie?.solo && !this.current) { this.drop((x) => x.exp < now); return; } // Navigateur, Full cam : on garde pour après
     if (this.current && now < this.current.until + GAP) return;
     this.queue = this.queue.filter((x) => x.view || this.cfg(x.kind).on);
     this.drop((x) => x.exp < now); // plus d'actualité

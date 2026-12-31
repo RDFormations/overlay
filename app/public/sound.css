@@ -1,0 +1,22 @@
+/* Pistes audio (pages Live et Réglages) */
+.tracks { list-style: none; margin: 0; padding: 0; }
+.tracks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.tracks li:last-child { border-bottom: 0; }
+.tracks b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tracks .st { grid-column: 1; font-size: 13px; color: var(--dim); }
+.tracks button { grid-column: 2; grid-row: 1 / 3; min-height: 40px; min-width: 96px; padding: 0 12px; font-size: 14px; }
+.tracks label { grid-column: 1 / 3; display: flex; align-items: center; gap: 12px; }
+.tracks input[type=range] { flex: 1; min-width: 0; min-height: 32px; }
+.tracks output { min-width: 48px; text-align: right; font-size: 14px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.tracks .mute b { color: var(--dim); }
+.tracks .mute button { background: var(--acc); color: #0b0b0c; border-color: var(--acc); }
+.more { margin-top: 10px; }
+.more summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--dim); font-size: 14px; }
+.gridScroll { overflow-x: auto; }
+.soundGrid { width: 100%; border-collapse: collapse; }
+.soundGrid th { font-size: 14px; font-weight: 600; text-align: center; padding: 8px; }
+.soundGrid th:first-child { text-align: left; min-width: 150px; position: sticky; left: 0; background: var(--card, var(--panel)); }
+.soundGrid td { text-align: center; padding: 0; border-top: 1px solid var(--line); }
+.soundGrid tbody th { border-top: 1px solid var(--line); }
+.soundGrid input { width: 22px; height: 22px; min-height: 0; margin: 11px; accent-color: var(--acc); }
+.soundGrid .allRow th { font-weight: 800; }

@@ -299,6 +299,9 @@ body.sc-bureau #chat { right: 24px; bottom: 72px; width: 400px; }
 body.sc-bureau #prono { top: 96px !important; }
 body.sc-bureau #pop { left: 380px; top: 600px; }
 
+/* Navigateur et Full cam : le chat, rien d'autre */
+body:is(.sc-web, .sc-cam) #chat { right: 40px; bottom: 72px; width: 460px; }
+
 /* Privé et BRB : écran plein cadre opaque */
 body.sc-prive #scene, body.sc-brb #scene { display: block; position: absolute; inset: 0; background:
   linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 96px 96px,

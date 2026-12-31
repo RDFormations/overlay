@@ -1,6 +1,7 @@
 // Régie : choisit la situation (jeu, fin de map, menu, bureau, privé, BRB) et pousse la scène
 // vers OBS et/ou Streamlabs. Tout est coupable : interrupteur général, pause, chaque règle, chaque logiciel.
 import { EventEmitter } from 'node:events';
+import { SceneAudio } from './audio.js';
 
 export const IGNORE_DEFAULT = ['obs64', 'obs32', 'obs', 'streamlabs obs', 'streamlabs desktop', 'streamlabs'];
 
@@ -30,6 +31,7 @@ const SETTLE_RELOAD = 700; // BRB : sa source se recharge à l'affichage
 export const TRANSITIONS = ['bandes', 'volets', 'aucune'];
 const LOOK = { game: 'jeu', endmap: 'jeu', menu: 'jeu' }; // même écran : pas de transition entre elles
 const look = (id) => LOOK[id] || id;
+const SOLO = ['web', 'cam']; // l'overlay n'y montre pas les alertes
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -50,11 +52,13 @@ export class Regie extends EventEmitter {
     this.shown = null;
     this.seq = 0;
     this.n = 0;
+    this.audio = new SceneAudio({ settings, sl: streamlabs, log: (t) => this.addLog(t) });
     this.syncTargets();
     for (const [k, t] of Object.entries(this.targets)) {
       t.on('sceneChanged', (name) => this.onExternalScene(k, name));
       t.on('status', () => this.emit('change'));
     }
+    streamlabs.on('status', () => this.audioOnConnect());
     setInterval(() => this.tick(), 250).unref();
   }
   get r() {
@@ -66,6 +70,16 @@ export class Regie extends EventEmitter {
       else this.targets[k].stop();
     }
   }
+  // Streamlabs vient de se connecter : on règle le son de la scène déjà affichée
+  audioOnConnect() {
+    const t = this.targets.streamlabs;
+    if (!t.connected) { this.audioSeen = false; return; }
+    if (this.audioSeen || !t.currentName) return;
+    this.audioSeen = true;
+    this.audio.enter(this.r.rules.find((x) => x.streamlabs === t.currentName)?.id || null);
+  }
+  // Navigateur ou Full cam à l'écran : les alertes attendent
+  get solo() { return SOLO.includes(this.shown) && ['obs', 'streamlabs'].some((k) => this.r[k] && this.targets[k].connected); }
   get active() {
     const r = this.r;
     if (!r.enabled || r.manualHold) return false;
@@ -148,6 +162,7 @@ export class Regie extends EventEmitter {
       // Vers Privé, jamais d'attente : ton écran doit disparaître tout de suite.
       const cut = rule.id === 'private';
       this.startTransition(rule.id, cut);
+      if (rule.streamlabs) this.audio.enter(rule.id, { cutOnly: true }); // le son part avant l'image
       if (!cut) {
         await wait(COVER_MS);
         if (this.seq !== mine) return; // une autre scène a été demandée entre-temps
@@ -170,6 +185,7 @@ export class Regie extends EventEmitter {
         this.addLog(`${k === 'obs' ? 'OBS' : 'Streamlabs'} : ${e.message}`);
       }
     }
+    if (rule.streamlabs) this.audio.enter(rule.id);
     this.addLog(`${rule.label} (${why})${names.length ? ' · ' + names.join(' · ') : ' · aucun logiciel connecté'}`);
     if (!this.covered) return;
     // BRB, et toutes les scènes hors jeu en économie de GPU : la page se recharge, on reste couvert le temps qu'il faut
@@ -184,6 +200,7 @@ export class Regie extends EventEmitter {
     this.seq++; // annule un changement automatique en attente
     this.open();
     this.shown = this.r.rules.find((x) => x[k] === name)?.id || null;
+    if (k === 'streamlabs') this.audio.enter(this.shown);
     const manual = this.manualRule(k, name);
     if (manual) { this.applied = manual.id; this.emit('scene', manual.id); }
     if (!this.r.enabled || this.r.manualHold) return;

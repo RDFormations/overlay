@@ -13,12 +13,13 @@ const signed = (x) => { const v = x == null ? null : Math.round(Number(x) * 10) 
 const mapName = (m) => (m ? m.replace(/^de_|^cs_/, '').replace(/^./, (c) => c.toUpperCase()) : '—');
 const params = new URLSearchParams(location.search);
 
-// Une source Navigateur par scène : overlay.html?scene=jeu|finmap|bureau|prive|brb|prelive|fin
+// Une source Navigateur par scène : overlay.html?scene=jeu|finmap|bureau|prive|brb|prelive|fin|web|cam
 // jeu et finmap : overlay de jeu. bureau : léger, sur capture d'écran.
 // prive et brb : écran plein cadre opaque (rien de ce qui est dessous ne se voit, sauf la webcam en privé).
-const SCENES = { jeu: 'jeu', game: 'jeu', finmap: 'jeu', 'fin-de-map': 'jeu', bureau: 'bureau', desktop: 'bureau', prive: 'prive', private: 'prive', brb: 'brb', pause: 'brb', prelive: 'prelive', debut: 'prelive', starting: 'prelive', fin: 'fin', end: 'fin' };
+const SCENES = { web: 'web', navigateur: 'web', cam: 'cam', fullcam: 'cam', jeu: 'jeu', game: 'jeu', finmap: 'jeu', 'fin-de-map': 'jeu', bureau: 'bureau', desktop: 'bureau', prive: 'prive', private: 'prive', brb: 'brb', pause: 'brb', prelive: 'prelive', debut: 'prelive', starting: 'prelive', fin: 'fin', end: 'fin' };
 const SCENE = SCENES[(params.get('scene') || 'jeu').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')] || 'jeu';
 const AWAY = SCENE !== 'jeu';
+const SOLO = SCENE === 'web' || SCENE === 'cam'; // navigateur seul, webcam plein écran : rien d'autre que le chat
 const OPEN = ['brb', 'prelive', 'fin'].includes(SCENE); // plein cadre sans webcam : même base que BRB
 document.body.classList.add(`sc-${SCENE}`);
 if (OPEN) document.body.classList.add('sc-brb');
@@ -59,7 +60,7 @@ function screenOf(s) {
 
 // ---------- animation entre les scènes ----------
 // Jouée ici seulement si la source commune « Overlay CS2 · Animation » n'est pas installée (transition.html).
-const HERE = { jeu: 'Jeu', bureau: 'Bureau', prive: 'Privé', brb: 'Pause', prelive: 'Bientôt', fin: 'Fin' }[SCENE];
+const HERE = { jeu: 'Jeu', bureau: 'Bureau', prive: 'Privé', brb: 'Pause', prelive: 'Bientôt', fin: 'Fin', web: 'Navigateur', cam: 'Cam' }[SCENE];
 const trans = transition($('trans'));
 let own = false; // l'animation est à nous
 function onTransition(t) {
@@ -81,6 +82,15 @@ function render(s) {
   eco = !!s.options?.['eco.on'] && (SCENE === 'jeu' || SCENE === 'bureau'); // en jeu : plus rien ne bouge en continu
   document.body.classList.toggle('eco', eco);
   const style = applyLook(s, params);
+  if (SOLO) {
+    show('demo', !!s.demo);
+    const on = mods.chat && (SCENE === 'cam' || !!s.options?.['web.chat']);
+    show('chat', on);
+    renderChat(on ? liveMessages(s.chat || [], mods.chatSeconds) : [], 8);
+    fitChat();
+    prev = s;
+    return;
+  }
   // Transparence pendant que le streamer joue : round live, en vie, pas en spectate
   const playing = !AWAY && mods.liveFade !== false && screen === 'live' && liveRound && !g?.spectating && g?.me?.health !== 0;
   document.body.classList.toggle('playing', playing);
@@ -299,7 +309,7 @@ function renderBanner(s) {
   show('banner', !!b && !b.goal);
 }
 document.fonts?.addEventListener('loadingdone', () => { if (prev) render(prev); }); // la police change la hauteur des blocs
-setInterval(() => { if (prev) { renderFollow(prev); renderBanner(prev); renderSong(prev); renderGoal(prev); } }, 1000);
+setInterval(() => { if (prev && !SOLO) { renderFollow(prev); renderBanner(prev); renderSong(prev); renderGoal(prev); } }, 1000);
 
 // ---------- Objectif : sous la cam, et sous le bandeau quand il passe ----------
 function renderGoal(s) {
@@ -634,7 +644,7 @@ function renderChat(list, max) {
 // Le chat grandit vers le haut : on cache les plus vieux messages dès qu'ils toucheraient
 // le rail, les pronos ou le haut de l'écran. Hauteurs = `bottom` de #chat dans overlay.css.
 function fitChat(screen, columnY) {
-  const bottom = { bureau: 72, prive: 96, brb: 96, prelive: 96, fin: 96 }[SCENE] ?? (screen === 'menu' ? 120 : 262);
+  const bottom = { bureau: 72, prive: 96, brb: 96, prelive: 96, fin: 96, web: 72, cam: 72 }[SCENE] ?? (screen === 'menu' ? 120 : 262);
   let top = columnY;
   if (SCENE === 'bureau') top = $('prono').classList.contains('off') ? 40 : 96 + $('prono').offsetHeight + 10;
   else if (AWAY) top = SCENE === 'prive' && !$('prono').classList.contains('off') ? 80 + $('prono').offsetHeight + 10 : OPEN && !$('banner').classList.contains('off') ? 190 : 80;
